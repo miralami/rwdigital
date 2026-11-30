@@ -54,15 +54,15 @@ export const auth = betterAuth({
   },
   plugins: [
     admin({
-      // Admin plugin retained for superadmin user management endpoints.
+      // Admin plugin retained for pengurus_rw user management endpoints.
       // App permissions are dynamically managed via DB `peran` table.
       ac,
       roles,
       defaultRole: 'warga',
       // Pengurus RW memegang seluruh modul termasuk pengelolaan akun, jadi ia
-      // perlu diakui sebagai admin oleh plugin Better Auth. Superadmin tetap
-      // disiapkan sebagai peran tertinggi saat akunnya dibuat nanti.
-      adminRoles: ['superadmin', 'pengurus_rw']
+      // perlu diakui sebagai admin oleh plugin Better Auth. Pengurus RW adalah
+      // peran tertinggi (tidak ada superadmin).
+      adminRoles: ['pengurus_rw']
     }),
     sveltekitCookies(getRequestEvent) // must be last
   ]

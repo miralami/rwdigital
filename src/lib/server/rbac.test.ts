@@ -18,9 +18,9 @@ describe('can() — matriks izin per aksi', () => {
 		expect(can(admin, 'peran', 'delete')).toBe(true);
 	});
 
-	it('superadmin punya izin penuh yang sama', () => {
-		const akses = izin('superadmin');
-		expect(akses).toEqual(izinPenuh());
+	it('pengurus_rw punya izin penuh; superadmin tidak lagi dikenal', () => {
+		expect(izin('pengurus_rw')).toEqual(izinPenuh());
+		expect(izin('superadmin')).toEqual({});
 	});
 
 	it('pengurus_rt mengelola modul RT-nya, termasuk Kas RT, tanpa Pengaturan', () => {

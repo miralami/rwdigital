@@ -16,18 +16,21 @@ describe('akses — katalog modul & izin default', () => {
 		}
 	});
 
-	it('hanya superadmin yang ditandai superadmin', () => {
-		const superadmin = PERAN_DEFAULT.filter((p) => p.superadmin);
-
-		expect(superadmin.map((p) => p.nama)).toEqual(['superadmin']);
-		expect(superadmin[0].permissions).toEqual(izinPenuh());
-		expect(superadmin[0].scope).toBe('all');
+	it('hanya ada tiga peran default: pengurus_rw, pengurus_rt, warga', () => {
+		expect(PERAN_DEFAULT.map((p) => p.nama)).toEqual(['pengurus_rw', 'pengurus_rt', 'warga']);
+		expect(peranDefault('superadmin')).toBeUndefined();
 	});
 
-	it('pengurus_rw mendapat izin penuh tanpa status superadmin', () => {
+	it('hanya pengurus_rw yang berakses penuh permanen', () => {
+		const penuh = PERAN_DEFAULT.filter((p) => p.superadmin);
+
+		expect(penuh.map((p) => p.nama)).toEqual(['pengurus_rw']);
+	});
+
+	it('pengurus_rw mendapat izin penuh ke seluruh RW', () => {
 		const peran = peranDefault('pengurus_rw');
 
-		expect(peran?.superadmin).toBe(false);
+		expect(peran?.superadmin).toBe(true);
 		expect(peran?.scope).toBe('all');
 		expect(peran?.permissions).toEqual(izinPenuh());
 	});

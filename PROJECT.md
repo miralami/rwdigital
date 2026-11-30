@@ -17,7 +17,7 @@ Idealnya, sebuah fitur memiliki validasi lewat:
 2. Kendala koncret yang dialami
 3. Dampak kendala terhadap pekerjaan pengurus atau warga
 
-Dalam ketiadaan wawancara, regulasi resmi menjadi dasar utama penentuan scope — dengan asumsi bahwa fitur yang diatur dalam tupoksi RW secara hukum adalah fitur yang paling plausible untuk dibutuhkan.
+Wawancara mitra sudah dilakukan tiga kali (pengenalan ide & perizinan, penentuan fitur, review prototipe). Regulasi resmi tetap menjadi dasar pendukung penentuan scope — dengan asumsi bahwa fitur yang diatur dalam tupoksi RW secara hukum adalah fitur yang paling plausible untuk dibutuhkan.
 
 ## Status Fitur (Final — Berdasarkan Regulasi & Plausibility Analysis)
 
@@ -28,7 +28,7 @@ Dalam ketiadaan wawancara, regulasi resmi menjadi dasar utama penentuan scope �
 | # | Fitur | Cakupan Implementasi | Status |
 |---|---|---|---|
 | 1 | Manajemen Kependudukan (KK-First) | Entry `/kk` dengan rekap demografi, pengelompokan anggota KK expandable, alur input atomik buat KK dulu baru anggota, badge antrean permintaan pembaruan data | ✅ Selesai (Full) |
-| 2 | Surat-Menyurat (Otoritas RT) | Pengajuan surat portal, persetujuan eksklusif Pengurus RT (RW monitoring), TTD digital RT tersemat otomatis di cetak PDF | ✅ Selesai (Full) |
+| 2 | Surat-Menyurat (Persetujuan RT + RW) | Pengajuan surat portal, wajib diverifikasi & ditandatangani Pengurus RT **dan** Pengurus RW, TTD digital keduanya tersemat otomatis di cetak PDF | ✅ Selesai (Full) |
 | 3 | Kas RW & Kas RT | Pembukuan kas 2 level, alokasi porsi kas, integrasi Midtrans online, audit trail void | ✅ Selesai (Full) |
 | 4 | Iuran Warga & Setoran RT | Dashboard KPI atas, hirarki 2 level (RW rekap agregat vs RT per-KK), alur setoran RT ke RW, konfirmasi bayar terpadu, auto-billing tagihan bulanan | ✅ Selesai (Full) |
 | 5 | Pengumuman & Informasi | Pemicu berkala (mingguan, bulanan, interval hari), foto sampul (thumbnail), galeri multi-foto kegiatan, notifikasi broadcast | ✅ Selesai (Full) |
@@ -85,10 +85,13 @@ Jangan build fitur-fitur ini tanpa konfirmasi eksplisit dari pengguna — lihat 
 
 ## Aktor / Role & Manajemen Akun
 
-- **Admin RW** — akses penuh ke semua modul, pembuatan/penugasan akun staf dan warga (mencegah pendaftaran NIK fiktif/ganda)
-- **Pengurus RT** — kelola data warga di wilayahnya, verifikasi pengajuan surat warga
-- **Bendahara** — kelola keuangan kas & iuran
-- **Warga** — lihat info RW, ajukan surat, pantau tagihan & riwayat iuran pribadi
+Sistem hanya memiliki **tiga peran** (keputusan 30 Nov 2026):
+
+- **Pengurus RW** (`pengurus_rw`) — peran tertinggi, akses penuh permanen ke semua modul termasuk Pengaturan, pembuatan/penugasan akun staf dan warga (mencegah pendaftaran NIK fiktif/ganda), dan tanda tangan surat tingkat RW
+- **Pengurus RT** (`pengurus_rt`) — kelola data & Kas RT di wilayahnya, verifikasi dan tanda tangan surat tingkat RT
+- **Warga** (`warga`) — lihat info RW, ajukan surat, pantau tagihan & riwayat iuran pribadi
+
+> Tidak ada peran superadmin maupun bendahara terpisah. Setiap surat wajib disetujui dan ditandatangani **RT dan RW** sebelum terbit.
 
 > **Kebijakan Pendaftaran Akun**: Akun warga dibuat langsung oleh Admin RW (bukan registrasi publik mandiri) untuk menjamin validitas NIK dan mencegah penyalahgunaan identitas.
 
@@ -138,6 +141,6 @@ Data eksternal (mis. statistik penetrasi internet nasional, adopsi QRIS nasional
 - **CSS**: Tailwind CSS v4 via `@tailwindcss/vite` — design tokens di `src/app.css` (@theme)
 - **Database**: SQLite via Turso/libsql (`file:local.db` lokal, `libsql://...` production)
 - **ORM / Query Layer**: Drizzle ORM (`drizzle-orm/libsql`) + drizzle-kit migrations
-- **Autentikasi**: Better Auth dengan `admin` plugin — roles: `superadmin`, `pengurus_rw`, `pengurus_rt`, `warga`
+- **Autentikasi**: Better Auth dengan `admin` plugin — roles: `pengurus_rw` (tertinggi, akses penuh), `pengurus_rt`, `warga` — tidak ada superadmin
 - **Payment Gateway / QRIS Provider**: `[TODO — konfirmasi mitra dulu]`
 - **Hosting/Deployment**: `[TODO]`

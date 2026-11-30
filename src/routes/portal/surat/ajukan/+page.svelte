@@ -74,24 +74,13 @@
         ></textarea>
       </FormField>
 
-      <fieldset class="ttd-fieldset">
-        <legend>Pihak yang perlu menandatangani <span class="required">*</span></legend>
+      <div class="ttd-info">
+        <p class="ttd-info-title">Persetujuan surat</p>
         <p class="ttd-hint">
-          Pilih minimal satu. Surat baru terbit setelah semua pihak yang dipilih selesai
-          memverifikasi dan menandatangani.
+          Surat diverifikasi dan ditandatangani oleh Pengurus RT dan Pengurus RW. Surat terbit
+          setelah keduanya selesai menandatangani.
         </p>
-        <label class="ttd-option">
-          <input type="checkbox" name="butuhTtdRt" checked />
-          <span>Pengurus RT (surat pengantar tingkat RT)</span>
-        </label>
-        <label class="ttd-option">
-          <input type="checkbox" name="butuhTtdRw" />
-          <span>Pengurus RW (pengesahan tingkat RW)</span>
-        </label>
-        {#if form?.errors?.butuhTtdRt?.[0]}
-          <span class="field-error">{form.errors.butuhTtdRt[0]}</span>
-        {/if}
-      </fieldset>
+      </div>
 
       <FormField
         label="Unggah Berkas / Dokumen Persyaratan (Opsional)"
@@ -169,7 +158,7 @@
     flex-direction: column;
   }
 
-  .ttd-fieldset {
+  .ttd-info {
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
@@ -179,8 +168,8 @@
     border-radius: var(--radius-md);
   }
 
-  .ttd-fieldset legend {
-    padding: 0 var(--space-1);
+  .ttd-info-title {
+    margin: 0;
     font-size: var(--text-sm);
     font-weight: 600;
   }
@@ -189,25 +178,6 @@
     margin: 0;
     font-size: var(--text-xs);
     color: var(--color-text-muted);
-  }
-
-  .ttd-option {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    font-size: var(--text-sm);
-    cursor: pointer;
-  }
-
-  .ttd-option input[type='checkbox'] {
-    width: 1.125rem;
-    height: 1.125rem;
-    accent-color: var(--color-accent);
-  }
-
-  .field-error {
-    font-size: var(--text-xs);
-    color: var(--color-danger);
   }
 
   .error-banner {

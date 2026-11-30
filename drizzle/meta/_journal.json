@@ -113,6 +113,20 @@
       "when": 1793626486730,
       "tag": "0015_cultured_revanche",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "6",
+      "when": 1796015210168,
+      "tag": "0016_pengumuman_dan_notifikasi",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1796015215557,
+      "tag": "0017_peran_baru_dan_ttd",
+      "breakpoints": true
     }
   ]
 }

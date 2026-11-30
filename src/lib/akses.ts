@@ -136,7 +136,7 @@ export function aksiModul(modul: string): readonly Aksi[] {
 /** Map modul → aksi yang diizinkan, mis. `{ warga: ['read', 'update'] }`. */
 export type Izin = Record<string, string[]>;
 
-/** Semua izin pada semua modul — dipakai role superadmin. */
+/** Semua izin pada semua modul — dipakai role pengurus_rw. */
 export function izinPenuh(): Izin {
   return Object.fromEntries(MODUL.map((modul) => [modul.key, [...modul.aksi]]));
 }
@@ -222,23 +222,12 @@ export interface PeranDefault {
 /**
  * Role bawaan yang di-seed ke tabel `peran`.
  *
- * Hanya ada empat peran: superadmin, pengurus RW, pengurus RT, dan warga.
- * `superadmin` adalah peran dengan akses penuh permanen; akunnya belum dibuat
- * sampai pembahasannya final. `pengurus_rw` juga penuh, tetapi bukan
- * superadmin sehingga masih bisa diubah lewat UI.
+ * Hanya ada tiga peran: pengurus RW, pengurus RT, dan warga (keputusan
+ * tim 30 Nov 2026). `pengurus_rw` adalah peran tertinggi dengan akses penuh
+ * permanen: kolom `superadmin` = true membuat izinnya selalu penuh dan tidak
+ * bisa diubah lewat UI, supaya admin RW tidak bisa terkunci dari Pengaturan.
  */
 export const PERAN_DEFAULT: readonly PeranDefault[] = [
-  {
-    nama: 'superadmin',
-    label: 'Superadmin',
-    deskripsi: 'Superadmin: akses penuh permanen ke seluruh sistem.',
-    tipe: 'staff',
-    scope: 'all',
-    permissions: izinPenuh(),
-    sistem: true,
-    superadmin: true,
-    urutan: 0
-  },
   {
     nama: 'pengurus_rw',
     label: 'Pengurus RW',
@@ -247,7 +236,7 @@ export const PERAN_DEFAULT: readonly PeranDefault[] = [
     scope: 'all',
     permissions: izinPenuh(),
     sistem: true,
-    superadmin: false,
+    superadmin: true,
     urutan: 1
   },
   {

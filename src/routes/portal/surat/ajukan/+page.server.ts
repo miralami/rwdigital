@@ -6,20 +6,13 @@ import { saveUploadedFile, UploadError } from '$lib/server/storage';
 import { z } from 'zod';
 import type { PageServerLoad, Actions } from './$types';
 
-const ajukanSuratSchema = z
-  .object({
-    jenis: z.enum(['skck', 'sktm', 'domisili', 'usaha', 'umum'], {
-      message: 'Pilih jenis surat yang valid'
-    }),
-    keperluan: z.string().min(5, 'Keperluan harus diisi minimal 5 karakter'),
-    keterangan: z.string().optional(),
-    butuhTtdRt: z.boolean(),
-    butuhTtdRw: z.boolean()
-  })
-  .refine((data) => data.butuhTtdRt || data.butuhTtdRw, {
-    message: 'Pilih minimal satu pihak yang perlu menandatangani surat.',
-    path: ['butuhTtdRt']
-  });
+const ajukanSuratSchema = z.object({
+  jenis: z.enum(['skck', 'sktm', 'domisili', 'usaha', 'umum'], {
+    message: 'Pilih jenis surat yang valid'
+  }),
+  keperluan: z.string().min(5, 'Keperluan harus diisi minimal 5 karakter'),
+  keterangan: z.string().optional()
+});
 
 export const load: PageServerLoad = async ({ locals }) => {
   if (!locals.user) {
@@ -66,9 +59,7 @@ export const actions: Actions = {
     const parsed = ajukanSuratSchema.safeParse({
       jenis,
       keperluan,
-      keterangan: keterangan ? String(keterangan) : undefined,
-      butuhTtdRt: formData.get('butuhTtdRt') === 'on',
-      butuhTtdRw: formData.get('butuhTtdRw') === 'on'
+      keterangan: keterangan ? String(keterangan) : undefined
     });
 
     if (!parsed.success) {
@@ -108,8 +99,10 @@ export const actions: Actions = {
       keterangan: parsed.data.keterangan ?? null,
       dokumenSyarat: dokumenPath,
       status: 'diajukan',
-      butuhTtdRt: parsed.data.butuhTtdRt,
-      butuhTtdRw: parsed.data.butuhTtdRw,
+      // Aturan mitra: setiap surat wajib disetujui & ditandatangani RT dan RW.
+      // Warga tidak memilih pihak penanda tangan.
+      butuhTtdRt: true,
+      butuhTtdRw: true,
       wargaId: w.id
     });
 

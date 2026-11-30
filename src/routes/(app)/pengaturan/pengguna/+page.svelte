@@ -61,7 +61,6 @@
   }
 
   function roleBadge(role?: string | null) {
-    if (role === 'superadmin') return 'brand';
     if (role === 'pengurus_rw') return 'brand';
     if (role === 'pengurus_rt') return 'info';
     return 'default';
@@ -71,7 +70,7 @@
     const daftar = (role ?? '')
       .split(',')
       .map((r) => r.trim().toLowerCase());
-    return daftar.includes('superadmin') || daftar.includes('pengurus_rw');
+    return daftar.includes('pengurus_rw');
   }
 </script>
 
@@ -475,7 +474,7 @@
                     <h3>{p.label}</h3>
                     <code>{p.nama}</code>
                     {#if p.superadmin}
-                      <Badge variant="brand">Superadmin</Badge>
+                      <Badge variant="brand">Akses penuh</Badge>
                     {/if}
                     {#if p.sistem && !p.superadmin}
                       <Badge variant="info">Bawaan sistem</Badge>
@@ -520,7 +519,7 @@
                 {#if p.superadmin}
                   <p class="banner banner-info superadmin-note">
                     <Lock size={16} />
-                    <span>Peran superadmin selalu memiliki akses penuh ke seluruh modul dan aksi.</span>
+                    <span>Peran ini selalu memiliki akses penuh ke seluruh modul dan aksi.</span>
                   </p>
                 {:else}
                   <form method="POST" action="?/ubahPeran" class="ubah-peran-form">
