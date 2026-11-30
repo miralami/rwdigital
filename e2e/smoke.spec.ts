@@ -16,10 +16,23 @@ const AKUN = {
 
 async function login(page: Page, akun: { email: string; password: string }) {
   await page.goto('/login');
+  // Form baru di-enhance setelah SvelteKit selesai hydrate. Kalau diisi lebih
+  // awal, klik tombol melakukan POST biasa ke `/login?` tanpa redirect klien.
+  await page.waitForLoadState('networkidle');
   await page.getByLabel('Alamat Email').fill(akun.email);
   await page.getByLabel('Kata Sandi').fill(akun.password);
   await page.getByRole('button', { name: /Masuk ke Sistem/ }).click();
-  await page.waitForURL(/\/(dashboard|portal)/);
+
+  try {
+    await page.waitForURL(/\/(dashboard|portal)/, { timeout: 15_000 });
+  } catch {
+    // Hydration pertama bisa lebih lambat di CI: isi ulang dan coba sekali lagi.
+    if (/\/(dashboard|portal)/.test(page.url())) return;
+    await page.getByLabel('Alamat Email').fill(akun.email);
+    await page.getByLabel('Kata Sandi').fill(akun.password);
+    await page.getByRole('button', { name: /Masuk ke Sistem/ }).click();
+    await page.waitForURL(/\/(dashboard|portal)/, { timeout: 15_000 });
+  }
 }
 
 test('landing publik bisa dibuka tanpa login', async ({ page }) => {
