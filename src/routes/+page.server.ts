@@ -53,8 +53,8 @@ const BULAN_SINGKAT = [
 /**
  * Memecah tanggal ISO "YYYY-MM-DD[ ...]" menjadi komponen tampilan.
  *
- * Sengaja TIDAK memakai `new Date()`: nilai `created_at` SQLite tidak punya
- * penanda zona waktu, sehingga parsing bisa berbeda antara server dan browser
+ * Sengaja TIDAK memakai `new Date()`: nilai `created_at` disimpan sebagai string
+ * tanpa penanda zona waktu, sehingga parsing bisa berbeda antara server dan browser
  * (dan menimbulkan hydration mismatch). Mengambil komponen dari string mentah
  * selalu menghasilkan output yang sama di mana pun.
  */

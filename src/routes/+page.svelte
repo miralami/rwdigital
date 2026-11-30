@@ -1334,23 +1334,6 @@
     color: var(--color-text-muted);
   }
 
-  .kpi-accent {
-    background: var(--color-accent);
-    border-color: var(--color-accent);
-  }
-
-  .kpi-accent .k-label {
-    color: color-mix(in oklab, #fff 75%, transparent);
-  }
-
-  .kpi-accent .k-value {
-    color: #fff;
-  }
-
-  .kpi-accent .k-desc {
-    color: color-mix(in oklab, #fff 85%, transparent);
-  }
-
   .chart-grid {
     display: grid;
     gap: var(--space-4);

@@ -24,19 +24,18 @@ jobs:
       - name: Siapkan Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
 
       - name: Install dependencies
         run: npm ci
 
-      # `$env/static/private` di-inline saat build, jadi variabel berikut wajib
-      # ada walau CI tidak menyentuh database sungguhan.
+      # `$env/static/private` di-inline saat build, jadi DATABASE_URL wajib ada
+      # walau job ini tidak menyentuh database sungguhan.
       - name: Siapkan environment dummy
         run: |
           cat > .env <<'EOF'
-          TURSO_DATABASE_URL=file:ci.db
-          TURSO_AUTH_TOKEN=
+          DATABASE_URL=mysql://root:root@127.0.0.1:3306/rwdigital
           BETTER_AUTH_SECRET=ci-secret-rwdigital-0123456789abcdef
           BETTER_AUTH_URL=http://localhost:5173
           EOF
@@ -55,6 +54,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
 
+    # MySQL lokal untuk migrasi + data demo yang dipakai tes login.
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: rwdigital
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=15
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -62,19 +76,18 @@ jobs:
       - name: Siapkan Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
 
       - name: Install dependencies
         run: npm ci
 
-      # Database lokal terpisah untuk E2E. `db:seed` membuat akun demo per role
-      # yang dipakai tes login (admin, bendahara, pengurus, warga).
+      # `db:seed` membuat akun demo per role yang dipakai tes login
+      # (admin, pengurus RW, pengurus RT, warga).
       - name: Siapkan environment E2E
         run: |
           cat > .env <<'EOF'
-          TURSO_DATABASE_URL=file:e2e.db
-          TURSO_AUTH_TOKEN=
+          DATABASE_URL=mysql://root:root@127.0.0.1:3306/rwdigital
           BETTER_AUTH_SECRET=ci-secret-rwdigital-0123456789abcdef
           BETTER_AUTH_URL=http://localhost:5173
           EOF

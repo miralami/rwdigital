@@ -30,10 +30,14 @@ const BULAN_INDO = [
 
 type Pihak = PihakTtd;
 
-/** Pesan error SQLite saat nomor surat bentrok dengan baris lain. */
+/** Error saat nomor surat bentrok dengan baris lain (unique index `nomor_surat`). */
 function bentrokNomor(err: unknown): boolean {
+  // MySQL melempar ER_DUP_ENTRY (1062); pesannya "Duplicate entry [...] for key ...".
+  const kode = err as { code?: string; errno?: number } | null;
+  if (kode?.code === 'ER_DUP_ENTRY' || kode?.errno === 1062) return true;
+
   const pesan = err instanceof Error ? err.message : String(err);
-  return /UNIQUE constraint failed: surat\.nomor_surat/i.test(pesan);
+  return /duplicate entry.*surat|UNIQUE constraint failed: surat\.nomor_surat/i.test(pesan);
 }
 
 /**

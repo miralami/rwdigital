@@ -22,10 +22,8 @@ Thumbs.db
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 
-# Local database
-local.db
-local.db-wal
-local.db-shm
+# Local database (sisa era SQLite; sekarang MySQL, tapi jaga-jaga dump lokal)
+local.db*
 
 # Playwright
 /test-results
@@ -34,7 +32,6 @@ local.db-shm
 /playwright/.cache
 
 /static/uploads/surat
-local.db.bak
 # Lembar copas laporan (sementara, dibuat npm run laporan:usulan)
 docs/laporan/usulan.md
 
