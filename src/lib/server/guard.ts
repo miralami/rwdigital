@@ -202,8 +202,15 @@ export function enforceAccess(ctx: GuardContext): void {
   // lebih ketat daripada izin modul per halaman supaya Pengurus RT — yang
   // punya `rt:read`/`pengurus:read` untuk kebutuhan tampilan — tidak bisa
   // membuka area Pengaturan sama sekali.
-  if (matchesPrefix(pathname, [PENGATURAN_PREFIX]) && !bolehBukaModul(ctx.locals.izin, 'user')) {
-    throw error(403, 'Anda tidak punya akses ke area Pengaturan.');
+  if (matchesPrefix(pathname, [PENGATURAN_PREFIX])) {
+    // Tamu diarahkan ke login dan warga ke portal dulu, baru staf tanpa izin
+    // `user` mendapat 403. Tanpa urutan ini, tamu melihat halaman error 403
+    // padahal seharusnya diminta masuk.
+    requireUser(ctx);
+    if (!isStaff(ctx.locals)) throw redirect(302, WARGA_PORTAL);
+    if (!bolehBukaModul(ctx.locals.izin, 'user')) {
+      throw error(403, 'Anda tidak punya akses ke area Pengaturan.');
+    }
   }
 
   if (!group) {
