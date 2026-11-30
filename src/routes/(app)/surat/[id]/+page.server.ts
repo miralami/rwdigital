@@ -272,75 +272,12 @@ export const actions: Actions = {
 
     const identitas = await identitasPenandaTangan(pihak, data.rtId, locals);
     const sekarang = new Date();
-<<<<<<< HEAD
-    const bulanIndo = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-                      'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-    const bln = bulanIndo[sekarang.getMonth()];
-    const thn = sekarang.getFullYear();
-
-    // Dapatkan detail RT/RW dari relasi warga→kk→rt→rw
-    const [detail] = await db
-      .select({
-        rtNomor: rt.nomor,
-        rwNama: rw.nama,
-        statusSurat: surat.status,
-        nomorSuratLama: surat.nomorSurat
-      })
-      .from(surat)
-      .innerJoin(warga, eq(surat.wargaId, warga.id))
-      .innerJoin(kk, eq(warga.kkId, kk.id))
-      .innerJoin(rt, eq(kk.rtId, rt.id))
-      .innerJoin(rw, eq(rt.rwId, rw.id))
-      .where(eq(surat.id, id));
-
-    if (!detail) {
-      return fail(404, { error: 'Surat tidak ditemukan.' });
-    }
-
-    // Idempoten: surat yang sudah disetujui tidak diberi nomor baru.
-    if (detail.statusSurat === 'disetujui' && detail.nomorSuratLama) {
-      return { success: true, nomorSurat: detail.nomorSuratLama };
-    }
-
-    const sekarang = new Date();
-    const bulanIndo = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-                       'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-    const bln = bulanIndo[sekarang.getMonth()];
-    const thn = sekarang.getFullYear();
-    const tanggalTerbit = sekarang.toISOString().slice(0, 10);
-
-    // Nomor urut dihitung dari surat yang sudah terbit pada bulan & tahun yang sama,
-    // supaya tidak semua surat mendapat nomor urut 00001.
-    const prefixPeriode = `${thn}-${String(sekarang.getMonth() + 1).padStart(2, '0')}`;
-    const [hitungan] = await db
-      .select({ jumlah: count() })
-      .from(surat)
-      .where(and(eq(surat.status, 'disetujui'), like(surat.tanggalTerbit, `${prefixPeriode}%`)));
-    const urut = Number(hitungan?.jumlah ?? 0) + 1;
-
-    // Nomor RW diambil dari nama (mis. "RW 01"), fallback ke id RW.
-    const rwNumber = /(\d+)/.exec(detail.rwNama ?? '')?.[1] ?? '1';
-    const nomorRw = rwNumber.padStart(2, '0');
-
-    const nomorSurat = `${String(detail.rtNomor).padStart(2, '0')}/${nomorRw}/${bln}/${thn}/${String(urut).padStart(5, '0')}`;
-
-    await db
-      .update(surat)
-      .set({
-        status: 'disetujui',
-        nomorSurat: nomorSurat,
-        disetujuiOleh: userId,
-        tanggalTerbit
-      })
-      .where(eq(surat.id, id));
-=======
     const waktu = sekarang.toISOString();
     const userId = locals.user?.id ?? 'system';
 
     const rtSelesai = data.butuhTtdRt ? (pihak === 'rt' ? true : Boolean(data.ttdRtPada)) : true;
     const rwSelesai = data.butuhTtdRw ? (pihak === 'rw' ? true : Boolean(data.ttdRwPada)) : true;
     const lengkap = rtSelesai && rwSelesai;
->>>>>>> newest
 
     const tandaTangan =
       pihak === 'rt'

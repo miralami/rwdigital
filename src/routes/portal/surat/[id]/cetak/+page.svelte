@@ -1,14 +1,10 @@
 <script lang="ts">
   import Printer from '@lucide/svelte/icons/printer';
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
-<<<<<<< HEAD
-  import { formatTanggalPanjang, maskNik, maskNoKk } from '$lib/format';
-=======
   import Download from '@lucide/svelte/icons/download';
   import { onMount } from 'svelte';
   import { formatTanggalPanjang } from '$lib/format';
   import { buatPdfSurat } from '$lib/pdf-surat';
->>>>>>> newest
   import type { PageData } from './$types';
 
   let { data } = $props<{ data: PageData }>();
@@ -129,12 +125,12 @@
           <tr>
             <td class="col-label">Nomor Induk Kependudukan (NIK)</td>
             <td class="col-sep">:</td>
-            <td class="col-val">{maskNik(s.nikWarga)}</td>
+            <td class="col-val">{s.nikWarga}</td>
           </tr>
           <tr>
             <td class="col-label">Nomor Kartu Keluarga (KK)</td>
             <td class="col-sep">:</td>
-            <td class="col-val">{maskNoKk(s.noKk)}</td>
+            <td class="col-val">{s.noKk}</td>
           </tr>
           <tr>
             <td class="col-label">Tempat, Tanggal Lahir</td>

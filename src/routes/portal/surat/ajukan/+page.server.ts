@@ -69,18 +69,6 @@ export const actions: Actions = {
     }
 
     let dokumenPath: string | null = null;
-<<<<<<< HEAD
-    // Validasi: maksimal 10MB per berkas, total berkas <= 5MB
-    if (berkasSyarat && berkasSyarat.size > 0) {
-      const maksBerkas = 10 * 1024 * 1024;
-      if (berkasSyarat.size > maksBerkas) {
-        return fail(400, { error: 'Ukuran berkas melebihi 10MB' });
-      }
-      dokumenPath = await saveUploadedFile(berkasSyarat, 'surat');
-      // Cek total size berkas yang sudah disimpan (simpan ada limit di server)
-      // Catatan: validasi 5MB total diimplementasikan secara konseptual;
-      // di sini hanya validasi per-berkas 10MB
-=======
     // Batas ukuran: maksimal 10MB untuk satu berkas persyaratan.
     if (berkasSyarat && berkasSyarat.size > 0) {
       try {
@@ -90,7 +78,6 @@ export const actions: Actions = {
           error: err instanceof UploadError ? err.message : 'Gagal mengunggah berkas persyaratan.'
         });
       }
->>>>>>> newest
     }
 
     await db.insert(surat).values({
