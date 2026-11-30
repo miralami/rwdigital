@@ -1,7 +1,8 @@
 import { db } from '$lib/server/db';
 import { warga, kk, rt, permintaanPembaruan } from '$lib/server/db/schema';
 import { and, eq, sql } from 'drizzle-orm';
-import { hitungBucketUsia } from '$lib/server/usia';
+import { hitungBucketUsia, hitungPiramidaUsia } from '$lib/server/usia';
+import { ambilDistribusiHunian } from '$lib/server/distribusi';
 import { requireScope, scopeFromRole, visibleRt } from '$lib/server/scope';
 import type { PageServerLoad } from './$types';
 
@@ -10,19 +11,7 @@ export const load: PageServerLoad = async ({ locals }) => {
   const filterRt = scope.kind === 'rt' ? eq(kk.rtId, scope.rtId) : undefined;
 
   // 1. Rekap Demografis
-  const rekapRt = await db
-    .select({
-      rtId: rt.id,
-      nomorRt: rt.nomor,
-      totalWarga: sql<number>`count(distinct ${warga.id})`,
-      totalKk: sql<number>`count(distinct ${kk.id})`
-    })
-    .from(rt)
-    .leftJoin(kk, eq(kk.rtId, rt.id))
-    .leftJoin(warga, eq(warga.kkId, kk.id))
-    .where(scope.kind === 'rt' ? eq(rt.id, scope.rtId) : undefined)
-    .groupBy(rt.id, rt.nomor)
-    .orderBy(rt.nomor);
+  const { huni, rekapRt } = await ambilDistribusiHunian(scope.kind === 'rt' ? scope.rtId : null);
 
   const rekapGender = await db
     .select({
@@ -34,23 +23,14 @@ export const load: PageServerLoad = async ({ locals }) => {
     .innerJoin(kk, eq(warga.kkId, kk.id))
     .where(and(eq(warga.aktif, true), filterRt));
 
-  const rekapHuni = await db
-    .select({
-      tetap: sql<number>`COALESCE(SUM(CASE WHEN ${kk.statusHuni} = 'tetap' THEN 1 ELSE 0 END), 0)`,
-      kontrak: sql<number>`COALESCE(SUM(CASE WHEN ${kk.statusHuni} = 'kontrak' THEN 1 ELSE 0 END), 0)`,
-      kos: sql<number>`COALESCE(SUM(CASE WHEN ${kk.statusHuni} = 'kos' THEN 1 ELSE 0 END), 0)`,
-      totalKk: sql<number>`count(*)`
-    })
-    .from(kk)
-    .where(filterRt);
-
   const semuaTglLahir = await db
-    .select({ tanggalLahir: warga.tanggalLahir })
+    .select({ tanggalLahir: warga.tanggalLahir, jenisKelamin: warga.jenisKelamin })
     .from(warga)
     .innerJoin(kk, eq(warga.kkId, kk.id))
     .where(and(eq(warga.aktif, true), filterRt));
 
   const usia = hitungBucketUsia(semuaTglLahir);
+  const piramidaUsia = hitungPiramidaUsia(semuaTglLahir);
 
   // 2. Data KK dan Warga (Grouped)
   const semuaKkRaw = await db
@@ -135,8 +115,9 @@ export const load: PageServerLoad = async ({ locals }) => {
     demografi: {
       rekapRt,
       gender: rekapGender[0] ?? { lakiLaki: 0, perempuan: 0, total: 0 },
-      huni: rekapHuni[0] ?? { tetap: 0, kontrak: 0, kos: 0, totalKk: 0 },
+      huni,
       usia,
+      piramidaUsia,
       kelahiranBaru: usia.kelahiranBaru
     }
   };

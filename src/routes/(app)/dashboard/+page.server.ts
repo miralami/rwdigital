@@ -1,7 +1,7 @@
 import { db } from '$lib/server/db';
 import { warga, kk, rt, transaksiKas, transaksiKasRt, tagihan, pengumuman, surat } from '$lib/server/db/schema';
 import { and, desc, eq, isNull, or, sql } from 'drizzle-orm';
-import { hitungBucketUsia } from '$lib/server/usia';
+import { ambilDistribusiHunian } from '$lib/server/distribusi';
 import { hitungSaldo } from '$lib/server/kas';
 import { permissionsOf } from '$lib/server/rbac';
 import { scopeFromRole } from '$lib/server/scope';
@@ -21,11 +21,8 @@ function filterRt(scope: ReturnType<typeof scopeFromRole>) {
   return sql`0 = 1`;
 }
 
-export const load: PageServerLoad = async ({ locals, parent }) => {
+export const load: PageServerLoad = async ({ locals }) => {
   const scope = scopeFromRole(locals);
-  // Daftar "Perlu tindakan" sudah dihitung layout untuk badge notifikasi;
-  // pakai ulang supaya angka di header dan dashboard selalu sama.
-  const { tindakan } = await parent();
   const izin = permissionsOf(locals);
 
   // Setiap blok dashboard hanya dihitung kalau akun memang boleh membaca
@@ -223,17 +220,11 @@ export const load: PageServerLoad = async ({ locals, parent }) => {
             .limit(5)
         : [];
 
-  // 6. Demografi ringkas untuk grafik dashboard (KP-03).
-  // Pakai util bersama agar bucket tidak bercabang antara rekap, dashboard & landing.
-  const semuaTglLahir = akses.warga
-    ? await db
-        .select({ tanggalLahir: warga.tanggalLahir })
-        .from(warga)
-        .innerJoin(kk, eq(warga.kkId, kk.id))
-        .where(and(eq(warga.aktif, true), batasWarga))
-    : [];
-
-  const demografi = hitungBucketUsia(semuaTglLahir);
+  // 6. Distribusi status huni & sebaran RT (pengganti komposisi usia).
+  const distribusi =
+    akses.warga && scope.kind !== 'none'
+      ? await ambilDistribusiHunian(scope.kind === 'rt' ? scope.rtId : null)
+      : null;
 
   // Label wilayah untuk judul kartu & banner.
   let nomorRt: number | null = null;
@@ -257,7 +248,6 @@ export const load: PageServerLoad = async ({ locals, parent }) => {
 
   return {
     user: locals.user,
-    tindakan,
     kkMenunggak: kkMenunggak.map((row) => ({
       ...row,
       jumlahTagihan: Number(row.jumlahTagihan),
@@ -286,13 +276,6 @@ export const load: PageServerLoad = async ({ locals, parent }) => {
     },
     pengumumanTerbaru,
     transaksiTerbaru,
-    demografi: {
-      balita: demografi.balita,
-      sekolah: demografi.usiaSekolah,
-      produktif: demografi.produktif,
-      lansia: demografi.lansia,
-      kelahiranBaru: demografi.kelahiranBaru,
-      total: demografi.total
-    }
+    distribusi
   };
 };

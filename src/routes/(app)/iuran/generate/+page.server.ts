@@ -34,7 +34,7 @@ export const load: PageServerLoad = async ({ locals }) => {
   const semuaJenis = await db
     .select()
     .from(jenisIuran)
-    .orderBy(asc(jenisIuran.urutan), asc(jenisIuran.nama));
+    .orderBy(asc(jenisIuran.id));
 
   const semuaPaket = await db
     .select()
@@ -127,7 +127,7 @@ export const actions: Actions = {
         .select()
         .from(jenisIuran)
         .where(inArray(jenisIuran.id, hasil.data.jenisIds))
-        .orderBy(asc(jenisIuran.urutan), asc(jenisIuran.nama));
+        .orderBy(asc(jenisIuran.id));
     }
 
     if (jenisTerpilih.length === 0) {

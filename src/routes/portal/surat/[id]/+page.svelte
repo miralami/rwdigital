@@ -7,6 +7,7 @@
   import Card from '$lib/components/Card.svelte';
   import Badge from '$lib/components/Badge.svelte';
   import { formatTanggal } from '$lib/format';
+  import { cetakSurat } from '$lib/cetak-surat';
   import type { PageData } from './$types';
 
   let { data } = $props<{ data: PageData }>();
@@ -206,15 +207,11 @@
 
     {#if s.status === 'terbit'}
       <div class="actions">
-        <a
-          href="/portal/surat/{s.id}/cetak?unduh=1"
-          target="_blank"
-          rel="noreferrer"
-          class="btn btn-primary"
-        >
+        <!-- Langsung membuka dialog cetak browser (bisa Simpan sebagai PDF). -->
+        <button type="button" class="btn btn-primary" onclick={() => cetakSurat(s.id)}>
           <FileText size={16} />
-          <span>Unduh PDF</span>
-        </a>
+          <span>Cetak / Simpan PDF</span>
+        </button>
       </div>
     {/if}
   </Card>

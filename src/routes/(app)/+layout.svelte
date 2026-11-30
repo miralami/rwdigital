@@ -9,7 +9,7 @@
   import Sheet from '$lib/components/Sheet.svelte';
   import NotifMenu from '$lib/components/NotifMenu.svelte';
   import UserMenu from '$lib/components/UserMenu.svelte';
-  import { hrefAktif, navStaf } from '$lib/nav';
+  import { hrefAktif, navStaf, PENGATURAN_PATH } from '$lib/nav';
   import { formatTanggalPanjang } from '$lib/format';
   import Settings from '@lucide/svelte/icons/settings';
   import type { LayoutData } from './$types';
@@ -29,7 +29,11 @@
   const itemAktif = $derived(nav.semua.find((i) => i.href === aktif));
   const grupAktif = $derived(nav.grup.find((g) => g.items.some((i) => i.href === aktif)));
   const diBeranda = $derived(page.url.pathname === '/dashboard');
-  const bolehPengaturan = $derived(nav.semua.some((i) => i.href === '/pengaturan'));
+  // Pintasan "Pengaturan" di menu akun membuka sub-halaman pertama yang boleh
+  // dibuka; isi Pengaturan sendiri ada di sidebar.
+  const pengaturanPertama = $derived(
+    nav.semua.find((i) => i.href.startsWith(`${PENGATURAN_PATH}/`))
+  );
 
   // Item yang tidak ada di bar bawah ikut menyalakan tombol "Menu".
   const hrefBottom = $derived(new Set(nav.bottom.map((i) => i.href)));
@@ -90,7 +94,9 @@
             email={data.user?.email}
             peranLabel={data.peranLabel}
             wilayahLabel={data.wilayahLabel}
-            tautan={bolehPengaturan ? [{ href: '/pengaturan', label: 'Pengaturan', icon: Settings }] : []}
+            tautan={pengaturanPertama
+              ? [{ href: pengaturanPertama.href, label: 'Pengaturan', icon: Settings }]
+              : []}
             onLogout={handleLogout}
           />
         </div>

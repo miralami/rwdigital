@@ -22,6 +22,10 @@ export const rw = sqliteTable('rw', {
   kelurahan:text('kelurahan').notNull(),
   kecamatan:text('kecamatan').notNull(),
   kota:     text('kota').notNull(),
+  // Kop surat: baris "PEMERINTAH PROVINSI ..." dan logo di kiri kop.
+  // Diisi Pengurus RW dari halaman Surat; null = belum diatur.
+  provinsi: text('provinsi'),
+  logoUrl:  text('logo_url'),               // /uploads/logo/...
   ...timestamps
 });
 
@@ -92,7 +96,7 @@ export const kk = sqliteTable('kk', {
   noKk:      text('no_kk').notNull().unique(),   // 16-digit KK number
   alamat:    text('alamat').notNull(),
   rtId:      integer('rt_id').notNull().references(() => rt.id),
-  statusHuni:text('status_huni', { enum: ['tetap', 'kontrak', 'kos'] }).notNull().default('tetap'),
+  statusHuni:text('status_huni', { enum: ['tetap', 'sementara'] }).notNull().default('tetap'),
   ...timestamps
 });
 

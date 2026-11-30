@@ -7,6 +7,7 @@
   import Badge from '$lib/components/Badge.svelte';
   import EmptyState from '$lib/components/EmptyState.svelte';
   import { formatTanggal } from '$lib/format';
+  import { cetakSurat } from '$lib/cetak-surat';
   import { labelStatusSurat, langkahSurat, namaJenisSurat } from '$lib/surat-status';
   import type { PageData } from './$types';
 
@@ -74,15 +75,14 @@
                   <ChevronRight size={18} aria-hidden="true" />
                 </a>
                 {#if s.status === 'terbit'}
-                  <a
-                    href="/portal/surat/{s.id}/cetak?unduh=1"
-                    target="_blank"
-                    rel="noreferrer"
+                  <button
+                    type="button"
                     class="btn btn-secondary btn-sm item-unduh"
+                    onclick={() => cetakSurat(s.id)}
                   >
                     <Download size={14} aria-hidden="true" />
-                    <span>Unduh PDF{s.nomorSurat ? ` · ${s.nomorSurat}` : ''}</span>
-                  </a>
+                    <span>Cetak / Simpan PDF{s.nomorSurat ? ` · ${s.nomorSurat}` : ''}</span>
+                  </button>
                 {/if}
               </li>
             {/each}

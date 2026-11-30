@@ -94,11 +94,6 @@
       </select>
     </div>
 
-    <div class="field">
-      <label for="urutan">Urutan tampil</label>
-      <input id="urutan" name="urutan" class="input-base" type="number" min="0" value={d.urutan} />
-    </div>
-
     <div class="field-checkbox">
       <label class="checkbox-label">
         <input type="checkbox" name="aktif" checked={d.aktif} />

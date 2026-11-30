@@ -1,7 +1,6 @@
 <script lang="ts">
   import PageHeader from '$lib/components/PageHeader.svelte';
   import Badge from '$lib/components/Badge.svelte';
-  import ArrowLeft from '@lucide/svelte/icons/arrow-left';
   import Plus from '@lucide/svelte/icons/plus';
   import type { PageData } from './$types';
 
@@ -17,14 +16,9 @@
 
 <div class="page-container">
   <PageHeader
-    title="Konfigurasi RT"
+    title="Pengaturan RT"
     subtitle="Daftar wilayah RT di bawah RW ini. Nomor RT dipakai di dropdown kependudukan dan seluruh laporan."
-  >
-    <a href="/pengaturan" class="btn btn-secondary">
-      <ArrowLeft size={16} />
-      <span>Kembali</span>
-    </a>
-  </PageHeader>
+  />
 
   {#if form?.error}
     <p class="banner banner-error" role="alert">{form.error}</p>

@@ -122,8 +122,7 @@
           <label for="statusHuni">Status Huni <span class="required">*</span></label>
           <select id="statusHuni" name="statusHuni" class="input-base">
             <option value="tetap">Warga Tetap</option>
-            <option value="kontrak">Kontrak</option>
-            <option value="kos">Kos</option>
+            <option value="sementara">Warga Sementara</option>
           </select>
         </div>
 

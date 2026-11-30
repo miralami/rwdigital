@@ -91,7 +91,7 @@ async function identitasPenandaTangan(pihak: Pihak, rtId: number, locals: App.Lo
           like(pengurus.jabatan, 'Ketua RT%')
         )
       )
-      .orderBy(pengurus.urutan)
+      .orderBy(pengurus.id)
       .limit(1);
 
     const [fallback] =
@@ -101,7 +101,7 @@ async function identitasPenandaTangan(pihak: Pihak, rtId: number, locals: App.Lo
             .select({ nama: pengurus.nama, jabatan: pengurus.jabatan })
             .from(pengurus)
             .where(and(eq(pengurus.rtId, rtId), eq(pengurus.aktif, true)))
-            .orderBy(pengurus.urutan)
+            .orderBy(pengurus.id)
             .limit(1);
 
     return {
@@ -121,7 +121,7 @@ async function identitasPenandaTangan(pihak: Pihak, rtId: number, locals: App.Lo
         like(pengurus.jabatan, 'Ketua RW%')
       )
     )
-    .orderBy(pengurus.urutan)
+    .orderBy(pengurus.id)
     .limit(1);
 
   return {

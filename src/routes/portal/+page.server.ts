@@ -1,6 +1,7 @@
 import { db } from '$lib/server/db';
-import { warga, kk, tagihan, jenisIuran, pengumuman, surat } from '$lib/server/db/schema';
-import { eq, desc, and, isNull, or } from 'drizzle-orm';
+import { warga, kk, rt, tagihan, jenisIuran, surat } from '$lib/server/db/schema';
+import { eq, desc, sql } from 'drizzle-orm';
+import { ambilPengumumanWarga } from '$lib/server/pengumuman-warga';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals }) => {
@@ -10,56 +11,29 @@ export const load: PageServerLoad = async ({ locals }) => {
     ? await db
         .select({
           id: warga.id,
+          nama: warga.nama,
           kkId: warga.kkId,
-          rtId: kk.rtId
+          rtId: kk.rtId,
+          noKk: kk.noKk,
+          nomorRt: rt.nomor,
+          alamat: kk.alamat
         })
         .from(warga)
         .innerJoin(kk, eq(warga.kkId, kk.id))
+        .innerJoin(rt, eq(kk.rtId, rt.id))
         .where(eq(warga.userId, userId))
     : [];
 
-  // Pengumuman aktif dari DB. Warga melihat pengumuman RW (rtId null) dan
-  // pengumuman RT-nya sendiri; akun tanpa data warga hanya melihat yang RW.
-  const rawPengumuman = await db
-    .select({
-      id: pengumuman.id,
-      judul: pengumuman.judul,
-      isi: pengumuman.isi,
-      kategori: pengumuman.kategori,
-      thumbnailUrl: pengumuman.thumbnailUrl,
-      lampiranUrls: pengumuman.lampiranUrls,
-      periodeUlang: pengumuman.periodeUlang,
-      createdAt: pengumuman.createdAt
-    })
-    .from(pengumuman)
-    .where(
-      and(
-        eq(pengumuman.ditampilkan, true),
-        linkedWarga
-          ? or(isNull(pengumuman.rtId), eq(pengumuman.rtId, linkedWarga.rtId))
-          : isNull(pengumuman.rtId)
-      )
-    )
-    .orderBy(desc(pengumuman.createdAt))
-    .limit(5);
-
-  const listPengumuman = rawPengumuman.map(p => ({
-    id: String(p.id),
-    judul: p.judul,
-    isi: p.isi,
-    kategori: p.kategori,
-    thumbnailUrl: p.thumbnailUrl,
-    lampiranUrls: p.lampiranUrls ? JSON.parse(p.lampiranUrls) : [],
-    periodeUlang: p.periodeUlang,
-    tanggal: p.createdAt
-  }));
+  // Beranda cukup tiga pengumuman terbaru; daftar lengkap di /portal/pengumuman.
+  const listPengumuman = await ambilPengumumanWarga(linkedWarga?.rtId ?? null, 3);
 
   if (!linkedWarga) {
     return {
       terhubung: false,
       tagihan: { jumlah: 0, total: 0, daftar: [], terakhirLunas: null },
       pengumuman: listPengumuman,
-      suratTerakhir: []
+      suratTerakhir: [],
+      profil: null
     };
   }
 
@@ -98,8 +72,21 @@ export const load: PageServerLoad = async ({ locals }) => {
     .orderBy(desc(surat.createdAt))
     .limit(3);
 
+  // Ringkasan profil untuk kartu terakhir beranda.
+  const [anggota] = await db
+    .select({ jumlah: sql<number>`count(*)` })
+    .from(warga)
+    .where(eq(warga.kkId, linkedWarga.kkId));
+
   return {
     terhubung: true,
+    profil: {
+      nama: linkedWarga.nama,
+      noKk: linkedWarga.noKk,
+      nomorRt: linkedWarga.nomorRt,
+      alamat: linkedWarga.alamat,
+      jumlahAnggota: Number(anggota?.jumlah ?? 0)
+    },
     tagihan: {
       jumlah: belumBayar.length,
       total: belumBayar.reduce((t, row) => t + row.nominal, 0),

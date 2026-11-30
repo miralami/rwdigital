@@ -1,25 +1,17 @@
-import { permissionsOf } from '$lib/server/rbac';
+import { redirect } from '@sveltejs/kit';
+import { bolehLihatNav, STAF_NAV_GRUP, PENGATURAN_PATH } from '$lib/nav';
 import type { PageServerLoad } from './$types';
 
 /**
- * Menu pengaturan.
- *
- * Setiap kartu hanya ditampilkan kalau akun boleh membuka modulnya, jadi tidak
- * ada tautan yang berujung 403. Aksi "ubah" tetap dicek di halaman masing-masing
- * (mis. pemegang `rt:read` melihat daftar RT tanpa tombol simpan).
+ * Halaman hub Pengaturan sudah tidak ada: setiap sub-halaman (Pengaturan RT,
+ * Kepengurusan, Pengaturan Website, Akun Pengguna, Peran & Izin) tampil
+ * langsung di sidebar. URL lama `/pengaturan` diarahkan ke sub-halaman
+ * pertama yang boleh dibuka akun ini. Guard sudah menolak akun tanpa `user`.
  */
-export const load: PageServerLoad = async ({ locals }) => {
-  const izin = permissionsOf(locals);
+export const load: PageServerLoad = ({ locals }) => {
+  const tujuan = STAF_NAV_GRUP.flatMap((g) => g.items).find(
+    (item) => item.href.startsWith(`${PENGATURAN_PATH}/`) && bolehLihatNav(item, locals.izin)
+  );
 
-  return {
-    akses: {
-      rt: izin.can('rt', 'read'),
-      pengurus: izin.can('pengurus', 'read'),
-      landing: izin.can('landing', 'read'),
-      ttd: izin.can('surat', 'update'),
-      // Plugin admin Better Auth memakai `list` untuk daftar akun, bukan `read`.
-      pengguna: izin.can('user', 'list'),
-      peran: izin.can('peran', 'read')
-    }
-  };
+  redirect(302, tujuan?.href ?? '/dashboard');
 };

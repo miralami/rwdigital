@@ -102,7 +102,8 @@
         onclick={() => (activeFilterOverride = opt.val)}
       >
         {opt.label}
-        {#if count > 0}
+        <!-- Disetujui/ditolak sudah final, tidak perlu angka penanda. -->
+        {#if count > 0 && (opt.val === 'diajukan' || opt.val === 'diverifikasi')}
           <span class="tab-count">{count}</span>
         {/if}
       </button>

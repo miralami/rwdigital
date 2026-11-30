@@ -7,6 +7,7 @@
   import Badge from '$lib/components/Badge.svelte';
   import Modal from '$lib/components/Modal.svelte';
   import { formatTanggal } from '$lib/format';
+  import { cetakSurat } from '$lib/cetak-surat';
   import type { PageData } from './$types';
 
   let { data } = $props<{ data: PageData }>();
@@ -126,15 +127,11 @@
         {/if}
 
         {#if data.bisaCetak}
-          <a
-            href="/portal/surat/{s.id}/cetak"
-            target="_blank"
-            rel="noreferrer"
-            class="btn btn-secondary"
-          >
+          <!-- Langsung membuka dialog cetak browser (bisa Simpan sebagai PDF). -->
+          <button type="button" class="btn btn-secondary" onclick={() => cetakSurat(s.id)}>
             <FileText size={16} />
-            <span>Lihat / Cetak Surat PDF</span>
-          </a>
+            <span>Lihat / Cetak Surat</span>
+          </button>
         {/if}
       </div>
     </div>

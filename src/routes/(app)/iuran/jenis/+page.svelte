@@ -48,7 +48,6 @@
                 <th class="label-caps">Nominal</th>
                 <th class="label-caps">Porsi RW</th>
                 <th class="label-caps">Periode</th>
-                <th class="label-caps">Urutan</th>
                 <th class="label-caps">Status</th>
                 <th><span class="sr-only">Aksi</span></th>
               </tr>
@@ -65,7 +64,6 @@
                   <td>{formatRupiah(j.nominal)}</td>
                   <td>{formatRupiah(j.porsiRw)}</td>
                   <td>{LABEL_PERIODE[j.periode] ?? j.periode}</td>
-                  <td>{j.urutan}</td>
                   <td>
                     {#if j.aktif}
                       <Badge variant="success">Aktif</Badge>
@@ -171,10 +169,6 @@
             <option value="tahunan">Tahunan</option>
             <option value="insidental">Insidental</option>
           </select>
-        </div>
-        <div class="field">
-          <label for="urutan">Urutan tampil</label>
-          <input id="urutan" name="urutan" class="input-base" type="number" min="0" value="0" />
         </div>
         <div class="field-checkbox">
           <label class="checkbox-label">

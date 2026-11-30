@@ -3,7 +3,6 @@
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
   import Download from '@lucide/svelte/icons/download';
   import { onMount } from 'svelte';
-  import { formatTanggalPanjang } from '$lib/format';
   import { buatPdfSurat } from '$lib/pdf-surat';
   import type { PageData } from './$types';
 
@@ -16,6 +15,67 @@
   function cetak() {
     window.print();
   }
+
+  /** "8 November 2026" (tanpa nama hari, seperti contoh surat). */
+  function tanggalSurat(nilai: string | Date | null | undefined): string {
+    const d = nilai ? new Date(nilai) : null;
+    if (!d || Number.isNaN(d.getTime())) return String(nilai ?? '-');
+    return new Intl.DateTimeFormat('id-ID', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric'
+    }).format(d);
+  }
+
+  /** Nomor dengan tiga digit seperti contoh surat: 4 → "004". */
+  function tigaDigit(nomor: number | string): string {
+    return String(nomor).padStart(3, '0');
+  }
+
+  /** Nomor RW diambil dari nama RW ("RW 06 Kota Baru" → 6). */
+  function nomorRw(nama: string): string {
+    const cocok = /RW\.?\s*0*(\d+)/i.exec(nama ?? '');
+    return cocok ? tigaDigit(cocok[1]) : (nama ?? '').toUpperCase();
+  }
+
+  /** "Kota Bekasi" → "Bekasi", dipakai untuk tempat di atas tanggal. */
+  function tanpaAwalanKota(kota: string): string {
+    return (kota ?? '').replace(/^(kota|kabupaten|kab\.)\s+/i, '').trim();
+  }
+
+  const JUDUL_JENIS: Record<string, string> = {
+    domisili: 'SURAT KETERANGAN DOMISILI',
+    sktm: 'SURAT KETERANGAN TIDAK MAMPU',
+    usaha: 'SURAT KETERANGAN USAHA',
+    kematian: 'SURAT KETERANGAN KEMATIAN',
+    skck: 'SURAT PENGANTAR SKCK',
+    umum: 'SURAT KETERANGAN'
+  };
+
+  const LABEL_PERKAWINAN: Record<string, string> = {
+    belum_kawin: 'Belum Kawin',
+    kawin: 'Kawin',
+    cerai_hidup: 'Cerai Hidup',
+    cerai_mati: 'Cerai Mati'
+  };
+
+  const rtTeks = $derived(`RT. ${tigaDigit(s.nomorRt)}`);
+  const rwTeks = $derived(`RW. ${nomorRw(s.namaRw)}`);
+  const kelurahan = $derived(berawalan(s.kelurahan, 'Kelurahan'));
+  const kecamatan = $derived(berawalan(s.kecamatan, 'Kecamatan'));
+  const kota = $derived(berawalan(s.kota, 'Kota'));
+
+  /** Baris kedua kop & pembuka: siapa yang menerangkan. */
+  const penandaTangan = $derived(
+    s.butuhTtdRt && s.butuhTtdRw
+      ? `Ketua ${rtTeks} dan Ketua ${rwTeks}`
+      : s.butuhTtdRt
+        ? `Ketua ${rtTeks} ${rwTeks}`
+        : `Ketua ${rwTeks}`
+  );
+  const kopBaris2 = $derived(
+    (s.butuhTtdRt ? `Ketua ${rtTeks} ${rwTeks}` : `Ketua ${rwTeks}`) + ` ${kelurahan}`
+  );
 
   /** Hindari label ganda seperti "Kecamatan Kecamatan Bekasi Barat". */
   function berawalan(nilai: string, awalan: string): string {
@@ -85,34 +145,34 @@
   {/if}
 
   <div class="surat-paper">
-    <!-- Kop Surat Resmi -->
+    <!-- Kop surat: logo di kiri, tiga baris di tengah, garis tebal. -->
     <div class="kop-surat">
-      <div class="kop-teks">
-        <h2>PEMERINTAH {berawalan(s.kota, 'Kota').toUpperCase()}</h2>
-        <h3>
-          {berawalan(s.kecamatan, 'Kecamatan').toUpperCase()} • {berawalan(s.kelurahan, 'Kelurahan').toUpperCase()}
-        </h3>
-        <h1>RUKUN WARGA {s.namaRw.toUpperCase()}</h1>
-        <p>
-          Sekretariat: {s.alamatKk}, {berawalan(s.kelurahan, 'Kelurahan')},
-          {berawalan(s.kecamatan, 'Kecamatan')}, {berawalan(s.kota, 'Kota')}
-        </p>
+      <div class="kop-logo">
+        {#if s.logoUrl}
+          <img src={s.logoUrl} alt="Logo" />
+        {/if}
       </div>
+      <div class="kop-teks">
+        <p class="kop-1">
+          PEMERINTAH {s.provinsi ? berawalan(s.provinsi, 'Provinsi').toUpperCase() : kota.toUpperCase()}
+        </p>
+        <p class="kop-2">{kopBaris2.toUpperCase()}</p>
+        <p class="kop-3">{kecamatan.toUpperCase()} - {kota.toUpperCase()}</p>
+      </div>
+      <div class="kop-logo" aria-hidden="true"></div>
     </div>
     <div class="kop-garis"></div>
 
-    <!-- Judul & Nomor Surat -->
+    <!-- Judul & nomor -->
     <div class="judul-surat">
-      <h4>SURAT KETERANGAN / PENGANTAR</h4>
-      <p class="nomor-surat">Nomor: {s.nomorSurat ?? '470/___/RW.01/____'}</p>
+      <h4>{JUDUL_JENIS[s.jenis] ?? 'SURAT KETERANGAN'}</h4>
+      <p class="nomor-surat">No. {s.nomorSurat ?? '........................'}</p>
     </div>
 
-    <!-- Isi Surat -->
     <div class="isi-surat">
       <p>
-        Yang bertanda tangan di bawah ini, Pengurus Rukun Warga {s.namaRw}
-        {berawalan(s.kelurahan, 'Kelurahan')}, {berawalan(s.kecamatan, 'Kecamatan')}, {berawalan(s.kota, 'Kota')},
-        dengan ini menerangkan bahwa:
+        Yang bertanda tangan di bawah ini {penandaTangan} {kelurahan} {kecamatan} {kota}
+        dengan ini menerangkan bahwa :
       </p>
 
       <table class="tabel-biodata">
@@ -120,22 +180,17 @@
           <tr>
             <td class="col-label">Nama Lengkap</td>
             <td class="col-sep">:</td>
-            <td class="col-val font-bold">{s.namaWarga}</td>
+            <td class="col-val">{s.namaWarga}</td>
           </tr>
           <tr>
-            <td class="col-label">Nomor Induk Kependudukan (NIK)</td>
+            <td class="col-label">NIK</td>
             <td class="col-sep">:</td>
             <td class="col-val">{s.nikWarga}</td>
           </tr>
           <tr>
-            <td class="col-label">Nomor Kartu Keluarga (KK)</td>
+            <td class="col-label">Tempat, Tgl Lahir</td>
             <td class="col-sep">:</td>
-            <td class="col-val">{s.noKk}</td>
-          </tr>
-          <tr>
-            <td class="col-label">Tempat, Tanggal Lahir</td>
-            <td class="col-sep">:</td>
-            <td class="col-val">{s.tempatLahir}, {s.tanggalLahir}</td>
+            <td class="col-val">{s.tempatLahir}, {tanggalSurat(s.tanggalLahir)}</td>
           </tr>
           <tr>
             <td class="col-label">Jenis Kelamin</td>
@@ -143,72 +198,64 @@
             <td class="col-val">{s.jenisKelamin === 'L' ? 'Laki-laki' : 'Perempuan'}</td>
           </tr>
           <tr>
+            <td class="col-label">Pekerjaan</td>
+            <td class="col-sep">:</td>
+            <td class="col-val">{s.pekerjaan || '-'}</td>
+          </tr>
+          <tr>
             <td class="col-label">Agama</td>
             <td class="col-sep">:</td>
             <td class="col-val">{s.agama}</td>
           </tr>
           <tr>
-            <td class="col-label">Pekerjaan</td>
+            <td class="col-label">Status Perkawinan</td>
             <td class="col-sep">:</td>
-            <td class="col-val">{s.pekerjaan ?? '—'}</td>
+            <td class="col-val">{LABEL_PERKAWINAN[s.statusPerkawinan] ?? s.statusPerkawinan}</td>
           </tr>
           <tr>
-            <td class="col-label">Alamat / Tempat Tinggal</td>
+            <td class="col-label">Warga Negara</td>
             <td class="col-sep">:</td>
-            <td class="col-val">{s.alamatKk}, RT {s.nomorRt} / {s.namaRw}</td>
+            <td class="col-val">Indonesia</td>
           </tr>
         </tbody>
       </table>
 
       <p>
-        Adalah benar warga yang bertempat tinggal di lingkungan kami dan tercatat dalam administrasi kependudukan {s.namaRw}.
+        Orang tersebut di atas, adalah benar-benar warga kami dan berdomisili di {s.alamatKk}
+        {rtTeks.replace(' ', '')} {rwTeks.replace(' ', '')} {kelurahan} {kecamatan} {kota}.
+        Surat keterangan ini dibuat sebagai kelengkapan pengurusan {s.keperluan}.
       </p>
 
-      <p>
-        Surat keterangan ini diberikan atas permintaan yang bersangkutan untuk keperluan:
-        <br />
-        <strong class="keperluan-box">"{s.keperluan}"</strong>
-      </p>
-
-      <p>
-        Demikian surat keterangan ini dibuat dengan sebenarnya untuk dapat dipergunakan sebagaimana mestinya.
-      </p>
+      <p>Demikian surat keterangan ini kami buat, untuk dapat dipergunakan sebagaimana mestinya.</p>
     </div>
 
-    <!-- Tanda Tangan -->
-    <div class="ttd-section">
-      <div class="ttd-tanggal">
-        {s.kota}, {formatTanggalPanjang(s.tanggalTerbit ?? new Date())}
-      </div>
+    <!-- Tanda tangan: satu pihak di kanan; dua pihak = RW kiri (Mengetahui), RT kanan. -->
+    <div class="ttd-grid" class:single={!(s.butuhTtdRt && s.butuhTtdRw)}>
+      {#if s.butuhTtdRt && s.butuhTtdRw}
+        <div class="ttd-kolom">
+          <p>Mengetahui,</p>
+          <p>Ketua {rwTeks}</p>
+          <div class="ttd-space">
+            {#if s.ttdRwUrl}<img src={s.ttdRwUrl} alt="TTD Ketua RW" class="ttd-img" />{/if}
+          </div>
+          <p class="nama-pejabat">{s.ttdRwNama ?? '........................'}</p>
+        </div>
+      {/if}
 
-      <div class="ttd-grid" class:single={!(s.butuhTtdRt && s.butuhTtdRw)}>
+      <div class="ttd-kolom">
+        <p>{tanpaAwalanKota(s.kota)}, {tanggalSurat(s.tanggalTerbit ?? new Date())}</p>
         {#if s.butuhTtdRt}
-          <div class="ttd-kolom">
-            <p>Mengetahui,</p>
-            <p class="jabatan">{s.ttdRtJabatan ?? `Ketua RT ${s.nomorRt}`}</p>
-            <div class="ttd-space">
-              {#if s.ttdRtUrl}
-                <img src={s.ttdRtUrl} alt="TTD Elektronik Ketua RT" class="ttd-img" />
-              {/if}
-            </div>
-            <p class="nama-pejabat">
-              {s.ttdRtNama ? `( ${s.ttdRtNama} )` : '( ........................................ )'}
-            </p>
+          <p>Ketua {rtTeks} {rwTeks}</p>
+          <div class="ttd-space">
+            {#if s.ttdRtUrl}<img src={s.ttdRtUrl} alt="TTD Ketua RT" class="ttd-img" />{/if}
           </div>
-        {/if}
-
-        {#if s.butuhTtdRw}
-          <div class="ttd-kolom">
-            <p class="jabatan">{s.ttdRwJabatan ?? 'Ketua RW'}</p>
-            <div class="ttd-space">
-              {#if s.ttdRwUrl}
-                <img src={s.ttdRwUrl} alt="TTD Elektronik Ketua RW" class="ttd-img" />
-              {/if}
-            </div>
-            <p class="nama-pejabat">
-              {s.ttdRwNama ? `( ${s.ttdRwNama} )` : '( ........................................ )'}
-            </p>
+          <p class="nama-pejabat">{s.ttdRtNama ?? '........................'}</p>
+        {:else}
+          <p>Ketua {rwTeks}</p>
+          <div class="ttd-space">
+            {#if s.ttdRwUrl}<img src={s.ttdRwUrl} alt="TTD Ketua RW" class="ttd-img" />{/if}
           </div>
+          <p class="nama-pejabat">{s.ttdRwNama ?? '........................'}</p>
         {/if}
       </div>
     </div>
@@ -265,154 +312,133 @@
   }
 
   .kop-surat {
+    display: grid;
+    grid-template-columns: 26mm 1fr 26mm;
+    align-items: center;
+    gap: 4mm;
+  }
+
+  .kop-logo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 26mm;
+  }
+
+  .kop-logo img {
+    max-width: 26mm;
+    max-height: 26mm;
+    object-fit: contain;
+  }
+
+  .kop-teks {
     text-align: center;
-    margin-bottom: 0.5rem;
-  }
-
-  .kop-teks h2 {
-    font-size: 16px;
+    font-family: Arial, Helvetica, sans-serif;
     font-weight: 700;
-    margin: 0;
-    letter-spacing: 0.05em;
-  }
-
-  .kop-teks h3 {
-    font-size: 16px;
-    font-weight: 600;
-    margin: 0.2rem 0;
-  }
-
-  .kop-teks h1 {
-    font-size: 16px;
-    font-weight: 800;
-    margin: 0.2rem 0;
-    letter-spacing: 0.06em;
+    line-height: 1.25;
   }
 
   .kop-teks p {
-    font-size: 14px;
     margin: 0;
-    font-family: inherit;
+  }
+
+  .kop-1 {
+    font-size: 15px;
+  }
+
+  .kop-2 {
+    font-size: 17px;
+  }
+
+  .kop-3 {
+    font-size: 14px;
   }
 
   .kop-garis {
     border-top: 3px solid #000000;
-    border-bottom: 1px solid #000000;
-    height: 3px;
-    margin: 0.5rem 0 1.5rem;
+    margin: 4mm 0 8mm;
   }
 
   .judul-surat {
     text-align: center;
-    margin-bottom: 1.5rem;
+    margin-bottom: 8mm;
   }
 
   .judul-surat h4 {
-    font-size: 16px;
+    font-size: 15px;
     font-weight: 700;
     text-decoration: underline;
     margin: 0;
-    letter-spacing: 0.05em;
   }
 
   .nomor-surat {
-    font-size: 12px;
-    margin: 0.25rem 0 0;
+    font-size: 13px;
+    margin: 0.15rem 0 0;
   }
 
   .isi-surat {
-    font-size: 12px;
+    font-size: 13px;
     text-align: justify;
   }
 
   .isi-surat p {
-    margin: 0.85rem 0;
-    text-indent: 2rem;
+    margin: 0.6rem 0;
+    text-indent: 12mm;
   }
 
   .tabel-biodata {
-    width: 90%;
-    margin: 1rem auto;
+    margin: 0.8rem 0 0.8rem 12mm;
     border-collapse: collapse;
-    font-size: 12px;
+    font-size: 13px;
   }
 
   .tabel-biodata td {
-    padding: 0.2rem 0.4rem;
+    padding: 0.1rem 0;
     vertical-align: top;
   }
 
   .col-label {
-    width: 38%;
+    width: 52mm;
   }
 
   .col-sep {
-    width: 4%;
+    width: 10mm;
     text-align: center;
-  }
-
-  .col-val {
-    width: 58%;
-  }
-
-  .font-bold {
-    font-weight: 700;
-  }
-
-  .keperluan-box {
-    display: inline-block;
-    margin-top: 0.25rem;
-    font-size: 12px;
-  }
-
-  .ttd-section {
-    margin-top: 2.5rem;
-  }
-
-  .ttd-tanggal {
-    text-align: right;
-    margin-bottom: 1.5rem;
-    font-size: 12px;
   }
 
   .ttd-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    text-align: center;
-    font-size: 12px;
+    gap: 10mm;
+    margin-top: 12mm;
+    font-size: 13px;
   }
 
   .ttd-grid.single {
     grid-template-columns: 1fr;
-    width: 48%;
-    max-width: 48%;
+    width: 45%;
     margin-left: auto;
-    margin-right: 0;
   }
 
   .ttd-kolom p {
     margin: 0;
   }
 
-  .jabatan {
-    font-weight: 700;
-  }
-
   .ttd-space {
-    height: 5rem;
+    height: 24mm;
     display: flex;
     align-items: center;
-    justify-content: center;
   }
 
   .ttd-img {
-    max-height: 4.5rem;
-    max-width: 10rem;
+    max-height: 22mm;
+    max-width: 50mm;
     object-fit: contain;
   }
 
   .nama-pejabat {
-    font-weight: 600;
+    font-weight: 700;
+    text-decoration: underline;
   }
 
   @page {
@@ -423,6 +449,23 @@
   @media print {
     .no-print {
       display: none !important;
+    }
+
+    /* Halaman ini dirender di dalam shell portal (sidebar, header, bar bawah).
+       Saat dicetak, sembunyikan semuanya kecuali kertas surat. */
+    :global(body *) {
+      visibility: hidden !important;
+    }
+
+    .surat-paper,
+    .surat-paper :global(*) {
+      visibility: visible !important;
+    }
+
+    .surat-paper {
+      position: absolute;
+      left: 0;
+      top: 0;
     }
 
     :global(body) {

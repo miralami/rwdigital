@@ -4,7 +4,8 @@
   import Card from '$lib/components/Card.svelte';
   import StatCard from '$lib/components/StatCard.svelte';
   import Badge from '$lib/components/Badge.svelte';
-  import DonutChart from '$lib/components/DonutChart.svelte';
+  import PiramidaPenduduk from '$lib/components/PiramidaPenduduk.svelte';
+  import DistribusiHunian from '$lib/components/DistribusiHunian.svelte';
   import Plus from '@lucide/svelte/icons/plus';
   import Upload from '@lucide/svelte/icons/upload';
   import ClipboardEdit from '@lucide/svelte/icons/clipboard-edit';
@@ -43,13 +44,6 @@
       return true;
     })
   );
-
-  const usiaSegments = $derived([
-    { label: 'Balita (0–4)',      value: data.demografi.usia.balita,       color: 'var(--color-brand-400)' },
-    { label: 'Sekolah (5–14)',    value: data.demografi.usia.usiaSekolah,  color: 'var(--color-brand-600)' },
-    { label: 'Produktif (15–64)', value: data.demografi.usia.produktif,    color: 'var(--color-success)' },
-    { label: 'Lansia (≥65)',      value: data.demografi.usia.lansia,       color: 'var(--color-warning)' }
-  ]);
 
   function labelHubungan(hub: string) {
     const map: Record<string, string> = {
@@ -98,7 +92,7 @@
     <StatCard
       title="Total Kartu Keluarga"
       value={data.demografi.huni.totalKk}
-      description="{data.demografi.huni.tetap} Tetap, {data.demografi.huni.kontrak} Kontrak"
+      description="{data.demografi.huni.tetap} Tetap, {data.demografi.huni.sementara} Sementara"
       icon={Home}
     />
     <StatCard
@@ -116,48 +110,12 @@
   </div>
 
   <div class="dash-cols">
-    <Card title="Komposisi Kelompok Usia">
-      <DonutChart
-        segments={usiaSegments}
-        centerValue={data.demografi.usia.total}
-        centerLabel="Total jiwa"
-        unit="jiwa"
-        emptyMessage="Belum ada data warga aktif."
-      />
+    <Card title="Piramida Penduduk">
+      <PiramidaPenduduk data={data.demografi.piramidaUsia} />
     </Card>
 
     <Card title="Distribusi Status Huni & Wilayah RT">
-      <div class="demografi-tables">
-        <div class="mini-table-wrap">
-          <p class="mini-table-title">Status Hunian KK</p>
-          <div class="status-huni-bars">
-            <div class="huni-bar-item">
-              <span class="huni-label">Tetap</span>
-              <span class="huni-val">{data.demografi.huni.tetap} KK</span>
-            </div>
-            <div class="huni-bar-item">
-              <span class="huni-label">Kontrak</span>
-              <span class="huni-val">{data.demografi.huni.kontrak} KK</span>
-            </div>
-            <div class="huni-bar-item">
-              <span class="huni-label">Kos</span>
-              <span class="huni-val">{data.demografi.huni.kos} KK</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="mini-table-wrap">
-          <p class="mini-table-title">Sebaran per Wilayah RT</p>
-          <div class="rt-tags">
-            {#each data.demografi.rekapRt as r}
-              <div class="rt-tag-item">
-                <span class="rt-badge">RT {String(r.nomorRt).padStart(2, '0')}</span>
-                <span class="rt-info">{r.totalKk} KK · {r.totalWarga} Jiwa</span>
-              </div>
-            {/each}
-          </div>
-        </div>
-      </div>
+      <DistribusiHunian huni={data.demografi.huni} rekapRt={data.demografi.rekapRt} />
     </Card>
   </div>
 </section>
@@ -339,74 +297,6 @@
     .dash-cols {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-  }
-
-  .demografi-tables {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
-  }
-
-  .mini-table-title {
-    font-size: var(--text-xs);
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: var(--tracking-wide);
-    color: var(--color-text-muted);
-    margin: 0 0 var(--space-2);
-  }
-
-  .status-huni-bars {
-    display: flex;
-    gap: var(--space-2);
-    flex-wrap: wrap;
-  }
-
-  .huni-bar-item {
-    flex: 1 1 5rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.125rem;
-    padding: var(--space-2) var(--space-3);
-    background: var(--color-surface-muted);
-    border-radius: var(--radius-md);
-  }
-
-  .huni-label {
-    font-size: var(--text-xs);
-    color: var(--color-text-muted);
-  }
-
-  .huni-val {
-    font-size: var(--text-sm);
-    font-weight: 700;
-    color: var(--color-text);
-  }
-
-  .rt-tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-  }
-
-  .rt-tag-item {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    padding: 0.25rem 0.6rem;
-    background: var(--color-surface-muted);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    font-size: var(--text-xs);
-  }
-
-  .rt-badge {
-    font-weight: 700;
-    color: var(--color-brand-600);
-  }
-
-  .rt-info {
-    color: var(--color-text-muted);
   }
 
   /* ─── Management Section ─── */

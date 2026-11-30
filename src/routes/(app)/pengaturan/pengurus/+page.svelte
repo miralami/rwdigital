@@ -1,7 +1,6 @@
 <script lang="ts">
   import PageHeader from '$lib/components/PageHeader.svelte';
   import Badge from '$lib/components/Badge.svelte';
-  import ArrowLeft from '@lucide/svelte/icons/arrow-left';
   import Plus from '@lucide/svelte/icons/plus';
   import Pencil from '@lucide/svelte/icons/pencil';
   import Modal from '$lib/components/Modal.svelte';
@@ -30,14 +29,9 @@
 
 <div class="page-container">
   <PageHeader
-    title="Kepengurusan & Foto"
+    title="Kepengurusan"
     subtitle="Susun bagan pengurus RW dan tiap RT. Foto dipakai di landing page publik."
-  >
-    <a href="/pengaturan" class="btn btn-secondary">
-      <ArrowLeft size={16} />
-      <span>Kembali</span>
-    </a>
-  </PageHeader>
+  />
 
   {#if form?.error}
     <p class="banner banner-error" role="alert">{form.error}</p>
@@ -77,6 +71,7 @@
             maxlength="60"
             required
           />
+          <span class="hint">Urutan tampil otomatis: Ketua, Wakil, Sekretaris, Bendahara, lalu lainnya.</span>
         </div>
 
         <div class="field">
@@ -89,19 +84,6 @@
             placeholder="Nama lengkap"
             maxlength="100"
             required
-          />
-        </div>
-
-        <div class="field">
-          <label for="urutan-baru">Urutan tampil</label>
-          <input
-            id="urutan-baru"
-            name="urutan"
-            class="input-base"
-            type="number"
-            min="0"
-            max="999"
-            value="0"
           />
         </div>
 
@@ -139,7 +121,6 @@
               <th>Jabatan</th>
               <th>Nama</th>
               <th>Wilayah</th>
-              <th class="num">Urutan</th>
               <th><span class="sr-only">Aksi</span></th>
             </tr>
           </thead>
@@ -160,7 +141,6 @@
                     {wilayah(item.nomorRt)}
                   </Badge>
                 </td>
-                <td class="num">{item.urutan}</td>
                 <td class="aksi">
                   {#if data.bisaUbah}
                     <button
@@ -240,19 +220,6 @@
           value={editingItem.nama}
           maxlength="100"
           required
-        />
-      </div>
-
-      <div class="field">
-        <label for="edit-urutan">Urutan Tampil</label>
-        <input
-          id="edit-urutan"
-          name="urutan"
-          class="input-base"
-          type="number"
-          min="0"
-          max="999"
-          value={editingItem.urutan}
         />
       </div>
 
@@ -386,10 +353,6 @@
 
   tbody tr:last-child td {
     border-bottom: none;
-  }
-
-  .num {
-    text-align: right;
   }
 
   .font-bold {

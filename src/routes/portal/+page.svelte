@@ -7,35 +7,38 @@
   import Wallet from '@lucide/svelte/icons/wallet';
   import ClipboardPen from '@lucide/svelte/icons/clipboard-pen';
   import ChevronRight from '@lucide/svelte/icons/chevron-right';
-  import Repeat from '@lucide/svelte/icons/repeat';
+  import PengumumanList from '$lib/components/PengumumanList.svelte';
   import Badge from '$lib/components/Badge.svelte';
   import EmptyState from '$lib/components/EmptyState.svelte';
-  import { formatRupiah, formatTanggal } from '$lib/format';
+  import { formatRupiah, inisial } from '$lib/format';
   import { labelStatusSurat, langkahSurat, namaJenisSurat } from '$lib/surat-status';
   import type { PageData } from './$types';
 
   let { data } = $props<{ data: PageData }>();
 
   const adaTagihan = $derived(data.tagihan.jumlah > 0);
-
-  // Pengumuman panjang dipotong; warga membuka satu per satu.
-  let terbuka = $state<Record<string, boolean>>({});
-
-  const varianKategori: Record<string, 'danger' | 'brand' | 'success' | 'default'> = {
-    darurat: 'danger',
-    kegiatan: 'brand',
-    keuangan: 'success'
-  };
-
-  const aksi = [
-    { href: '/portal/iuran', label: 'Bayar iuran', icon: Wallet },
-    { href: '/portal/surat/ajukan', label: 'Ajukan surat', icon: FilePlus },
-    { href: '/portal/perbaruan', label: 'Perbarui data', icon: ClipboardPen }
-  ];
 </script>
 
 <div class="beranda">
   <h1 class="sr-only">Beranda Portal Warga</h1>
+
+  <!-- 1. Pengumuman (urutan beranda = urutan menu) -->
+  <section id="info" class="card" aria-labelledby="info-judul">
+    <div class="card-head">
+      <h2 id="info-judul">Pengumuman terbaru</h2>
+      <a href="/portal/pengumuman" class="card-link">Lihat semua <ChevronRight size={16} aria-hidden="true" /></a>
+    </div>
+    {#if data.pengumuman.length > 0}
+      <PengumumanList daftar={data.pengumuman} />
+    {:else}
+      <EmptyState
+        compact
+        icon={Megaphone}
+        message="Belum ada pengumuman"
+        description="Pengumuman dari pengurus RT/RW akan tampil di sini."
+      />
+    {/if}
+  </section>
 
   {#if !data.terhubung}
     <p class="banner">
@@ -43,7 +46,7 @@
       <span>Akun Anda belum terhubung dengan data warga. Hubungi pengurus RT/RW untuk penautan akun.</span>
     </p>
   {:else}
-    <!-- 1. Tagihan -->
+    <!-- 2. Iuran -->
     <section id="iuran" class="tagihan" class:lunas={!adaTagihan} aria-labelledby="tagihan-judul">
       <p class="tagihan-label" id="tagihan-judul">
         {adaTagihan ? 'Tagihan belum dibayar' : 'Status iuran'}
@@ -76,22 +79,17 @@
       {/if}
     </section>
 
-    <!-- 2. Aksi cepat -->
-    <nav class="aksi" aria-label="Aksi cepat">
-      {#each aksi as a (a.href)}
-        {@const Icon = a.icon}
-        <a href={a.href} class="aksi-btn">
-          <span class="aksi-icon" aria-hidden="true"><Icon size={20} /></span>
-          <span>{a.label}</span>
-        </a>
-      {/each}
-    </nav>
-
-    <!-- 3. Surat terbaru -->
+    <!-- 3. Surat -->
     <section id="surat" class="card" aria-labelledby="surat-judul">
       <div class="card-head">
         <h2 id="surat-judul">Surat saya</h2>
-        <a href="/portal/surat" class="card-link">Lihat semua <ChevronRight size={16} aria-hidden="true" /></a>
+        <span class="card-actions">
+          <a href="/portal/surat/ajukan" class="btn btn-primary btn-sm">
+            <FilePlus size={14} aria-hidden="true" />
+            <span>Ajukan</span>
+          </a>
+          <a href="/portal/surat" class="card-link">Semua <ChevronRight size={16} aria-hidden="true" /></a>
+        </span>
       </div>
       {#if data.suratTerakhir.length > 0}
         <ul class="rows">
@@ -118,68 +116,31 @@
         />
       {/if}
     </section>
-  {/if}
 
-  <!-- 4. Pengumuman -->
-  <section id="info" class="card" aria-labelledby="info-judul">
-    <div class="card-head">
-      <h2 id="info-judul">Pengumuman</h2>
-    </div>
-    {#if data.pengumuman.length > 0}
-      <ul class="info-list">
-        {#each data.pengumuman as info (info.id)}
-          <li class="info-item">
-            {#if info.thumbnailUrl}
-              <img src={info.thumbnailUrl} alt="" class="info-thumb" loading="lazy" />
-            {/if}
-            <div class="info-body">
-              <div class="info-badges">
-                <Badge variant={varianKategori[info.kategori] ?? 'default'}>{info.kategori}</Badge>
-                {#if info.periodeUlang && info.periodeUlang !== 'sekali'}
-                  <span class="info-ulang"><Repeat size={12} aria-hidden="true" />{info.periodeUlang}</span>
-                {/if}
-                <span class="info-date">{formatTanggal(info.tanggal)}</span>
-              </div>
-              <h3 class="info-title">{info.judul}</h3>
-              <p class="info-isi" class:open={terbuka[info.id]}>{info.isi}</p>
-
-              {#if terbuka[info.id] && info.lampiranUrls.length > 0}
-                <div class="gallery">
-                  {#each info.lampiranUrls as url}
-                    <a href={url} target="_blank" rel="noreferrer" class="gallery-item">
-                      <img src={url} alt="Dokumentasi {info.judul}" loading="lazy" />
-                    </a>
-                  {/each}
-                </div>
-              {/if}
-
-              {#if info.isi.length > 160 || info.lampiranUrls.length > 0}
-                <button
-                  type="button"
-                  class="info-toggle"
-                  aria-expanded={Boolean(terbuka[info.id])}
-                  onclick={() => (terbuka = { ...terbuka, [info.id]: !terbuka[info.id] })}
-                >
-                  {terbuka[info.id]
-                    ? 'Tutup'
-                    : info.lampiranUrls.length > 0
-                      ? `Baca selengkapnya · ${info.lampiranUrls.length} foto`
-                      : 'Baca selengkapnya'}
-                </button>
-              {/if}
-            </div>
-          </li>
-        {/each}
-      </ul>
-    {:else}
-      <EmptyState
-        compact
-        icon={Megaphone}
-        message="Belum ada pengumuman"
-        description="Pengumuman dari pengurus RT/RW akan tampil di sini."
-      />
+    <!-- 4. Profil -->
+    {#if data.profil}
+      <section class="card" aria-labelledby="profil-judul">
+        <div class="card-head">
+          <h2 id="profil-judul">Profil & keluarga</h2>
+          <a href="/portal/profil" class="card-link">Lihat <ChevronRight size={16} aria-hidden="true" /></a>
+        </div>
+        <div class="profil">
+          <span class="profil-avatar" aria-hidden="true">{inisial(data.profil.nama)}</span>
+          <span class="profil-text">
+            <span class="profil-nama">{data.profil.nama}</span>
+            <span class="profil-meta">
+              RT {String(data.profil.nomorRt).padStart(2, '0')} · {data.profil.jumlahAnggota} anggota keluarga
+            </span>
+            <span class="profil-meta">{data.profil.alamat}</span>
+          </span>
+          <a href="/portal/perbaruan" class="btn btn-secondary btn-sm">
+            <ClipboardPen size={14} aria-hidden="true" />
+            <span>Perbarui data</span>
+          </a>
+        </div>
+      </section>
     {/if}
-  </section>
+  {/if}
 </div>
 
 <style>
@@ -292,42 +253,6 @@
   .tagihan-link:hover,
   .card-link:hover { text-decoration: underline; }
 
-  /* ─── Aksi cepat ─── */
-  .aksi {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--space-2);
-  }
-
-  .aksi-btn {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--space-2);
-    padding: var(--space-3) var(--space-2);
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
-    font-size: var(--text-xs);
-    font-weight: 600;
-    text-align: center;
-    color: var(--color-text);
-    text-decoration: none;
-    transition: background-color 0.15s ease, border-color 0.15s ease;
-  }
-  .aksi-btn:hover { background: var(--color-brand-50); border-color: var(--color-brand-200); }
-
-  .aksi-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 2.75rem;
-    height: 2.75rem;
-    border-radius: var(--radius-full);
-    background: var(--color-brand-50);
-    color: var(--color-brand-600);
-  }
-
   /* ─── Kartu umum ─── */
   .card {
     background: var(--color-surface);
@@ -389,119 +314,47 @@
   .row-title { font-size: var(--text-sm); font-weight: 600; }
   .row-meta { font-size: var(--text-xs); color: var(--color-text-muted); }
 
-  /* ─── Pengumuman ─── */
-  .info-list {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .info-item {
+  /* ─── Profil ringkas ─── */
+  .profil {
     display: flex;
-    flex-direction: column;
-    border-bottom: 1px solid var(--color-border);
-  }
-  .info-item:last-child { border-bottom: none; }
-
-  .info-thumb {
-    width: 100%;
-    aspect-ratio: 16 / 7;
-    object-fit: cover;
-    background: var(--color-surface-muted);
-  }
-
-  .info-body {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
+    align-items: center;
+    gap: var(--space-3);
+    flex-wrap: wrap;
     padding: var(--space-4);
   }
+  .profil .btn { margin-left: auto; }
 
-  .info-badges {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    flex-wrap: wrap;
-  }
-  .info-badges :global(.badge) { text-transform: capitalize; }
-
-  .info-ulang {
+  .profil-avatar {
     display: inline-flex;
     align-items: center;
-    gap: 0.25rem;
-    font-size: var(--text-2xs);
-    font-weight: 600;
-    color: var(--color-brand-600);
-    text-transform: capitalize;
-  }
-
-  .info-date {
-    margin-left: auto;
-    font-size: var(--text-xs);
-    color: var(--color-text-muted);
-  }
-
-  .info-title {
-    margin: 0;
-    font-size: var(--text-base);
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    flex-shrink: 0;
+    border-radius: var(--radius-full);
+    background: var(--color-brand-50);
+    color: var(--color-brand-700);
     font-weight: 700;
-    line-height: 1.35;
   }
 
-  .info-isi {
-    margin: 0;
-    font-size: var(--text-sm);
-    line-height: var(--leading-normal);
-    color: var(--color-text-muted);
-    white-space: pre-line;
-    display: -webkit-box;
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
+  .profil-text {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 10rem;
+    min-width: 0;
   }
-  .info-isi.open {
-    display: block;
-    -webkit-line-clamp: unset;
-    line-clamp: unset;
-  }
+  .profil-nama { font-size: var(--text-sm); font-weight: 700; }
+  .profil-meta { font-size: var(--text-xs); color: var(--color-text-muted); }
 
-  .info-toggle {
-    align-self: flex-start;
-    padding: 0;
-    background: none;
-    border: none;
-    font-family: inherit;
-    font-size: var(--text-sm);
-    font-weight: 600;
-    color: var(--color-brand-600);
-    cursor: pointer;
-  }
-  .info-toggle:hover { text-decoration: underline; }
-
-  .gallery {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
-    gap: var(--space-2);
-  }
-  .gallery-item {
-    display: block;
-    aspect-ratio: 1;
-    overflow: hidden;
-    border-radius: var(--radius-md);
-    background: var(--color-surface-muted);
-  }
-  .gallery-item img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
+  .card-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3);
   }
 
   @media (min-width: 768px) {
     .beranda { gap: var(--space-5); }
     .tagihan { padding: var(--space-6); }
     .tagihan-nominal { font-size: var(--text-5xl); }
-    .aksi-btn { flex-direction: row; justify-content: center; font-size: var(--text-sm); }
-    .aksi-icon { width: 2.25rem; height: 2.25rem; }
   }
 </style>

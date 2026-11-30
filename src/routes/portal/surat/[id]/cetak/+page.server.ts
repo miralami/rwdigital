@@ -47,7 +47,9 @@ export const load: PageServerLoad = async ({ params, locals }) => {
       namaRw: rw.nama,
       kelurahan: rw.kelurahan,
       kecamatan: rw.kecamatan,
-      kota: rw.kota
+      kota: rw.kota,
+      provinsi: rw.provinsi,
+      logoUrl: rw.logoUrl
     })
     .from(surat)
     .innerJoin(warga, eq(surat.wargaId, warga.id))
