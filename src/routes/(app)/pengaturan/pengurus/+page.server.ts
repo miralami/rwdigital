@@ -1,17 +1,17 @@
 import { db } from '$lib/server/db';
 import { pengurus, rt } from '$lib/server/db/schema';
-import { asc, eq } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { fail } from '@sveltejs/kit';
 import { z } from 'zod';
 import { permissionsOf, requirePermission } from '$lib/server/rbac';
 import { saveUploadedFile, UploadError, UPLOAD_MAX_BYTES } from '$lib/server/storage';
+import { urutkanPengurus } from '$lib/urutan';
 import type { PageServerLoad, Actions } from './$types';
 
 const pengurusSchema = z.object({
   rtId: z.union([z.coerce.number().int().positive(), z.literal('')]).optional(),
   jabatan: z.string().trim().min(1, 'Jabatan wajib diisi').max(60, 'Jabatan terlalu panjang'),
-  nama: z.string().trim().min(1, 'Nama wajib diisi').max(100, 'Nama terlalu panjang'),
-  urutan: z.coerce.number().int().min(0).max(999).default(0)
+  nama: z.string().trim().min(1, 'Nama wajib diisi').max(100, 'Nama terlalu panjang')
 });
 
 /** `rtId` kosong berarti pengurus tingkat RW. */
@@ -29,13 +29,13 @@ export const load: PageServerLoad = async ({ locals }) => {
       jabatan: pengurus.jabatan,
       nama: pengurus.nama,
       fotoUrl: pengurus.fotoUrl,
-      urutan: pengurus.urutan,
       aktif: pengurus.aktif,
       nomorRt: rt.nomor
     })
     .from(pengurus)
     .leftJoin(rt, eq(pengurus.rtId, rt.id))
-    .orderBy(asc(pengurus.rtId), asc(pengurus.urutan), asc(pengurus.id));
+    // Urutan otomatis, sama dengan bagan di landing page.
+    .then(urutkanPengurus);
 
   const daftarRt = await db.select({ id: rt.id, nomor: rt.nomor }).from(rt).orderBy(rt.nomor);
   const izin = permissionsOf(locals);
@@ -58,8 +58,7 @@ export const actions: Actions = {
     const hasil = pengurusSchema.safeParse({
       rtId: formData.get('rtId') ?? '',
       jabatan: formData.get('jabatan'),
-      nama: formData.get('nama'),
-      urutan: formData.get('urutan') ?? 0
+      nama: formData.get('nama')
     });
 
     if (!hasil.success) {
@@ -90,7 +89,6 @@ export const actions: Actions = {
       rtId,
       jabatan: hasil.data.jabatan,
       nama: hasil.data.nama,
-      urutan: hasil.data.urutan,
       fotoUrl
     });
 
@@ -109,8 +107,7 @@ export const actions: Actions = {
     const hasil = pengurusSchema.safeParse({
       rtId: formData.get('rtId') ?? '',
       jabatan: formData.get('jabatan'),
-      nama: formData.get('nama'),
-      urutan: formData.get('urutan') ?? 0
+      nama: formData.get('nama')
     });
 
     if (!hasil.success) {
@@ -129,13 +126,11 @@ export const actions: Actions = {
       rtId: number | null;
       jabatan: string;
       nama: string;
-      urutan: number;
       fotoUrl?: string;
     } = {
       rtId,
       jabatan: hasil.data.jabatan,
-      nama: hasil.data.nama,
-      urutan: hasil.data.urutan
+      nama: hasil.data.nama
     };
 
     const foto = formData.get('foto');

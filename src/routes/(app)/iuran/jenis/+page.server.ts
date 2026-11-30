@@ -39,7 +39,6 @@ export const load: PageServerLoad = async ({ locals }) => {
       periode: jenisIuran.periode,
       scope: jenisIuran.scope,
       rtId: jenisIuran.rtId,
-      urutan: jenisIuran.urutan,
       aktif: jenisIuran.aktif
     })
     .from(jenisIuran)
@@ -54,7 +53,7 @@ export const load: PageServerLoad = async ({ locals }) => {
           )
         : undefined
     )
-    .orderBy(asc(jenisIuran.urutan), asc(jenisIuran.nama));
+    .orderBy(asc(jenisIuran.id)); // urutan otomatis: sesuai urutan dibuat
 
   const daftarRt =
     scope.kind === 'rt'

@@ -40,8 +40,7 @@ export const load: PageServerLoad = async ({ locals }) => {
   const rekapHuni = await db
     .select({
       tetap: sql<number>`COALESCE(SUM(CASE WHEN ${kk.statusHuni} = 'tetap' THEN 1 ELSE 0 END), 0)`,
-      kontrak: sql<number>`COALESCE(SUM(CASE WHEN ${kk.statusHuni} = 'kontrak' THEN 1 ELSE 0 END), 0)`,
-      kos: sql<number>`COALESCE(SUM(CASE WHEN ${kk.statusHuni} = 'kos' THEN 1 ELSE 0 END), 0)`,
+      sementara: sql<number>`COALESCE(SUM(CASE WHEN ${kk.statusHuni} = 'sementara' THEN 1 ELSE 0 END), 0)`,
       totalKk: sql<number>`count(*)`
     })
     .from(kk)
@@ -60,7 +59,7 @@ export const load: PageServerLoad = async ({ locals }) => {
   return {
     rekapRt,
     gender: rekapGender[0] ?? { lakiLaki: 0, perempuan: 0, total: 0 },
-    huni: rekapHuni[0] ?? { tetap: 0, kontrak: 0, kos: 0, totalKk: 0 },
+    huni: rekapHuni[0] ?? { tetap: 0, sementara: 0, totalKk: 0 },
     usia,
     kelahiranBaru: usia.kelahiranBaru
   };

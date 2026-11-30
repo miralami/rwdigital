@@ -12,7 +12,18 @@
   import UserCheck from '@lucide/svelte/icons/user-check';
   import KeyRound from '@lucide/svelte/icons/key-round';
 
+  let { data } = $props();
+
   let mode = $state<'masuk' | 'lupa' | 'klaim'>('masuk');
+
+  // Latar sama dengan hero landing: warna hex atau gambar unggahan.
+  const latarStyle = $derived.by(() => {
+    const bg = data.heroBackground;
+    if (!bg) return '';
+    if (bg.startsWith('#')) return `background-color: ${bg};`;
+    return `background-image: url(${JSON.stringify(bg)});`;
+  });
+  const tahun = new Date().getFullYear();
 
   // Form states
   let email = $state('');
@@ -101,342 +112,409 @@
   }
 </script>
 
+<svelte:head>
+  <title>Masuk — RW Digital</title>
+</svelte:head>
+
 <div class="login-page">
-  <div class="login-wrapper">
-    <div class="brand-crest">
-      <div class="crest-icon-box">
-        <Building2 size={28} />
-      </div>
-      <h1 class="brand-name">RW Digital</h1>
-      <p class="brand-subtitle">Portal Pelayanan & Tata Kelola Lingkungan</p>
-    </div>
+  <!-- Panel form: 1/3 lebar layar (penuh di mobile) -->
+  <section class="login-panel">
+    <header class="login-top">
+      <a class="brand-crest" href="/" aria-label="RW Digital — beranda">
+        <span class="crest-icon-box"><Building2 size={20} /></span>
+        <span class="brand-name">RW Digital</span>
+      </a>
+    </header>
 
-    <div class="login-card">
-      {#if mode === 'masuk'}
-        <div class="card-header">
-          <h2>Masuk ke Akun</h2>
-          <p>Silakan masukkan kredensial terdaftar untuk melanjutkan.</p>
-        </div>
+    <div class="login-wrapper">
 
-        {#if error}
-          <div class="login-banner banner-error" role="alert">
-            <AlertCircle size={16} />
-            <span>{error}</span>
+      <div class="login-card">
+        {#if mode === 'masuk'}
+          <div class="card-header">
+            <h2>Masuk ke Akun</h2>
+            <p>Silakan masukkan kredensial terdaftar untuk melanjutkan.</p>
           </div>
-        {/if}
-        {#if successMsg}
-          <div class="login-banner banner-success" role="status">
-            <CheckCircle2 size={16} />
-            <span>{successMsg}</span>
-          </div>
-        {/if}
 
-        <form onsubmit={handleLogin} class="login-form">
-          <div class="field">
-            <label for="email">Alamat Email</label>
-            <div class="input-wrap">
-              <span class="input-icon">
-                <Mail size={16} />
-              </span>
+          {#if error}
+            <div class="login-banner banner-error" role="alert">
+              <AlertCircle size={16} />
+              <span>{error}</span>
+            </div>
+          {/if}
+          {#if successMsg}
+            <div class="login-banner banner-success" role="status">
+              <CheckCircle2 size={16} />
+              <span>{successMsg}</span>
+            </div>
+          {/if}
+
+          <form onsubmit={handleLogin} class="login-form">
+            <div class="field">
+              <label for="email">Alamat Email</label>
+              <div class="input-wrap">
+                <span class="input-icon">
+                  <Mail size={16} />
+                </span>
+                <input
+                  id="email"
+                  type="email"
+                  bind:value={email}
+                  required
+                  autocomplete="email"
+                  placeholder="nama@email.com"
+                />
+              </div>
+            </div>
+
+            <div class="field">
+              <div class="label-row">
+                <label for="password">Kata Sandi</label>
+                <button
+                  type="button"
+                  class="link-btn"
+                  onclick={() => { mode = 'lupa'; resetForm(); }}
+                >
+                  Lupa kata sandi?
+                </button>
+              </div>
+              <div class="input-wrap">
+                <span class="input-icon">
+                  <Lock size={16} />
+                </span>
+                <input
+                  id="password"
+                  type="password"
+                  bind:value={password}
+                  required
+                  autocomplete="current-password"
+                  placeholder="••••••••"
+                />
+              </div>
+            </div>
+
+            <button type="submit" disabled={loading} class="btn-submit">
+              {#if loading}
+                <Loader2 size={16} class="spinner" />
+                <span>Memverifikasi...</span>
+              {:else}
+                <span>Masuk ke Sistem</span>
+                <ArrowRight size={16} />
+              {/if}
+            </button>
+          </form>
+
+          <div class="card-divider">
+            <span>atau</span>
+          </div>
+
+          <button
+            type="button"
+            class="btn-secondary-full"
+            onclick={() => { mode = 'klaim'; resetForm(); }}
+          >
+            <UserCheck size={16} />
+            <span>Warga Baru? Klaim Akun Kependudukan</span>
+          </button>
+
+        {:else if mode === 'lupa'}
+          <div class="card-header">
+            <button
+              type="button"
+              class="back-inline-btn"
+              onclick={() => { mode = 'masuk'; resetForm(); }}
+            >
+              <ArrowLeft size={16} />
+              <span>Kembali ke login</span>
+            </button>
+            <h2>Pemulihan Kata Sandi</h2>
+            <p>Masukkan alamat email akun warga Anda untuk menerima instruksi reset.</p>
+          </div>
+
+          {#if error}
+            <div class="login-banner banner-error" role="alert">
+              <AlertCircle size={16} />
+              <span>{error}</span>
+            </div>
+          {/if}
+          {#if successMsg}
+            <div class="login-banner banner-success" role="status">
+              <CheckCircle2 size={16} />
+              <span>{successMsg}</span>
+            </div>
+          {/if}
+
+          <form onsubmit={handleLupaPassword} class="login-form">
+            <div class="field">
+              <label for="reset-email">Email Terdaftar</label>
+              <div class="input-wrap">
+                <span class="input-icon">
+                  <Mail size={16} />
+                </span>
+                <input
+                  id="reset-email"
+                  type="email"
+                  bind:value={email}
+                  required
+                  placeholder="nama@email.com"
+                />
+              </div>
+              <span class="hint-text">Tautan pemulihan akan dikirimkan ke alamat email terdaftar saat klaim.</span>
+            </div>
+
+            <button type="submit" disabled={loading} class="btn-submit">
+              {#if loading}
+                <Loader2 size={16} class="spinner" />
+                <span>Mengirimkan...</span>
+              {:else}
+                <KeyRound size={16} />
+                <span>Kirim Tautan Reset</span>
+              {/if}
+            </button>
+          </form>
+
+        {:else if mode === 'klaim'}
+          <div class="card-header">
+            <button
+              type="button"
+              class="back-inline-btn"
+              onclick={() => { mode = 'masuk'; resetForm(); }}
+            >
+              <ArrowLeft size={16} />
+              <span>Kembali ke login</span>
+            </button>
+            <h2>Klaim Akun Warga</h2>
+            <p>Verifikasi data NIK &amp; daftarkan email pribadi untuk aktivasi akun warga.</p>
+          </div>
+
+          {#if error}
+            <div class="login-banner banner-error" role="alert">
+              <AlertCircle size={16} />
+              <span>{error}</span>
+            </div>
+          {/if}
+
+          <form onsubmit={handleKlaimAkun} class="login-form">
+            <div class="field">
+              <label for="nik">Nomor Induk Kependudukan (NIK)</label>
               <input
-                id="email"
-                type="email"
-                bind:value={email}
+                id="nik"
+                type="text"
+                maxlength="16"
+                bind:value={klaimNik}
+                class="input-plain"
                 required
-                autocomplete="email"
-                placeholder="nama@email.com"
+                placeholder="16 digit NIK sesuai KTP"
               />
             </div>
-          </div>
 
-          <div class="field">
-            <div class="label-row">
-              <label for="password">Kata Sandi</label>
-              <button
-                type="button"
-                class="link-btn"
-                onclick={() => { mode = 'lupa'; resetForm(); }}
-              >
-                Lupa kata sandi?
-              </button>
-            </div>
-            <div class="input-wrap">
-              <span class="input-icon">
-                <Lock size={16} />
-              </span>
+            <div class="field">
+              <label for="nokk">Nomor Kartu Keluarga (No. KK)</label>
               <input
-                id="password"
+                id="nokk"
+                type="text"
+                maxlength="16"
+                bind:value={klaimNoKk}
+                class="input-plain"
+                required
+                placeholder="16 digit Nomor KK"
+              />
+            </div>
+
+            <div class="field">
+              <label for="tglLahir">Tanggal Lahir</label>
+              <input
+                id="tglLahir"
+                type="date"
+                bind:value={klaimTglLahir}
+                class="input-plain"
+                required
+              />
+            </div>
+
+            <div class="field">
+              <label for="kemail">Alamat Email Aktif</label>
+              <input
+                id="kemail"
+                type="email"
+                bind:value={klaimEmail}
+                class="input-plain"
+                required
+                placeholder="email.aktif@gmail.com"
+              />
+              <span class="hint-text">Digunakan untuk menerima pemberitahuan iuran &amp; pemulihan kata sandi.</span>
+            </div>
+
+            <div class="field">
+              <label for="kpass">Buat Kata Sandi Baru</label>
+              <input
+                id="kpass"
                 type="password"
-                bind:value={password}
+                minlength="6"
+                bind:value={klaimPassword}
+                class="input-plain"
                 required
-                autocomplete="current-password"
-                placeholder="••••••••"
+                placeholder="Minimal 6 karakter"
               />
             </div>
-          </div>
 
-          <button type="submit" disabled={loading} class="btn-submit">
-            {#if loading}
-              <Loader2 size={16} class="spinner" />
-              <span>Memverifikasi...</span>
-            {:else}
-              <span>Masuk ke Sistem</span>
-              <ArrowRight size={16} />
-            {/if}
-          </button>
-        </form>
-
-        <div class="card-divider">
-          <span>atau</span>
-        </div>
-
-        <button
-          type="button"
-          class="btn-secondary-full"
-          onclick={() => { mode = 'klaim'; resetForm(); }}
-        >
-          <UserCheck size={16} />
-          <span>Warga Baru? Klaim Akun Kependudukan</span>
-        </button>
-
-      {:else if mode === 'lupa'}
-        <div class="card-header">
-          <button
-            type="button"
-            class="back-inline-btn"
-            onclick={() => { mode = 'masuk'; resetForm(); }}
-          >
-            <ArrowLeft size={16} />
-            <span>Kembali ke login</span>
-          </button>
-          <h2>Pemulihan Kata Sandi</h2>
-          <p>Masukkan alamat email akun warga Anda untuk menerima instruksi reset.</p>
-        </div>
-
-        {#if error}
-          <div class="login-banner banner-error" role="alert">
-            <AlertCircle size={16} />
-            <span>{error}</span>
-          </div>
-        {/if}
-        {#if successMsg}
-          <div class="login-banner banner-success" role="status">
-            <CheckCircle2 size={16} />
-            <span>{successMsg}</span>
-          </div>
+            <button type="submit" disabled={loading} class="btn-submit">
+              {#if loading}
+                <Loader2 size={16} class="spinner" />
+                <span>Memverifikasi Data...</span>
+              {:else}
+                <UserCheck size={16} />
+                <span>Aktivasi Akun Saya</span>
+              {/if}
+            </button>
+          </form>
         {/if}
 
-        <form onsubmit={handleLupaPassword} class="login-form">
-          <div class="field">
-            <label for="reset-email">Email Terdaftar</label>
-            <div class="input-wrap">
-              <span class="input-icon">
-                <Mail size={16} />
-              </span>
-              <input
-                id="reset-email"
-                type="email"
-                bind:value={email}
-                required
-                placeholder="nama@email.com"
-              />
-            </div>
-            <span class="hint-text">Tautan pemulihan akan dikirimkan ke alamat email terdaftar saat klaim.</span>
-          </div>
+        <a class="back-home" href="/">
+          <ArrowLeft size={14} />
+          <span>Kembali ke beranda</span>
+        </a>
+      </div>
 
-          <button type="submit" disabled={loading} class="btn-submit">
-            {#if loading}
-              <Loader2 size={16} class="spinner" />
-              <span>Mengirimkan...</span>
-            {:else}
-              <KeyRound size={16} />
-              <span>Kirim Tautan Reset</span>
-            {/if}
-          </button>
-        </form>
-
-      {:else if mode === 'klaim'}
-        <div class="card-header">
-          <button
-            type="button"
-            class="back-inline-btn"
-            onclick={() => { mode = 'masuk'; resetForm(); }}
-          >
-            <ArrowLeft size={16} />
-            <span>Kembali ke login</span>
-          </button>
-          <h2>Klaim Akun Warga</h2>
-          <p>Verifikasi data NIK &amp; daftarkan email pribadi untuk aktivasi akun warga.</p>
-        </div>
-
-        {#if error}
-          <div class="login-banner banner-error" role="alert">
-            <AlertCircle size={16} />
-            <span>{error}</span>
-          </div>
-        {/if}
-
-        <form onsubmit={handleKlaimAkun} class="login-form">
-          <div class="field">
-            <label for="nik">Nomor Induk Kependudukan (NIK)</label>
-            <input
-              id="nik"
-              type="text"
-              maxlength="16"
-              bind:value={klaimNik}
-              class="input-plain"
-              required
-              placeholder="16 digit NIK sesuai KTP"
-            />
-          </div>
-
-          <div class="field">
-            <label for="nokk">Nomor Kartu Keluarga (No. KK)</label>
-            <input
-              id="nokk"
-              type="text"
-              maxlength="16"
-              bind:value={klaimNoKk}
-              class="input-plain"
-              required
-              placeholder="16 digit Nomor KK"
-            />
-          </div>
-
-          <div class="field">
-            <label for="tglLahir">Tanggal Lahir</label>
-            <input
-              id="tglLahir"
-              type="date"
-              bind:value={klaimTglLahir}
-              class="input-plain"
-              required
-            />
-          </div>
-
-          <div class="field">
-            <label for="kemail">Alamat Email Aktif</label>
-            <input
-              id="kemail"
-              type="email"
-              bind:value={klaimEmail}
-              class="input-plain"
-              required
-              placeholder="email.aktif@gmail.com"
-            />
-            <span class="hint-text">Digunakan untuk menerima pemberitahuan iuran &amp; pemulihan kata sandi.</span>
-          </div>
-
-          <div class="field">
-            <label for="kpass">Buat Kata Sandi Baru</label>
-            <input
-              id="kpass"
-              type="password"
-              minlength="6"
-              bind:value={klaimPassword}
-              class="input-plain"
-              required
-              placeholder="Minimal 6 karakter"
-            />
-          </div>
-
-          <button type="submit" disabled={loading} class="btn-submit">
-            {#if loading}
-              <Loader2 size={16} class="spinner" />
-              <span>Memverifikasi Data...</span>
-            {:else}
-              <UserCheck size={16} />
-              <span>Aktivasi Akun Saya</span>
-            {/if}
-          </button>
-        </form>
-      {/if}
     </div>
 
     <footer class="login-footer">
-      <p>Sistem Informasi Administrasi Rukun Warga</p>
+      <a href="/">Beranda</a>
+      <a href="/#pengumuman">Pengumuman</a>
+      <a href="/#kontak">Kontak</a>
+      <span>© {tahun} RW 06 Kota Baru</span>
     </footer>
-  </div>
+  </section>
+
+  <!-- Sisa 2/3: latar dari hero landing (disembunyikan di mobile) -->
+  <div class="login-visual" style={latarStyle} aria-hidden="true"></div>
 </div>
 
 <style>
+  /* ─── Layout: form 1/3 kiri, latar hero 2/3 kanan ────────────────────── */
   .login-page {
     min-height: 100dvh;
+    display: grid;
+    grid-template-columns: 1fr;
+    font-family: var(--font-sans);
+    background: var(--color-surface);
+  }
+
+  @media (min-width: 56rem) {
+    .login-page {
+      grid-template-columns: 1fr 2fr;
+    }
+  }
+
+  .login-panel {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    min-height: 100dvh;
+    background: var(--color-surface);
+  }
+
+  .login-visual {
+    display: none;
+    position: relative;
+    background-color: var(--color-brand-950);
+    background-size: cover;
+    background-position: center;
+  }
+
+  /* Overlay gelap tipis satu warna (tanpa gradient). */
+  .login-visual::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(9, 20, 38, 0.2);
+  }
+
+  @media (min-width: 56rem) {
+    .login-visual {
+      display: block;
+      position: sticky;
+      top: 0;
+      height: 100dvh;
+    }
+  }
+
+  .login-top {
     display: flex;
+    justify-content: center;
+    padding: 2rem 1.5rem 0;
+  }
+
+  .brand-crest {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--color-text-primary);
+    text-decoration: none;
+  }
+
+  .crest-icon-box {
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: var(--radius-md);
+    background: var(--color-brand-700);
+    color: #fff;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    background: radial-gradient(circle at 50% 0%, var(--color-brand-100) 0%, var(--color-surface) 75%);
-    padding: 2rem 1rem;
-    font-family: var(--font-sans);
+  }
+
+  .brand-name {
+    font-size: 1.125rem;
+    font-weight: 800;
+    letter-spacing: -0.025em;
   }
 
   .login-wrapper {
     width: 100%;
-    max-width: 26rem;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-  }
-
-  .brand-crest {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    margin-bottom: 1.5rem;
-  }
-
-  .crest-icon-box {
-    width: 3.25rem;
-    height: 3.25rem;
-    border-radius: var(--radius-xl);
-    background: linear-gradient(135deg, var(--color-brand-600) 0%, var(--color-brand-900) 100%);
-    color: #fff;
+    max-width: 24rem;
+    margin: 0 auto;
+    padding: 1.5rem;
     display: flex;
     align-items: center;
-    justify-content: center;
-    box-shadow: 0 4px 12px oklch(0.2 0.08 255 / 0.25);
-    margin-bottom: 0.75rem;
-  }
-
-  .brand-name {
-    font-size: 1.375rem;
-    font-weight: 800;
-    letter-spacing: -0.025em;
-    color: var(--color-text-primary);
-    margin: 0;
-  }
-
-  .brand-subtitle {
-    font-size: 0.8125rem;
-    color: var(--color-text-secondary);
-    margin: 0.25rem 0 0;
   }
 
   .login-card {
-    background: var(--color-surface-raised);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-2xl);
-    padding: 2rem;
     width: 100%;
-    box-shadow: var(--shadow-lg);
+  }
+
+  /* Tautan kembali: teks biasa, gaya sama dengan "Lupa kata sandi?". */
+  .back-home {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    margin-top: 1.5rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--color-brand-700);
+    text-decoration: none;
+  }
+
+  .back-home:hover {
+    text-decoration: underline;
   }
 
   .card-header {
-    margin-bottom: 1.5rem;
+    margin-bottom: 1.25rem;
+    text-align: center;
   }
 
   .back-inline-btn {
-    display: inline-flex;
+    display: flex;
     align-items: center;
     gap: 0.35rem;
+    width: fit-content;
     background: transparent;
     border: none;
     padding: 0;
-    margin-bottom: 0.5rem;
+    margin: 0 auto 0.75rem 0;
     font-size: 0.75rem;
     font-weight: 600;
-    color: var(--color-brand-600);
+    color: var(--color-brand-700);
     cursor: pointer;
   }
 
@@ -445,10 +523,11 @@
   }
 
   .card-header h2 {
-    font-size: 1.25rem;
-    font-weight: 700;
-    color: var(--color-text-primary);
-    margin: 0 0 0.375rem 0;
+    font-size: 1.375rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--color-brand-950);
+    margin: 0 0 0.25rem;
   }
 
   .card-header p {
@@ -463,7 +542,7 @@
     align-items: flex-start;
     gap: 0.625rem;
     padding: 0.75rem;
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-lg);
     font-size: 0.8125rem;
     margin-bottom: 1.25rem;
     line-height: 1.4;
@@ -484,7 +563,7 @@
   .login-form {
     display: flex;
     flex-direction: column;
-    gap: 1.125rem;
+    gap: 1rem;
   }
 
   .field {
@@ -504,9 +583,9 @@
     border: none;
     padding: 0;
     font-size: 0.75rem;
-    color: var(--color-brand-600);
+    font-weight: 600;
+    color: var(--color-brand-700);
     cursor: pointer;
-    text-decoration: none;
   }
 
   .link-btn:hover {
@@ -517,13 +596,16 @@
     font-size: 0.8125rem;
     font-weight: 600;
     color: var(--color-text-primary);
+    padding-left: 0.25rem;
   }
 
   .hint-text {
     font-size: 0.7rem;
-    color: var(--color-text-muted);
+    color: var(--color-text-secondary);
+    padding-left: 0.25rem;
   }
 
+  /* Input bentuk pil, putih solid di atas kartu kaca. */
   .input-wrap {
     position: relative;
     display: flex;
@@ -532,38 +614,33 @@
 
   .input-icon {
     position: absolute;
-    left: 0.875rem;
+    left: 1rem;
     color: var(--color-text-secondary);
     pointer-events: none;
     display: flex;
   }
 
-  .input-wrap input {
-    width: 100%;
-    padding: 0.6875rem 0.875rem 0.6875rem 2.5rem;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    background: var(--color-surface);
-    color: var(--color-text-primary);
-    font-size: 0.875rem;
-    transition: all 0.15s ease;
-  }
-
+  .input-wrap input,
   .input-plain {
     width: 100%;
-    padding: 0.625rem 0.75rem;
+    padding: 0.7rem 1rem;
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
+    border-radius: 999px;
     background: var(--color-surface);
     color: var(--color-text-primary);
     font-size: 0.875rem;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .input-wrap input {
+    padding-left: 2.6rem;
   }
 
   .input-wrap input:focus,
   .input-plain:focus {
     outline: none;
     border-color: var(--color-brand-600);
-    box-shadow: 0 0 0 3px oklch(0.55 0.22 255 / 0.15);
+    box-shadow: 0 0 0 3px oklch(0.55 0.22 255 / 0.18);
   }
 
   .btn-submit {
@@ -573,8 +650,8 @@
     gap: 0.5rem;
     width: 100%;
     padding: 0.75rem;
-    border-radius: var(--radius-md);
-    background: var(--color-brand-600);
+    border-radius: 999px;
+    background: var(--color-brand-700);
     color: #fff;
     font-size: 0.875rem;
     font-weight: 600;
@@ -585,7 +662,7 @@
   }
 
   .btn-submit:hover:not(:disabled) {
-    background: var(--color-brand-700);
+    background: var(--color-brand-800);
   }
 
   .btn-submit:disabled {
@@ -596,10 +673,11 @@
   .card-divider {
     display: flex;
     align-items: center;
-    text-align: center;
     margin: 1.25rem 0;
-    color: var(--color-text-muted);
-    font-size: 0.75rem;
+    color: var(--color-text-secondary);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
   }
 
   .card-divider::before,
@@ -610,7 +688,7 @@
   }
 
   .card-divider span {
-    padding: 0 0.5rem;
+    padding: 0 0.6rem;
   }
 
   .btn-secondary-full {
@@ -619,32 +697,40 @@
     justify-content: center;
     gap: 0.5rem;
     width: 100%;
-    padding: 0.625rem;
-    border-radius: var(--radius-md);
+    padding: 0.7rem;
+    border-radius: 999px;
     background: var(--color-surface-muted);
     border: 1px solid var(--color-border);
-    color: var(--color-text);
+    color: var(--color-brand-900);
     font-size: 0.8125rem;
     font-weight: 600;
     cursor: pointer;
-    transition: all 0.15s ease;
+    transition: background 0.15s ease, color 0.15s ease;
   }
 
   .btn-secondary-full:hover {
     background: var(--color-brand-50);
-    border-color: var(--color-brand-300);
     color: var(--color-brand-700);
   }
 
   .login-footer {
-    margin-top: 2rem;
-    text-align: center;
-  }
-
-  .login-footer p {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem 1.25rem;
+    padding: 1.25rem 1rem 1.5rem;
     font-size: 0.75rem;
     color: var(--color-text-secondary);
-    margin: 0;
+  }
+
+  .login-footer a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .login-footer a:hover {
+    color: var(--color-brand-700);
+    text-decoration: underline;
   }
 
   :global(.spinner) {

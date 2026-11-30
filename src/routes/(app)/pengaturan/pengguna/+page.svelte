@@ -2,14 +2,13 @@
   import PageHeader from '$lib/components/PageHeader.svelte';
   import Badge from '$lib/components/Badge.svelte';
   import Modal from '$lib/components/Modal.svelte';
-  import ArrowLeft from '@lucide/svelte/icons/arrow-left';
   import UserPlus from '@lucide/svelte/icons/user-plus';
   import ShieldCheck from '@lucide/svelte/icons/shield-check';
   import Plus from '@lucide/svelte/icons/plus';
   import ChevronDown from '@lucide/svelte/icons/chevron-down';
   import ChevronRight from '@lucide/svelte/icons/chevron-right';
-  import Users from '@lucide/svelte/icons/users';
   import Lock from '@lucide/svelte/icons/lock';
+  import { page } from '$app/state';
   import type { Izin } from '$lib/akses';
   import type { PageData } from './$types';
 
@@ -18,7 +17,12 @@
     form?: { error?: string; sukses?: string };
   }>();
 
-  let activeTab = $state<'pengguna' | 'peran'>('pengguna');
+  // Akun Pengguna dan Peran & Izin dulu satu halaman bertab; sekarang dua menu
+  // sidebar terpisah. `/pengaturan/peran` merender komponen ini juga, jadi
+  // bagian yang tampil ditentukan dari URL.
+  const activeTab = $derived<'pengguna' | 'peran'>(
+    page.url.pathname.startsWith('/pengaturan/peran') ? 'peran' : 'pengguna'
+  );
   let openPeran = $state<Record<number, boolean>>({});
 
   function togglePeran(id: number) {
@@ -61,7 +65,6 @@
   }
 
   function roleBadge(role?: string | null) {
-    if (role === 'superadmin') return 'brand';
     if (role === 'pengurus_rw') return 'brand';
     if (role === 'pengurus_rt') return 'info';
     return 'default';
@@ -71,7 +74,7 @@
     const daftar = (role ?? '')
       .split(',')
       .map((r) => r.trim().toLowerCase());
-    return daftar.includes('superadmin') || daftar.includes('pengurus_rw');
+    return daftar.includes('pengurus_rw');
   }
 </script>
 
@@ -103,15 +106,17 @@
 {/snippet}
 
 <div class="page-container">
-  <PageHeader
-    title="Pengguna & Hak Akses"
-    subtitle="Kelola akun pengguna, penugasan wilayah RT, dan konfigurasi matriks peran & izin."
-  >
-    <a href="/pengaturan" class="btn btn-secondary">
-      <ArrowLeft size={16} />
-      <span>Kembali</span>
-    </a>
-  </PageHeader>
+  {#if activeTab === 'peran'}
+    <PageHeader
+      title="Peran & Izin"
+      subtitle="Buat peran baru dan atur izin tiap modul untuk setiap peran."
+    />
+  {:else}
+    <PageHeader
+      title="Akun Pengguna"
+      subtitle="Kelola akun pengguna, peran, penugasan wilayah RT, dan tautan ke data warga."
+    />
+  {/if}
 
   {#if form?.error}
     <p class="banner banner-error" role="alert">{form.error}</p>
@@ -119,28 +124,6 @@
   {#if form?.sukses}
     <p class="banner banner-sukses" role="status">{form.sukses}</p>
   {/if}
-
-  <!-- TAB SWITCHER -->
-  <div class="tabs-bar">
-    <div class="tabs-container">
-      <button
-        class="tab-btn"
-        class:active={activeTab === 'pengguna'}
-        onclick={() => (activeTab = 'pengguna')}
-      >
-        <Users size={16} />
-        <span>Akun Pengguna ({data.daftarUser.length})</span>
-      </button>
-      <button
-        class="tab-btn"
-        class:active={activeTab === 'peran'}
-        onclick={() => (activeTab = 'peran')}
-      >
-        <ShieldCheck size={16} />
-        <span>Peran & Izin ({data.daftarPeran.length})</span>
-      </button>
-    </div>
-  </div>
 
   <!-- TAB 1: PENGGUNA -->
   {#if activeTab === 'pengguna'}
@@ -475,7 +458,7 @@
                     <h3>{p.label}</h3>
                     <code>{p.nama}</code>
                     {#if p.superadmin}
-                      <Badge variant="brand">Superadmin</Badge>
+                      <Badge variant="brand">Akses penuh</Badge>
                     {/if}
                     {#if p.sistem && !p.superadmin}
                       <Badge variant="info">Bawaan sistem</Badge>
@@ -520,7 +503,7 @@
                 {#if p.superadmin}
                   <p class="banner banner-info superadmin-note">
                     <Lock size={16} />
-                    <span>Peran superadmin selalu memiliki akses penuh ke seluruh modul dan aksi.</span>
+                    <span>Peran ini selalu memiliki akses penuh ke seluruh modul dan aksi.</span>
                   </p>
                 {:else}
                   <form method="POST" action="?/ubahPeran" class="ubah-peran-form">
@@ -632,47 +615,6 @@
     gap: var(--space-2);
     background: var(--color-surface-muted);
     color: var(--color-text-muted);
-  }
-
-  /* ─── TABS ─── */
-  .tabs-bar {
-    margin-bottom: var(--space-4);
-  }
-
-  .tabs-container {
-    display: inline-flex;
-    background: var(--color-surface-muted);
-    padding: var(--space-1);
-    border-radius: var(--radius-md);
-    border: 1px solid var(--color-border);
-    gap: var(--space-1);
-  }
-
-  .tab-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    padding: var(--space-2) var(--space-4);
-    border: none;
-    background: transparent;
-    font-family: inherit;
-    font-size: var(--text-sm);
-    font-weight: 500;
-    color: var(--color-text-muted);
-    cursor: pointer;
-    border-radius: var(--radius-sm);
-    transition: all 0.15s ease;
-  }
-
-  .tab-btn:hover {
-    color: var(--color-text);
-  }
-
-  .tab-btn.active {
-    background: var(--color-surface);
-    color: var(--color-text);
-    font-weight: 600;
-    box-shadow: var(--shadow-sm);
   }
 
   .form-card {

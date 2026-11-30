@@ -1,23 +1,19 @@
 <script lang="ts">
   import { browser } from '$app/environment';
-  import Plus from '@lucide/svelte/icons/plus';
-  import UserPlus from '@lucide/svelte/icons/user-plus';
   import ArrowDown from '@lucide/svelte/icons/arrow-down';
   import ArrowUp from '@lucide/svelte/icons/arrow-up';
-  import CircleAlert from '@lucide/svelte/icons/circle-alert';
   import Megaphone from '@lucide/svelte/icons/megaphone';
   import CircleCheckBig from '@lucide/svelte/icons/circle-check-big';
-  import FileText from '@lucide/svelte/icons/file-text';
-  import Baby from '@lucide/svelte/icons/baby';
-  import Button from '$lib/components/Button.svelte';
+  import House from '@lucide/svelte/icons/house';
   import Card from '$lib/components/Card.svelte';
   import StatCard from '$lib/components/StatCard.svelte';
   import ListRow from '$lib/components/ListRow.svelte';
   import EmptyState from '$lib/components/EmptyState.svelte';
   import Badge from '$lib/components/Badge.svelte';
-  import DonutChart from '$lib/components/DonutChart.svelte';
+  import DistribusiHunian from '$lib/components/DistribusiHunian.svelte';
   import {
     formatRupiah,
+    formatRupiahPendek,
     formatRupiahPendekTanda,
     formatRupiahTanda,
     formatRelatif,
@@ -41,33 +37,23 @@
     darurat: { label: 'Darurat', variant: 'danger' }
   };
 
-  const tunggakan = $derived(data.akses.iuran && data.stats.belumBayarCount > 0);
-  const adaPerhatian = $derived(tunggakan || data.pengumumanTerbaru.length > 0);
-  const pengumumanTerakhir = $derived(data.pengumumanTerbaru[0]?.createdAt);
-
   function tanggalRelatif(nilai: string | number | Date): string {
     return now ? formatRelatif(nilai, now) : formatTanggal(nilai);
   }
 
-  // Grafik demografi hanya muncul kalau akun boleh membaca modul warga.
-  const tampilkanDemografi = $derived(data.akses.warga);
-  const tampilkanPerhatian = $derived(data.akses.iuran || data.akses.pengumuman);
+  const diRt = $derived(data.scopeKind === 'rt');
 
-  // Segmen donat demografi untuk dashboard
-  const demografiSegments = $derived([
-    { label: 'Balita (0–4)',       value: data.demografi.balita,    color: 'var(--color-brand-400)' },
-    { label: 'Sekolah (5–14)',     value: data.demografi.sekolah,   color: 'var(--color-brand-600)' },
-    { label: 'Produktif (15–64)', value: data.demografi.produktif, color: 'var(--color-success)' },
-    { label: 'Lansia (≥65)',       value: data.demografi.lansia,    color: 'var(--color-warning)' }
-  ]);
+  const tampilkanKedua = $derived(data.akses.kas || data.akses.iuran);
+  const tampilkanKetiga = $derived(data.akses.pengumuman || data.akses.warga);
 </script>
 
 <div class="dashboard">
-  <h1 class="sr-only">Beranda RW Digital</h1>
+  <h1 class="sr-only">Beranda {data.scopeLabel ?? 'RW Digital'}</h1>
 
   {#if data.scopeKind === 'rt'}
     <p class="scope-banner" role="status">
-      Menampilkan data <strong>{data.scopeLabel}</strong>. Angka RW lain tidak termasuk.
+      <House size={16} aria-hidden="true" />
+      <span>Menampilkan data <strong>{data.scopeLabel}</strong>. Angka RT lain tidak termasuk.</span>
     </p>
   {:else if data.scopeKind === 'none'}
     <p class="scope-banner scope-banner-warning" role="alert">
@@ -75,120 +61,59 @@
     </p>
   {/if}
 
-  <!-- KPI Ringkasan Modul Terkonsolidasi -->
-  <section class="kpi-grid" aria-label="Ringkasan sesuai modul yang boleh diakses">
+  <!-- 2. Angka utama -->
+  <section class="kpi-grid" aria-label="Ringkasan">
     {#if data.akses.kas}
       <div class="kpi-cell kpi-cell-hero">
         <StatCard
           title={data.kasLabel}
           value={formatRupiah(data.stats.saldoKas)}
-          description="Pemasukan {formatRupiah(data.stats.totalPemasukan)}"
+          description="Masuk {formatRupiahPendek(data.stats.totalPemasukan)} · Keluar {formatRupiahPendek(data.stats.totalPengeluaran)}"
           variant="hero"
           href="/kas"
         />
       </div>
     {/if}
-
     {#if data.akses.warga}
       <div class="kpi-cell">
         <StatCard
-          title="Kependudukan"
-          value="{data.stats.totalWarga} Jiwa"
-          description="{data.stats.totalKk} KK di {data.stats.totalRt} RT"
+          title="Penduduk"
+          value="{data.stats.totalWarga} jiwa"
+          description={diRt ? `${data.stats.totalKk} KK` : `${data.stats.totalKk} KK di ${data.stats.totalRt} RT`}
           href="/kk"
         />
       </div>
     {/if}
-
     {#if data.akses.iuran}
       <div class="kpi-cell">
         <StatCard
-          title="Tagihan Iuran"
+          title="Tagihan belum bayar"
           value={data.stats.belumBayarCount}
-          description="Tunggakan {formatRupiah(data.stats.totalTagihanPending)}"
-          variant={tunggakan ? 'warning' : 'success'}
+          description={data.stats.belumBayarCount > 0 ? `Total ${formatRupiah(data.stats.totalTagihanPending)}` : 'Semua tagihan lunas'}
+          variant={data.stats.belumBayarCount > 0 ? 'warning' : 'success'}
           href="/iuran"
         />
       </div>
     {/if}
-
     {#if data.akses.surat}
       <div class="kpi-cell">
         <StatCard
-          title="Surat Menunggu"
+          title="Surat baru masuk"
           value={data.stats.suratPendingCount}
-          description={data.stats.suratPendingCount > 0 ? 'Perlu tindakan pengurus' : 'Semua surat telah diproses'}
+          description={data.stats.suratPendingCount > 0 ? 'Belum diverifikasi' : 'Tidak ada pengajuan baru'}
           variant={data.stats.suratPendingCount > 0 ? 'warning' : 'default'}
           href="/surat"
         />
       </div>
     {/if}
-
-    {#if data.akses.pengumuman}
-      <div class="kpi-cell kpi-cell-extra">
-        <StatCard
-          title="Pengumuman Aktif"
-          value={data.pengumumanTerbaru.length}
-          description={pengumumanTerakhir ? `Terbit ${tanggalRelatif(pengumumanTerakhir)}` : 'Belum ada pengumuman'}
-          href="/pengumuman"
-        />
-      </div>
-    {/if}
   </section>
 
-  <!-- Grafik demografi ringkas — hanya untuk modul warga (KP-03) -->
-  {#if tampilkanDemografi}
-    <section class="demografi-section" aria-label="Grafik demografi penduduk">
-      <div class="dash-cols dash-cols-demografi">
-        <Card
-          title="Grafik Demografi Penduduk"
-          actionHref="/kk/rekap"
-          actionLabel="Lihat rekap lengkap"
-        >
-          <DonutChart
-            segments={demografiSegments}
-            centerValue={data.demografi.total}
-            centerLabel="Total jiwa"
-            unit="jiwa"
-            emptyMessage="Belum ada data warga aktif."
-          />
-        </Card>
-
-        <Card title="Kelahiran Baru & Ringkasan">
-          <div class="demografi-stats">
-            <div class="demografi-stat-item">
-              <Baby size={20} class="demografi-icon" />
-              <div class="demografi-stat-text">
-                <p class="demografi-stat-val">{data.demografi.kelahiranBaru}</p>
-                <p class="demografi-stat-label">Kelahiran baru (12 bln terakhir)</p>
-              </div>
-            </div>
-            <div class="demografi-rows">
-              {#each demografiSegments as seg}
-                <div class="demografi-row">
-                  <span class="demografi-swatch" style="background-color: {seg.color}"></span>
-                  <span class="demografi-row-label">{seg.label}</span>
-                  <span class="demografi-row-val">{seg.value} jiwa</span>
-                  <span class="demografi-row-pct">
-                    {data.demografi.total ? Math.round((seg.value / data.demografi.total) * 100) : 0}%
-                  </span>
-                </div>
-              {/each}
-            </div>
-            <a href="/kk/rekap" class="btn btn-secondary btn-sm demografi-link">
-              Lihat rekap lengkap
-            </a>
-          </div>
-        </Card>
-      </div>
-    </section>
-  {/if}
-
-  {#if data.akses.kas || tampilkanPerhatian}
+  <!-- 3. Keuangan -->
+  {#if tampilkanKedua}
     <div class="dash-cols">
       {#if data.akses.kas}
         <Card
-          title={data.scopeKind === 'rt' ? 'Arus kas RT terbaru' : 'Arus kas terbaru'}
+          title={diRt ? 'Arus kas RT terbaru' : 'Arus kas terbaru'}
           actionHref="/kas"
           actionLabel="Lihat semua"
           padded={false}
@@ -210,58 +135,75 @@
           {:else}
             <EmptyState
               compact
-              message={data.scopeKind === 'rt' ? 'Belum ada transaksi kas RT' : 'Catat transaksi kas pertama'}
+              message={diRt ? 'Belum ada transaksi kas RT' : 'Belum ada transaksi kas'}
               description="Setiap pemasukan atau pengeluaran langsung memperbarui saldo kas."
-            >
-              {#if data.bisaCatatKas}
-                <Button href="/kas/tambah" variant="primary" icon={Plus}>Catat kas</Button>
-              {/if}
-            </EmptyState>
+            />
           {/if}
         </Card>
       {/if}
 
-      {#if tampilkanPerhatian}
-        <Card title="Perlu perhatian" padded={false}>
-          {#if adaPerhatian}
+      {#if data.akses.iuran}
+        <Card
+          title="KK dengan tunggakan"
+          actionHref="/iuran"
+          actionLabel="Lihat tagihan"
+          padded={false}
+        >
+          {#if data.kkMenunggak.length > 0}
             <div class="row-list">
-              {#if tunggakan}
-                <p class="group-label label-caps">Iuran menunggak</p>
+              {#each data.kkMenunggak as row (row.kkId)}
                 <ListRow
-                  href="/iuran"
-                  title="{data.stats.belumBayarCount} tagihan belum dibayar"
-                  meta="Total {formatRupiah(data.stats.totalTagihanPending)}"
-                  icon={CircleAlert}
+                  href="/kk/{row.kkId}"
+                  title={row.kepala ?? row.alamat}
+                  meta="{diRt ? '' : `RT ${String(row.nomorRt).padStart(2, '0')} · `}{row.jumlahTagihan} tagihan"
+                  value={formatRupiah(row.totalNominal)}
+                  valueShort={formatRupiahPendek(row.totalNominal)}
                   tone="warning"
                 />
-              {/if}
-
-              {#if data.pengumumanTerbaru.length > 0}
-                <p class="group-label label-caps">Pengumuman aktif</p>
-                {#each data.pengumumanTerbaru as info (info.id)}
-                  {@const badge = kategori[info.kategori] ?? { label: info.kategori, variant: 'default' as const }}
-                  <ListRow
-                    href="/pengumuman"
-                    title={info.judul}
-                    meta={tanggalRelatif(info.createdAt)}
-                    icon={Megaphone}
-                  >
-                    <Badge variant={badge.variant}>{badge.label}</Badge>
-                  </ListRow>
-                {/each}
-              {/if}
+              {/each}
             </div>
           {:else}
             <EmptyState
               compact
               icon={CircleCheckBig}
-              message="Tidak ada yang perlu ditindaklanjuti"
-              description="Iuran lunas dan tidak ada pengumuman yang menunggu."
-            >
-              {#if data.bisaBuatPengumuman}
-                <Button href="/pengumuman/tambah" variant="primary" icon={Megaphone}>Buat pengumuman</Button>
-              {/if}
-            </EmptyState>
+              message="Tidak ada tunggakan"
+              description="Semua KK sudah melunasi tagihan iurannya."
+            />
+          {/if}
+        </Card>
+      {/if}
+    </div>
+  {/if}
+
+  <!-- 4. Informasi & kependudukan -->
+  {#if tampilkanKetiga}
+    <div class="dash-cols">
+      {#if data.akses.pengumuman}
+        <Card title="Pengumuman terbaru" actionHref="/pengumuman" actionLabel="Lihat semua" padded={false}>
+          {#if data.pengumumanTerbaru.length > 0}
+            <div class="row-list">
+              {#each data.pengumumanTerbaru as info (info.id)}
+                {@const badge = kategori[info.kategori] ?? { label: info.kategori, variant: 'default' as const }}
+                <ListRow
+                  href="/pengumuman/{info.id}/edit"
+                  title={info.judul}
+                  meta={tanggalRelatif(info.createdAt)}
+                  icon={Megaphone}
+                >
+                  <Badge variant={badge.variant}>{badge.label}</Badge>
+                </ListRow>
+              {/each}
+            </div>
+          {:else}
+            <EmptyState compact message="Belum ada pengumuman" description="Pengumuman yang tayang akan muncul di sini." />
+          {/if}
+        </Card>
+      {/if}
+
+      {#if data.akses.warga}
+        <Card title={diRt ? "Status huni KK" : "Status huni & wilayah RT"} actionHref="/kk" actionLabel="Kependudukan">
+          {#if data.distribusi}
+            <DistribusiHunian huni={data.distribusi.huni} rekapRt={data.distribusi.rekapRt} />
           {/if}
         </Card>
       {/if}
@@ -277,19 +219,20 @@
   }
 
   .scope-banner {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
     margin: 0;
-    padding: var(--space-2) var(--space-4);
-    border: 1px solid var(--color-border);
-    border-left: 3px solid var(--color-brand-600);
+    padding: var(--space-2) var(--space-3);
     border-radius: var(--radius-md);
-    background: var(--color-surface-muted);
+    background: var(--color-brand-50);
     font-size: var(--text-sm);
-    color: var(--color-text-muted);
+    color: var(--color-brand-800);
   }
+  .scope-banner :global(svg) { color: var(--color-brand-600); flex-shrink: 0; }
 
   .scope-banner-warning {
-    border-left-color: var(--color-warning);
-    background: var(--color-warning-bg, var(--color-surface-muted));
+    background: var(--color-warning-bg);
     color: var(--color-text);
   }
 
@@ -299,6 +242,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-3);
   }
+  .kpi-grid:empty { display: none; }
 
   .kpi-cell {
     display: flex;
@@ -309,106 +253,7 @@
     min-width: 0;
   }
 
-  .kpi-cell-extra { display: none; }
-
-  /* ─── Demografi ─── */
-  .demografi-section {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
-  }
-
-  .dash-cols-demografi {
-    /* Dua kolom berdampingan untuk grafik dan ringkasan. */
-    grid-template-columns: 1fr;
-  }
-
-  .demografi-stats {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
-  }
-
-  .demografi-stat-item {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    padding: var(--space-4);
-    background: var(--color-surface-muted);
-    border-radius: var(--radius-lg);
-  }
-
-  .demografi-stat-item :global(svg) {
-    color: var(--color-brand-600);
-    flex-shrink: 0;
-  }
-
-  .demografi-stat-text {
-    display: flex;
-    flex-direction: column;
-    gap: 0.125rem;
-  }
-
-  .demografi-stat-val {
-    margin: 0;
-    font-size: var(--text-2xl);
-    font-weight: 800;
-    color: var(--color-text);
-    font-variant-numeric: tabular-nums;
-    line-height: 1.2;
-  }
-
-  .demografi-stat-label {
-    margin: 0;
-    font-size: var(--text-xs);
-    color: var(--color-text-muted);
-    font-weight: 500;
-  }
-
-  .demografi-rows {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-  }
-
-  .demografi-row {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    font-size: var(--text-sm);
-  }
-
-  .demografi-swatch {
-    width: 0.625rem;
-    height: 0.625rem;
-    border-radius: var(--radius-xs);
-    flex-shrink: 0;
-  }
-
-  .demografi-row-label {
-    flex: 1;
-    color: var(--color-text);
-    font-weight: 500;
-  }
-
-  .demografi-row-val {
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-    color: var(--color-text);
-  }
-
-  .demografi-row-pct {
-    width: 2.5rem;
-    text-align: right;
-    color: var(--color-text-muted);
-    font-weight: 500;
-  }
-
-  .demografi-link {
-    align-self: flex-start;
-  }
-
-  /* ─── Dua kolom ─── */
+  /* ─── Kolom ─── */
   .dash-cols {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -422,21 +267,17 @@
     padding: var(--space-1);
   }
 
-  .group-label {
-    margin: var(--space-3) var(--space-3) var(--space-1);
-  }
-
   @media (min-width: 1024px) {
     .kpi-grid {
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: var(--space-4);
     }
-    .kpi-cell-extra { display: flex; }
     .dash-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5); }
-    .dash-cols-demografi { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 
   @media (max-width: 1023px) {
     .kpi-cell-hero { grid-column: 1 / -1; }
+    /* Kartu sisa yang sendirian di baris terakhir dibuat penuh, bukan setengah. */
+    .kpi-cell-hero ~ .kpi-cell:last-child:nth-child(even) { grid-column: 1 / -1; }
   }
 </style>

@@ -6,10 +6,12 @@
   import { signOut } from '$lib/auth-client';
   import Sidebar from '$lib/components/Sidebar.svelte';
   import BottomNav from '$lib/components/BottomNav.svelte';
-  import ProfileBlock from '$lib/components/ProfileBlock.svelte';
   import Sheet from '$lib/components/Sheet.svelte';
-  import { isNavActive, navUntuk } from '$lib/nav';
-  import { formatTanggalPanjang, inisial } from '$lib/format';
+  import NotifMenu from '$lib/components/NotifMenu.svelte';
+  import UserMenu from '$lib/components/UserMenu.svelte';
+  import { hrefAktif, navStaf, PENGATURAN_PATH } from '$lib/nav';
+  import { formatTanggalPanjang } from '$lib/format';
+  import Settings from '@lucide/svelte/icons/settings';
   import type { LayoutData } from './$types';
 
   let { data, children } = $props<{
@@ -17,12 +19,27 @@
     children: import('svelte').Snippet;
   }>();
 
-  let moreOpen = $state(false);
+  let menuOpen = $state(false);
   let todayStr = $state('');
 
   // Menu mengikuti izin dari server: modul yang tidak boleh dibaca tidak
   // ditampilkan sama sekali, bukan cuma dinonaktifkan.
-  const nav = $derived(navUntuk(data.izin));
+  const nav = $derived(navStaf(data.izin, data.scopeKind));
+  const aktif = $derived(hrefAktif(page.url.pathname, nav.semua));
+  const itemAktif = $derived(nav.semua.find((i) => i.href === aktif));
+  const grupAktif = $derived(nav.grup.find((g) => g.items.some((i) => i.href === aktif)));
+  const diBeranda = $derived(page.url.pathname === '/dashboard');
+  // Pintasan "Pengaturan" di menu akun membuka sub-halaman pertama yang boleh
+  // dibuka; isi Pengaturan sendiri ada di sidebar.
+  const pengaturanPertama = $derived(
+    nav.semua.find((i) => i.href.startsWith(`${PENGATURAN_PATH}/`))
+  );
+
+  // Item yang tidak ada di bar bawah ikut menyalakan tombol "Menu".
+  const hrefBottom = $derived(new Set(nav.bottom.map((i) => i.href)));
+  const panelActivePaths = $derived(
+    nav.semua.filter((i) => !hrefBottom.has(i.href)).map((i) => i.href)
+  );
 
   // Dihitung setelah mount supaya format tanggal server dan browser tidak
   // pernah beda (mencegah hydration mismatch).
@@ -31,11 +48,11 @@
   });
 
   // Tutup sheet begitu navigasi berpindah halaman. `untrack` wajib: kalau
-  // `moreOpen` ikut terlacak, efek ini akan langsung menutup sheet lagi.
+  // `menuOpen` ikut terlacak, efek ini akan langsung menutup sheet lagi.
   $effect(() => {
     page.url.pathname;
     untrack(() => {
-      if (moreOpen) moreOpen = false;
+      if (menuOpen) menuOpen = false;
     });
   });
 
@@ -48,29 +65,41 @@
 </script>
 
 <div class="app-shell">
-  <Sidebar user={data.user} izin={data.izin} onLogout={handleLogout} />
+  <Sidebar grup={nav.grup} peranLabel={data.peranLabel} wilayahLabel={data.wilayahLabel} />
 
   <div class="app-main">
     <header class="app-header">
       <div class="app-header-inner">
+        <a href="/dashboard" class="header-brand" aria-label="RW Digital, ke Beranda">RW</a>
+
         <div class="header-text">
-          <p class="header-greeting">Selamat datang, {greetingName}</p>
-          {#if todayStr}
-            <p class="header-date">{todayStr}</p>
+          {#if diBeranda}
+            <p class="header-title">Halo, {greetingName}</p>
+            <p class="header-sub">
+              {#if todayStr}{todayStr}{/if}
+              {#if data.wilayahLabel}
+                <span class="header-scope">{data.wilayahLabel}</span>
+              {/if}
+            </p>
+          {:else}
+            <p class="header-sub header-crumb">{grupAktif?.label ?? 'RW Digital'}</p>
+            <p class="header-title">{itemAktif?.label ?? 'RW Digital'}</p>
           {/if}
         </div>
 
-        <!-- Di mobile, avatar adalah pembuka profil + menu Lainnya. -->
-        <button
-          type="button"
-          class="header-avatar"
-          aria-label="Buka profil dan menu lainnya"
-          aria-expanded={moreOpen}
-          aria-controls="lainnya-sheet"
-          onclick={() => (moreOpen = true)}
-        >
-          {inisial(data.user?.name)}
-        </button>
+        <div class="header-actions">
+          <NotifMenu tindakan={data.tindakan} notifikasi={data.notifikasi} />
+          <UserMenu
+            nama={data.user?.name}
+            email={data.user?.email}
+            peranLabel={data.peranLabel}
+            wilayahLabel={data.wilayahLabel}
+            tautan={pengaturanPertama
+              ? [{ href: pengaturanPertama.href, label: 'Pengaturan', icon: Settings }]
+              : []}
+            onLogout={handleLogout}
+          />
+        </div>
       </div>
     </header>
 
@@ -82,36 +111,37 @@
   <div class="app-dock">
     <BottomNav
       items={nav.bottom}
-      panelOpen={moreOpen}
-      panelActivePaths={nav.more.map((item) => item.href)}
-      panelId="lainnya-sheet"
-      onOpenPanel={() => (moreOpen = true)}
+      activeKey={aktif && hrefBottom.has(aktif) ? aktif : ''}
+      panelOpen={menuOpen}
+      {panelActivePaths}
+      panelId="menu-sheet"
+      onOpenPanel={() => (menuOpen = true)}
     />
   </div>
 </div>
 
-<Sheet
-  open={moreOpen}
-  id="lainnya-sheet"
-  title="Lainnya"
-  onClose={() => (moreOpen = false)}
->
-  <nav class="sheet-links" aria-label="Menu lainnya">
-    {#each nav.more as item}
-      {@const Icon = item.icon}
-      <a
-        href={item.href}
-        class="sheet-link"
-        class:active={isNavActive(page.url.pathname, item.href)}
-      >
-        <Icon size={18} />
-        <span>{item.label}</span>
-      </a>
+<Sheet open={menuOpen} id="menu-sheet" title="Semua menu" onClose={() => (menuOpen = false)}>
+  <nav class="sheet-nav" aria-label="Semua menu">
+    {#each nav.grup as g, i (g.label ?? i)}
+      <div class="sheet-grup">
+        {#if g.label}<p class="sheet-grup-label">{g.label}</p>{/if}
+        <div class="sheet-grid">
+          {#each g.items as item (item.href)}
+            {@const Icon = item.icon}
+            <a
+              href={item.href}
+              class="sheet-link"
+              class:active={aktif === item.href}
+              aria-current={aktif === item.href ? 'page' : undefined}
+            >
+              <Icon size={20} aria-hidden="true" />
+              <span>{item.label}</span>
+            </a>
+          {/each}
+        </div>
+      </div>
     {/each}
   </nav>
-  {#snippet footer()}
-    <ProfileBlock user={data.user} onLogout={handleLogout} />
-  {/snippet}
 </Sheet>
 
 <style>
@@ -128,12 +158,13 @@
     min-width: 0;
   }
 
-  /* ─── Header (satu saja, dipakai desktop & mobile) ─── */
+  /* ─── Header ─── */
   .app-header {
     position: sticky;
     top: 0;
     z-index: var(--z-sidebar);
-    background-color: var(--color-surface);
+    background-color: color-mix(in oklch, var(--color-surface) 92%, transparent);
+    backdrop-filter: blur(8px);
     border-bottom: 1px solid var(--color-border);
   }
 
@@ -143,49 +174,78 @@
     gap: var(--space-3);
     width: 100%;
     max-width: var(--content-max);
-    min-height: var(--header-height);
+    height: var(--header-height);
     margin: 0 auto;
-    padding: var(--space-2) var(--space-4);
+    padding: 0 var(--space-4);
+  }
+
+  .header-brand {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    flex-shrink: 0;
+    border-radius: var(--radius-md);
+    background-color: var(--color-accent);
+    color: var(--color-accent-contrast);
+    font-size: var(--text-xs);
+    font-weight: 700;
+    text-decoration: none;
   }
 
   .header-text {
+    display: flex;
+    flex-direction: column;
     flex: 1;
     min-width: 0;
   }
 
-  .header-greeting {
+  .header-title {
     margin: 0;
-    font-size: var(--text-lg);
+    font-size: var(--text-base);
     font-weight: 700;
     line-height: 1.25;
     letter-spacing: var(--tracking-tight);
     color: var(--color-text);
-    overflow-wrap: anywhere;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
-  .header-date {
-    margin: 0.125rem 0 0;
-    font-size: var(--text-sm);
-    line-height: 1.3;
-    color: var(--color-text-muted);
-  }
-
-
-  .header-avatar {
-    display: inline-flex;
+  .header-sub {
+    display: flex;
     align-items: center;
-    justify-content: center;
-    width: 2.5rem;
-    height: 2.5rem;
-    flex-shrink: 0;
-    border-radius: var(--radius-full);
-    background-color: var(--color-accent);
-    color: var(--color-accent-contrast);
-    font-family: inherit;
-    font-size: var(--text-sm);
+    gap: var(--space-2);
+    margin: 0;
+    font-size: var(--text-xs);
+    line-height: 1.4;
+    color: var(--color-text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .header-crumb {
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-wide);
+    font-size: var(--text-2xs);
     font-weight: 700;
-    border: none;
-    cursor: pointer;
+  }
+
+  .header-scope {
+    padding: 0 0.5rem;
+    border-radius: var(--radius-full);
+    background: var(--color-brand-50);
+    color: var(--color-brand-700);
+    font-weight: 600;
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex-shrink: 0;
   }
 
   /* ─── Konten ─── */
@@ -201,34 +261,57 @@
   /* Dock bottom nav — hanya untuk < 1024px, di desktop sidebar yang pegang peran. */
   .app-dock { display: none; }
 
-  .sheet-links {
+  /* ─── Sheet "Semua menu" ─── */
+  .sheet-nav {
     display: flex;
     flex-direction: column;
-    gap: 0.125rem;
+    gap: var(--space-4);
+  }
+
+  .sheet-grup-label {
+    margin: 0 0 var(--space-2);
+    font-size: var(--text-2xs);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-wide);
+    color: var(--color-text-muted);
+  }
+
+  .sheet-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
   }
 
   .sheet-link {
     display: flex;
     align-items: center;
-    gap: var(--space-3);
-    min-height: var(--tap-min);
-    padding: 0.5rem var(--space-3);
+    gap: var(--space-2);
+    min-height: 3rem;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-border);
     border-radius: var(--radius-md);
     font-size: var(--text-sm);
     font-weight: 600;
+    line-height: 1.25;
     color: var(--color-text);
     text-decoration: none;
   }
-  .sheet-link :global(svg) { color: var(--color-text-muted); }
+  .sheet-link :global(svg) { color: var(--color-text-muted); flex-shrink: 0; }
   .sheet-link:hover { background: var(--color-surface-muted); }
-  .sheet-link.active { background: var(--color-accent); color: var(--color-accent-contrast); }
-  .sheet-link.active :global(svg) { color: var(--color-accent-contrast); }
+  .sheet-link.active {
+    background: var(--color-brand-50);
+    border-color: var(--color-brand-200);
+    color: var(--color-brand-700);
+  }
+  .sheet-link.active :global(svg) { color: var(--color-brand-600); }
 
   /* ─── Desktop: >= 1024px ─── */
   @media (min-width: 1024px) {
     .app-content { padding: var(--space-6) var(--space-8) var(--space-12); }
-    .app-header-inner { padding: var(--space-2) var(--space-8); }
-    .header-avatar { display: none; }
+    .app-header-inner { padding: 0 var(--space-8); }
+    .header-brand { display: none; }
+    .header-title { font-size: var(--text-lg); }
   }
 
   /* ─── Mobile: < 1024px ─── */

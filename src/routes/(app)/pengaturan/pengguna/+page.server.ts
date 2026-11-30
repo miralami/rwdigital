@@ -372,7 +372,7 @@ export const actions: Actions = {
 
     const [baris] = await db.select().from(peran).where(eq(peran.id, id)).limit(1);
     if (!baris) return fail(404, { error: 'Peran tidak ditemukan.' });
-    if (baris.superadmin) return fail(403, { error: 'Peran superadmin tidak bisa diubah.' });
+    if (baris.superadmin) return fail(403, { error: 'Peran berakses penuh tidak bisa diubah.' });
 
     const meta = metaDariForm(formData);
     if (!meta.data) return fail(400, { error: meta.error });

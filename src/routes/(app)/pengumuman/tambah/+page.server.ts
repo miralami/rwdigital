@@ -155,7 +155,7 @@ export const actions: Actions = {
           judul: `Pengumuman: ${result.data.judul}`,
           pesan: result.data.isi.slice(0, 140),
           tipe: result.data.kategori === 'darurat' ? ('bahaya' as const) : ('info' as const),
-          tautan: '/portal#pengumuman',
+          tautan: '/portal/pengumuman',
           channel: 'in_app' as const
         }));
 

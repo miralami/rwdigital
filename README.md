@@ -26,8 +26,7 @@ Akses berbasis role, didefinisikan sekali di [`src/lib/permissions.ts`](src/lib/
 
 | Role | Akses |
 |---|---|
-| `superadmin` | Izin penuh (peran sistem, belum dipakai di seed) |
-| `pengurus_rw` | Penuh ke semua modul, termasuk Pengaturan & Kas RW |
+| `pengurus_rw` | Peran tertinggi: akses penuh permanen ke semua modul, termasuk Pengaturan & Kas RW |
 | `pengurus_rt` | Kelola data & Kas RT wilayahnya; Kas RW hanya baca; tanpa Pengaturan |
 | `warga` | Baca pengumuman & iuran sendiri, ajukan surat |
 

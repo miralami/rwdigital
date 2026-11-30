@@ -116,7 +116,6 @@ describe('landingPathFor()', () => {
 	it('staf mendarat di dashboard', () => {
 		expect(landingPathFor(locals('pengurus_rw'))).toBe('/dashboard');
 		expect(landingPathFor(locals('pengurus_rt'))).toBe('/dashboard');
-		expect(landingPathFor(locals('superadmin'))).toBe('/dashboard');
 	});
 
 	it('akun tanpa peran default dianggap warga', () => {

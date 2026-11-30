@@ -10,7 +10,7 @@ const kkSchema = z.object({
   noKk: z.string().min(16, 'No. KK harus 16 digit').max(16, 'No. KK harus 16 digit'),
   alamat: z.string().min(1, 'Alamat wajib diisi'),
   rtId: z.coerce.number().int().positive('RT wajib dipilih'),
-  statusHuni: z.enum(['tetap', 'kontrak', 'kos']).default('tetap')
+  statusHuni: z.enum(['tetap', 'sementara']).default('tetap')
 });
 
 const anggotaSchema = z.object({

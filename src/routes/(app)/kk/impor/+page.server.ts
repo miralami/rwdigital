@@ -78,7 +78,11 @@ export const actions: Actions = {
       const statusPerkawinan = (rowObj['status_kawin'] || cols[8] || 'belum_kawin') as any;
       const statusHubunganKk = (rowObj['hubungan_kk'] || cols[9] || 'lainnya') as any;
       const alamat = rowObj['alamat'] || cols[10] || 'Lingkungan RW 01';
-      const statusHuni = (rowObj['status_huni'] || cols[11] || 'tetap') as any;
+      // Nilai lama 'kontrak'/'kos' di file CSV lama dianggap 'sementara'.
+      const statusHuniMentah = (rowObj['status_huni'] || cols[11] || 'tetap').trim().toLowerCase();
+      const statusHuni: 'tetap' | 'sementara' = ['sementara', 'kontrak', 'kos'].includes(statusHuniMentah)
+        ? 'sementara'
+        : 'tetap';
 
       if (!/^\d{16}$/.test(nik)) {
         errorList.push({ baris: lineNum, pesan: `NIK "${nik}" tidak valid (harus tepat 16 digit angka)` });
@@ -138,7 +142,7 @@ export const actions: Actions = {
               noKk,
               alamat,
               rtId,
-              statusHuni: ['tetap', 'kontrak', 'kos'].includes(statusHuni) ? statusHuni : 'tetap'
+              statusHuni
             });
           kkId = newKk.insertId;
         }

@@ -29,8 +29,7 @@
     csv += '\nStatus Huni KK,Jumlah KK,Persentase\n';
     const totalH = data.huni.totalKk || 1;
     csv += `Tetap,${data.huni.tetap},${Math.round((data.huni.tetap / totalH) * 100)}%\n`;
-    csv += `Kontrak,${data.huni.kontrak},${Math.round((data.huni.kontrak / totalH) * 100)}%\n`;
-    csv += `Kos,${data.huni.kos},${Math.round((data.huni.kos / totalH) * 100)}%\n`;
+    csv += `Sementara,${data.huni.sementara},${Math.round((data.huni.sementara / totalH) * 100)}%\n`;
 
     csv += '\nKelompok Rentang Usia,Jumlah Warga,Persentase\n';
     const totalU = data.usia.total || 1;
@@ -206,14 +205,9 @@
               <td class="text-right">{data.huni.totalKk ? Math.round((data.huni.tetap / data.huni.totalKk) * 100) : 0}%</td>
             </tr>
             <tr>
-              <td>Warga Kontrak</td>
-              <td class="text-right">{data.huni.kontrak}</td>
-              <td class="text-right">{data.huni.totalKk ? Math.round((data.huni.kontrak / data.huni.totalKk) * 100) : 0}%</td>
-            </tr>
-            <tr>
-              <td>Warga Kos</td>
-              <td class="text-right">{data.huni.kos}</td>
-              <td class="text-right">{data.huni.totalKk ? Math.round((data.huni.kos / data.huni.totalKk) * 100) : 0}%</td>
+              <td>Warga Sementara</td>
+              <td class="text-right">{data.huni.sementara}</td>
+              <td class="text-right">{data.huni.totalKk ? Math.round((data.huni.sementara / data.huni.totalKk) * 100) : 0}%</td>
             </tr>
           </tbody>
         </table>

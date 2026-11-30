@@ -4,7 +4,8 @@ import { db } from '$lib/server/db';
 import { warga, kk, rt, pengumuman, pengaturanLanding, galeri, pengurus } from '$lib/server/db/schema';
 import { and, asc, desc, eq, gte, isNotNull, sql } from 'drizzle-orm';
 import { landingPathFor } from '$lib/server/guard';
-import { hitungBucketUsia } from '$lib/server/usia';
+import { hitungBucketUsia, hitungPiramidaUsia } from '$lib/server/usia';
+import { urutkanPengurus } from '$lib/urutan';
 import type {
   AgendaPublik,
   GaleriPublik,
@@ -109,11 +110,13 @@ export const load: PageServerLoad = async ({ locals }) => {
   // 3. Komposisi usia & kelahiran baru — pakai util bersama (365 hari terakhir)
   //    agar angka di landing konsisten dengan halaman rekap & dashboard internal.
   const wargaAktif = await db
-    .select({ tanggalLahir: warga.tanggalLahir })
+    .select({ tanggalLahir: warga.tanggalLahir, jenisKelamin: warga.jenisKelamin })
     .from(warga)
     .where(eq(warga.aktif, true));
 
   const bucketUsia = hitungBucketUsia(wargaAktif);
+  // Piramida penduduk: hanya hitungan agregat per kelompok usia & jenis kelamin.
+  const piramidaUsia = hitungPiramidaUsia(wargaAktif);
 
   // Landing page memakai label "anak" (0–14) yang menggabungkan balita + sekolah
   // untuk tampilan publik yang lebih ringkas.
@@ -235,37 +238,37 @@ export const load: PageServerLoad = async ({ locals }) => {
     })
     .from(galeri)
     .where(eq(galeri.aktif, true))
-    .orderBy(asc(galeri.urutan), asc(galeri.id));
+    // Urutan otomatis: foto terbaru tampil paling depan.
+    .orderBy(desc(galeri.id));
 
   const galeriPublik: GaleriPublik[] = galeriRows;
 
-  // Pengurus RW (rtId NULL) lebih dulu, lalu pengurus RT per nomor RT.
+  // Urutan otomatis (lihat `urutkanPengurus`): RW dulu, lalu RT per nomor,
+  // di dalamnya menurut hierarki jabatan.
   const pengurusRows = await db
     .select({
       id: pengurus.id,
       jabatan: pengurus.jabatan,
       nama: pengurus.nama,
       fotoUrl: pengurus.fotoUrl,
-      urutan: pengurus.urutan,
       nomorRt: rt.nomor
     })
     .from(pengurus)
     .leftJoin(rt, eq(pengurus.rtId, rt.id))
-    .where(eq(pengurus.aktif, true))
-    .orderBy(asc(pengurus.rtId), asc(pengurus.urutan), asc(pengurus.id));
+    .where(eq(pengurus.aktif, true));
 
-  const pengurusPublik: PengurusPublik[] = pengurusRows.map((p) => ({
+  const pengurusPublik: PengurusPublik[] = urutkanPengurus(pengurusRows).map((p) => ({
     id: p.id,
     jabatan: p.jabatan,
     nama: p.nama,
     fotoUrl: p.fotoUrl,
-    nomorRt: p.nomorRt,
-    urutan: p.urutan
+    nomorRt: p.nomorRt
   }));
 
   return {
     tahunIni,
     statistik,
+    piramidaUsia,
     pengumumanTerbaru,
     agenda,
     pengaturan,

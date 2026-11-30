@@ -3037,7 +3037,7 @@
   }
 
   .midtrans-info-box {
-    background: linear-gradient(135deg, #f0fdf4 0%, #f0f9ff 100%);
+    background: #f0f9ff;
     border: 1px solid #bae6fd;
     border-radius: var(--radius-md, 8px);
     padding: 12px 14px;
@@ -3084,7 +3084,7 @@
     justify-content: center;
     gap: 8px;
     padding: 8px 18px;
-    background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+    background: #0284c7;
     color: #ffffff;
     font-weight: 600;
     font-size: 0.875rem;
@@ -3096,7 +3096,7 @@
   }
 
   .btn-midtrans:hover:not(:disabled) {
-    background: linear-gradient(135deg, #0369a1 0%, #075985 100%);
+    background: #0369a1;
     transform: translateY(-1px);
     box-shadow: 0 4px 10px rgba(2, 132, 199, 0.45);
   }

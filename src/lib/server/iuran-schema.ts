@@ -3,7 +3,7 @@ import { z } from 'zod';
 /**
  * Skema form jenis iuran — dipakai halaman tambah dan ubah.
  *
- * Nilai disimpan sebagai konfigurasi data (nominal, porsi RW, scope, urutan),
+ * Nilai disimpan sebagai konfigurasi data (nominal, porsi RW, scope),
  * bukan konstanta kode, supaya bendahara bisa menyesuaikan tanpa deploy.
  */
 export const idOpsional = z.preprocess(
@@ -19,7 +19,7 @@ export const jenisSchema = z.object({
   // Scope menentukan siapa yang menagih: RW langsung atau lewat RT.
   scope: z.enum(['rw', 'rt']).default('rt'),
   rtId: idOpsional,
-  urutan: z.coerce.number().int().min(0, 'Urutan tidak boleh negatif').default(0),
+  // Tidak ada lagi input urutan: jenis iuran tampil sesuai urutan dibuat.
   aktif: z.boolean().default(true)
 });
 
@@ -31,7 +31,6 @@ export function bacaFormJenis(formData: FormData) {
     periode: formData.get('periode'),
     scope: formData.get('scope'),
     rtId: formData.get('rtId'),
-    urutan: formData.get('urutan'),
     aktif: formData.get('aktif') === 'on'
   };
 }

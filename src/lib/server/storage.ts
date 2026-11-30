@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 const UPLOAD_ROOT = join(process.cwd(), 'static', 'uploads');
 
-export type UploadFolder = 'kas' | 'surat' | 'pengurus' | 'landing' | 'ttd' | 'pengumuman';
+export type UploadFolder = 'kas' | 'surat' | 'pengurus' | 'landing' | 'ttd' | 'logo' | 'pengumuman';
 
 /** Batas ukuran per folder. Dipakai juga oleh form untuk menampilkan hint. */
 export const UPLOAD_MAX_BYTES: Record<UploadFolder, number> = {
@@ -12,6 +12,7 @@ export const UPLOAD_MAX_BYTES: Record<UploadFolder, number> = {
   pengurus: 2 * 1024 * 1024,
   landing: 5 * 1024 * 1024,
   ttd: 2 * 1024 * 1024,
+  logo: 2 * 1024 * 1024,
   pengumuman: 10 * 1024 * 1024
 };
 
@@ -41,6 +42,11 @@ const ALLOWED: Record<UploadFolder, { mimes: readonly string[]; exts: readonly s
     exts: ['jpg', 'jpeg', 'png', 'webp']
   },
   ttd: {
+    mimes: ['image/jpeg', 'image/png', 'image/webp'],
+    exts: ['jpg', 'jpeg', 'png', 'webp']
+  },
+  // Logo kop surat (diunggah Pengurus RW dari halaman Surat).
+  logo: {
     mimes: ['image/jpeg', 'image/png', 'image/webp'],
     exts: ['jpg', 'jpeg', 'png', 'webp']
   },

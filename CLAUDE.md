@@ -10,7 +10,7 @@ Sistem Informasi RW — aplikasi capstone untuk digitalisasi administrasi tingka
 ## Aturan Utama
 
 1. **Scope proyek mengacu pada `docs/laporan/laporan.md` dan `PROJECT.md`**. Scope mencakup 5 modul Core: Kependudukan, Surat-Menyurat, Kas RW, Iuran Warga, dan Pengumuman/Informasi.
-2. **Fitur "Surat-Menyurat" masuk dalam Core MVP** sesuai spesifikasi SF-SR-01 s/d SF-SR-07 pada `docs/laporan/laporan.md` (pengajuan surat, unggah berkas, verifikasi pengurus, persetujuan/penerbitan admin RW, unduh slip/PDF).
+2. **Fitur "Surat-Menyurat" masuk dalam Core MVP** sesuai spesifikasi SF-SR-01 s/d SF-SR-07 pada `docs/laporan/laporan.md` (pengajuan surat, unggah berkas, verifikasi pengurus, persetujuan & tanda tangan **wajib oleh RT dan RW** sebelum terbit, unduh slip/PDF).
 3. **Pendaftaran akun warga dilakukan terpusat oleh Admin RW** (bukan pendaftaran mandiri/publik), untuk mencegah warga mendaftar menggunakan NIK milik orang lain.
 4. **Penyimpanan berkas** (bukti kas, dokumen syarat surat) disimpan di direktori lokal server.
 5. **Istilah domain tetap pakai Bahasa Indonesia** di kode (nama entity, field DB, variabel domain) — `warga`, `kk`, `rt`, `rw`, `surat`, `iuran`, `kas`, `pengurus`, dst. Jangan diterjemahkan ke Inggris (`resident`, `dues`, dll.), supaya istilah di kode konsisten dengan istilah yang dipakai mitra dan dokumen akademik capstone.
@@ -24,7 +24,7 @@ Sistem Informasi RW — aplikasi capstone untuk digitalisasi administrasi tingka
 - CSS: **Tailwind CSS v4** via `@tailwindcss/vite` — design tokens di `src/app.css` (@theme)
 - Database: **MySQL/MariaDB** via `mysql2` (`DATABASE_URL=mysql://user:pass@host:3306/rwdigital`); lokal bisa XAMPP/MariaDB atau `docker compose up -d`
 - ORM / query layer: **Drizzle ORM** (`drizzle-orm/mysql2`) + drizzle-kit migrations
-- Autentikasi: **Better Auth** dengan `admin` plugin — roles: `superadmin`, `pengurus_rw`, `pengurus_rt`, `warga`
+- Autentikasi: **Better Auth** dengan `admin` plugin — roles: `pengurus_rw` (tertinggi, akses penuh), `pengurus_rt`, `warga` — tidak ada superadmin
 - Payment gateway / QRIS provider: `[TODO — konfirmasi mitra dulu]`
 - Hosting/deployment: `[TODO]`
 
@@ -95,12 +95,13 @@ drizzle.config.ts          ← Drizzle kit config
 
 ## Role & Aktor Sistem
 
-- **Admin RW** — akses penuh ke semua modul
-- **Pengurus RT** — input/kelola data warga di wilayahnya, ajukan surat atas nama warga
-- **Bendahara** — akses modul keuangan & iuran
-- **Warga** — akses terbatas: lihat info RW, ajukan surat, bayar iuran (jika QRIS aktif)
+Hanya tiga peran (dikonfirmasi 30 Nov 2026):
 
-> Role ini berdasarkan asumsi struktur RW umum — sesuaikan jika nanti ada klarifikasi dari mitra.
+- **Pengurus RW** (`pengurus_rw`) — peran tertinggi, akses penuh permanen ke semua modul termasuk Pengaturan
+- **Pengurus RT** (`pengurus_rt`) — kelola data & Kas RT di wilayahnya, tanda tangan surat tingkat RT
+- **Warga** (`warga`) — akses terbatas: lihat info RW, ajukan surat, bayar iuran
+
+> Tidak ada superadmin atau bendahara terpisah. Surat wajib ditandatangani RT **dan** RW.
 
 ## Cara Kerja yang Diharapkan
 

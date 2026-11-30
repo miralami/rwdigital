@@ -86,5 +86,4 @@ export interface PengurusPublik {
   nama: string;
   fotoUrl: string | null;
   nomorRt: number | null;
-  urutan: number;
 }

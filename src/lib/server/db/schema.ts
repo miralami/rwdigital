@@ -36,6 +36,10 @@ export const rw = mysqlTable('rw', {
   kelurahan:varchar('kelurahan', { length: 255 }).notNull(),
   kecamatan:varchar('kecamatan', { length: 255 }).notNull(),
   kota:     varchar('kota', { length: 255 }).notNull(),
+  // Kop surat: baris "PEMERINTAH PROVINSI ..." dan logo di kiri kop.
+  // Diisi Pengurus RW dari halaman Surat; null = belum diatur.
+  provinsi: varchar('provinsi', { length: 255 }),
+  logoUrl:  varchar('logo_url', { length: 255 }),   // /uploads/logo/...
   ...timestamps
 });
 
@@ -105,7 +109,7 @@ export const kk = mysqlTable('kk', {
   noKk:      varchar('no_kk', { length: 255 }).notNull().unique(),   // 16-digit KK number
   alamat:    varchar('alamat', { length: 255 }).notNull(),
   rtId:      int('rt_id').notNull().references(() => rt.id),
-  statusHuni:mysqlEnum('status_huni', ['tetap', 'kontrak', 'kos']).notNull().default('tetap'),
+  statusHuni:mysqlEnum('status_huni', ['tetap', 'sementara']).notNull().default('tetap'),
   ...timestamps
 });
 

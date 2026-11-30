@@ -13,7 +13,6 @@ const locals = (role: string, petugasRtId: number | null = null) =>
 describe('scopeFromRole()', () => {
 	it('pengurus_rw melihat semua RT', () => {
 		expect(scopeFromRole(locals('pengurus_rw'))).toEqual({ kind: 'all' });
-		expect(scopeFromRole(locals('superadmin'))).toEqual({ kind: 'all' });
 	});
 
 	it('pengurus_rt dibatasi ke RT tugasnya', () => {

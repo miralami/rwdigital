@@ -1,7 +1,7 @@
 import { db } from '$lib/server/db';
 import { warga, kk, rt, transaksiKas, transaksiKasRt, tagihan, pengumuman, surat } from '$lib/server/db/schema';
 import { and, desc, eq, isNull, or, sql } from 'drizzle-orm';
-import { hitungBucketUsia } from '$lib/server/usia';
+import { ambilDistribusiHunian } from '$lib/server/distribusi';
 import { hitungSaldo } from '$lib/server/kas';
 import { permissionsOf } from '$lib/server/rbac';
 import { scopeFromRole } from '$lib/server/scope';
@@ -135,6 +135,27 @@ export const load: PageServerLoad = async ({ locals }) => {
       .where(batasWarga);
   }
 
+  // 3b. KK dengan tunggakan terbanyak — supaya pengurus tahu siapa yang perlu
+  //     diingatkan, bukan cuma jumlah tagihannya.
+  const kkMenunggak = akses.iuran
+    ? await db
+        .select({
+          kkId: kk.id,
+          alamat: kk.alamat,
+          nomorRt: rt.nomor,
+          kepala: sql<string | null>`(SELECT ${warga.nama} FROM ${warga} WHERE ${warga.kkId} = ${kk.id} AND ${warga.statusHubunganKk} = 'kepala_keluarga' LIMIT 1)`,
+          jumlahTagihan: sql<number>`count(*)`,
+          totalNominal: sql<number>`COALESCE(SUM(${tagihan.nominal}), 0)`
+        })
+        .from(tagihan)
+        .innerJoin(kk, eq(tagihan.kkId, kk.id))
+        .innerJoin(rt, eq(kk.rtId, rt.id))
+        .where(and(eq(tagihan.status, 'belum_bayar'), batasWarga))
+        .groupBy(kk.id, kk.alamat, rt.nomor)
+        .orderBy(desc(sql`count(*)`), desc(sql`SUM(${tagihan.nominal})`))
+        .limit(5)
+    : [];
+
   // 4. Pengajuan Surat Pengantar menunggu proses
   let suratPendingCount = 0;
   if (akses.surat) {
@@ -199,17 +220,11 @@ export const load: PageServerLoad = async ({ locals }) => {
             .limit(5)
         : [];
 
-  // 6. Demografi ringkas untuk grafik dashboard (KP-03).
-  // Pakai util bersama agar bucket tidak bercabang antara rekap, dashboard & landing.
-  const semuaTglLahir = akses.warga
-    ? await db
-        .select({ tanggalLahir: warga.tanggalLahir })
-        .from(warga)
-        .innerJoin(kk, eq(warga.kkId, kk.id))
-        .where(and(eq(warga.aktif, true), batasWarga))
-    : [];
-
-  const demografi = hitungBucketUsia(semuaTglLahir);
+  // 6. Distribusi status huni & sebaran RT (pengganti komposisi usia).
+  const distribusi =
+    akses.warga && scope.kind !== 'none'
+      ? await ambilDistribusiHunian(scope.kind === 'rt' ? scope.rtId : null)
+      : null;
 
   // Label wilayah untuk judul kartu & banner.
   let nomorRt: number | null = null;
@@ -233,6 +248,11 @@ export const load: PageServerLoad = async ({ locals }) => {
 
   return {
     user: locals.user,
+    kkMenunggak: kkMenunggak.map((row) => ({
+      ...row,
+      jumlahTagihan: Number(row.jumlahTagihan),
+      totalNominal: Number(row.totalNominal)
+    })),
     akses,
     scopeKind: scope.kind,
     scopeLabel,
@@ -240,6 +260,7 @@ export const load: PageServerLoad = async ({ locals }) => {
     bisaCatatKas: izin.can('kas', 'create'),
     bisaBuatPengumuman: izin.can('pengumuman', 'create'),
     bisaTambahWarga: izin.can('warga', 'create'),
+    bisaBuatTagihan: izin.can('iuran', 'create'),
     stats: {
       totalWarga: wargaCount?.total ?? 0,
       totalWargaAktif: wargaCount?.totalAktif ?? 0,
@@ -255,13 +276,6 @@ export const load: PageServerLoad = async ({ locals }) => {
     },
     pengumumanTerbaru,
     transaksiTerbaru,
-    demografi: {
-      balita: demografi.balita,
-      sekolah: demografi.usiaSekolah,
-      produktif: demografi.produktif,
-      lansia: demografi.lansia,
-      kelahiranBaru: demografi.kelahiranBaru,
-      total: demografi.total
-    }
+    distribusi
   };
 };

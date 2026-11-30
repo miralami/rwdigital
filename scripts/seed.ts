@@ -6,7 +6,7 @@ import { drizzle } from 'drizzle-orm/mysql2';
 import { createPool } from 'mysql2/promise';
 import { eq, inArray, isNull } from 'drizzle-orm';
 import { ac, roles } from '../src/lib/permissions';
-import { PERAN_DEFAULT } from '../src/lib/akses';
+import { PERAN_DEFAULT, izinPenuh } from '../src/lib/akses';
 import {
 	rw,
 	rt,
@@ -57,7 +57,7 @@ const auth = betterAuth({
 			ac,
 			roles,
 			defaultRole: 'warga',
-			adminRoles: ['superadmin', 'pengurus_rw']
+			adminRoles: ['pengurus_rw']
 		})
 	]
 });
@@ -154,12 +154,25 @@ async function seed() {
 
 	// 2b. Seed peran & izin default
 	// Hanya menambah role yang belum ada. Izin milik role sistem yang sudah
-	// disunting superadmin tidak ditimpa, supaya seed aman dijalankan ulang.
+	// disunting pengurus RW tidak ditimpa, supaya seed aman dijalankan ulang.
 	console.log('2b. Menyiapkan peran & izin default...');
-	// Struktur lama punya lima peran staf. Seed sekarang hanya mengenal empat
-	// peran; sisa peran lama dibersihkan supaya daftar di UI tidak menyesatkan.
-	const PERAN_LAMA = ['admin_rw', 'ketua_rw', 'sekretaris', 'bendahara'];
+	// Struktur lama punya lebih banyak peran staf. Seed sekarang hanya mengenal
+	// tiga peran (pengurus_rw, pengurus_rt, warga); sisa peran lama dibersihkan
+	// supaya daftar di UI tidak menyesatkan.
+	const PERAN_LAMA = ['superadmin', 'admin_rw', 'ketua_rw', 'sekretaris', 'bendahara'];
 	await db.delete(peran).where(inArray(peran.nama, PERAN_LAMA));
+
+	// Akun yang masih membawa peran superadmin dipindah ke pengurus_rw.
+	await client.execute({
+		sql: "UPDATE user SET role = 'pengurus_rw' WHERE role = 'superadmin'"
+	});
+
+	// pengurus_rw kini peran tertinggi: tandai akses penuh permanen dan pulihkan
+	// izinnya, termasuk pada database lama yang barisnya sudah ada.
+	await db
+		.update(peran)
+		.set({ superadmin: true, permissions: izinPenuh(), scope: 'all', tipe: 'staff' })
+		.where(eq(peran.nama, 'pengurus_rw'));
 
 	// Akun demo lama juga tidak dipakai lagi. Akun `admin@rw.id` dipertahankan
 	// (hanya perannya berubah menjadi pengurus_rw).

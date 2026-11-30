@@ -72,6 +72,7 @@ const MODUL_RUTE: readonly {
   { prefix: '/pengaturan/rt', modul: 'rt' },
   { prefix: '/pengaturan/pengurus', modul: 'pengurus' },
   { prefix: '/pengaturan/landing', modul: 'landing' },
+  { prefix: '/pengaturan/galeri', modul: 'landing' },
   { prefix: '/pengaturan/pengguna', modul: 'user' },
   { prefix: '/pengaturan/peran', modul: 'peran' },
   {

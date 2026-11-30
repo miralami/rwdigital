@@ -34,10 +34,8 @@ const AKSES_PENUH = {
   landing: ['create', 'read', 'update', 'delete']
 } as const;
 
-// Superadmin — akses penuh permanen. Akunnya belum dibuat sampai dibahas.
-export const superadmin = ac.newRole(AKSES_PENUH);
-
-// Pengurus RW — akses penuh ke seluruh modul, termasuk Pengaturan & Kas RW.
+// Pengurus RW — peran tertinggi: akses penuh ke seluruh modul, termasuk
+// Pengaturan & Kas RW.
 export const pengurusRw = ac.newRole(AKSES_PENUH);
 
 // Pengurus RT — mirip pengurus RW, tetapi tanpa menu Pengaturan dan data
@@ -66,7 +64,6 @@ export const warga = ac.newRole({
 });
 
 export const roles = {
-  superadmin,
   pengurus_rw: pengurusRw,
   pengurus_rt: pengurusRt,
   warga

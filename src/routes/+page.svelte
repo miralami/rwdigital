@@ -4,15 +4,10 @@
   import LogIn from '@lucide/svelte/icons/log-in';
   import ArrowDown from '@lucide/svelte/icons/arrow-down';
   import ChevronRight from '@lucide/svelte/icons/chevron-right';
+  import ChevronDown from '@lucide/svelte/icons/chevron-down';
   import Target from '@lucide/svelte/icons/target';
   import ListChecks from '@lucide/svelte/icons/list-checks';
   import BookOpen from '@lucide/svelte/icons/book-open';
-  import Trophy from '@lucide/svelte/icons/trophy';
-  import Leaf from '@lucide/svelte/icons/leaf';
-  import ShieldCheck from '@lucide/svelte/icons/shield-check';
-  import Sparkles from '@lucide/svelte/icons/sparkles';
-  import Handshake from '@lucide/svelte/icons/handshake';
-  import HeartPulse from '@lucide/svelte/icons/heart-pulse';
   import CalendarDays from '@lucide/svelte/icons/calendar-days';
   import ImageIcon from '@lucide/svelte/icons/image';
   import Check from '@lucide/svelte/icons/check';
@@ -24,7 +19,8 @@
   import X from '@lucide/svelte/icons/x';
   import Card from '$lib/components/Card.svelte';
   import BarChart from '$lib/components/BarChart.svelte';
-  import DonutChart from '$lib/components/DonutChart.svelte';
+  import PiramidaPenduduk from '$lib/components/PiramidaPenduduk.svelte';
+  import ChevronLeft from '@lucide/svelte/icons/chevron-left';
   import type { Component } from 'svelte';
   import type {
     AgendaPublik,
@@ -53,7 +49,8 @@
     const bg = data.pengaturan.heroBackground;
     if (!bg) return '';
     if (bg.startsWith('#')) return `background-color: ${bg};`;
-    return `background-image: linear-gradient(180deg, rgba(9, 20, 38, 0.72), rgba(9, 20, 38, 0.82)), url(${JSON.stringify(bg)}); background-size: cover; background-position: center;`;
+    // Overlay gelap satu warna (stop sama = solid) agar teks tetap terbaca di atas foto.
+    return `background-image: linear-gradient(rgba(9, 20, 38, 0.78), rgba(9, 20, 38, 0.78)), url(${JSON.stringify(bg)}); background-size: cover; background-position: center;`;
   });
 
   const galeri = $derived(data.galeri);
@@ -86,20 +83,17 @@
       .sort((a, b) => (a.nomorRt ?? 0) - (b.nomorRt ?? 0))
   );
 
-  const ketuaRw = $derived(pengurusRw.find((p) => /ketua/i.test(p.jabatan)) ?? pengurusRw[0] ?? null);
-  const pimpinanInti = $derived(pengurusRw.filter((p) => p.id !== ketuaRw?.id));
-  const seksiBidang = $derived(pimpinanInti);
-
-  /** Ikon dekoratif per seksi; dicocokkan dari kata kunci jabatan. */
-  function ikonSeksi(jabatan: string): Component<any> {
-    const j = jabatan.toLowerCase();
-    if (j.includes('keamanan')) return ShieldCheck;
-    if (j.includes('kebersihan') || j.includes('lingkungan')) return Leaf;
-    if (j.includes('sosial') || j.includes('kemasyarakatan')) return Handshake;
-    if (j.includes('pemuda') || j.includes('olahraga')) return Sparkles;
-    if (j.includes('keagamaan')) return HeartPulse;
-    return ListChecks;
-  }
+  // Ketua RW → Wakil Ketua RW → pengurus RW lain (sejajar) → Ketua RT saja.
+  // Jabatan berupa teks bebas, jadi dikenali dari kata kunci "ketua"/"wakil".
+  const adalahWakil = (j: string) => /wakil/i.test(j);
+  const adalahKetua = (j: string) => /ketua/i.test(j) && !adalahWakil(j);
+  const ketuaRw = $derived(pengurusRw.find((p) => adalahKetua(p.jabatan)) ?? null);
+  const wakilRw = $derived(pengurusRw.filter((p) => adalahWakil(p.jabatan)));
+  const pengurusRwLain = $derived(
+    pengurusRw.filter((p) => p.id !== ketuaRw?.id && !adalahWakil(p.jabatan))
+  );
+  // Hanya ketua tiap RT (wakil & pengurus RT lain tidak ditampilkan).
+  const ketuaRt = $derived(pengurusRt.filter((p) => adalahKetua(p.jabatan)));
 
   function inisial(nama: string): string {
     return nama
@@ -109,46 +103,6 @@
       .map((bagian) => bagian[0]?.toUpperCase() ?? '')
       .join('');
   }
-
-  // ─── Prestasi lingkungan ────────────────────────────────────────────────
-  type Prestasi = {
-    judul: string;
-    deskripsi: string;
-    tahun: string;
-    kategori: string;
-    icon: Component<any>;
-  };
-
-  const prestasi: Prestasi[] = [
-    {
-      judul: 'Juara 1 Lomba Kebersihan Lingkungan',
-      deskripsi: 'Penilaian kebersihan dan pengelolaan sampah antar-RW tingkat Kecamatan Bekasi Barat.',
-      tahun: '2024',
-      kategori: 'Lingkungan',
-      icon: Trophy
-    },
-    {
-      judul: 'Posyandu Aktif & Mandiri',
-      deskripsi: 'Penghargaan atas konsistensi pelayanan posyandu balita dan lansia setiap bulan.',
-      tahun: '2024',
-      kategori: 'Kesehatan',
-      icon: HeartPulse
-    },
-    {
-      judul: 'Bank Sampah RW 06 Berdiri',
-      deskripsi: 'Inisiatif pengelolaan sampah terpilah yang dikelola bersama karang taruna dan ibu-ibu PKK.',
-      tahun: '2023',
-      kategori: 'Lingkungan',
-      icon: Leaf
-    },
-    {
-      judul: 'Juara 2 Lomba HUT Kemerdekaan RI',
-      deskripsi: 'Partisipasi dan prestasi warga dalam rangkaian lomba peringatan HUT RI tingkat kelurahan.',
-      tahun: '2023',
-      kategori: 'Sosial',
-      icon: Sparkles
-    }
-  ];
 
   // ─── Data dari server (agregat + pengumuman) ────────────────────────────
   const stat: StatistikPublik = $derived(data.statistik);
@@ -162,18 +116,11 @@
     stat.perRt.map((r) => ({ label: `RT ${String(r.nomor).padStart(2, '0')}`, value: r.totalWarga }))
   );
 
-  const usiaSegments = $derived([
-    { label: 'Anak & remaja (0–14)', value: stat.usia.anak, color: 'var(--color-brand-300)' },
-    { label: 'Usia produktif (15–64)', value: stat.usia.produktif, color: 'var(--color-brand-600)' },
-    { label: 'Lansia (65+)', value: stat.usia.lansia, color: 'var(--color-warning)' }
-  ]);
-
   const navLinks = $derived([
     { href: '#profil', label: 'Profil' },
     { href: '#pengumuman', label: 'Pengumuman' },
     { href: '#statistik', label: 'Statistik' },
     ...(galeri.length > 0 ? [{ href: '#galeri', label: 'Galeri' }] : []),
-    { href: '#prestasi', label: 'Prestasi' },
     { href: '#struktur', label: 'Struktur' }
   ]);
 
@@ -196,15 +143,82 @@
   function tutupMenu() {
     menuTerbuka = false;
   }
+
+  // ─── Dropdown "Layanan" di navbar ───────────────────────────────────────
+  // Menggantikan kartu Layanan Cepat yang dulu ada di sisi kanan hero.
+  let layananTerbuka = $state(false);
+  let layananEl: HTMLDivElement | undefined = $state();
+  function tutupLayanan() {
+    layananTerbuka = false;
+  }
+  function klikLuar(e: MouseEvent) {
+    if (layananTerbuka && layananEl && !layananEl.contains(e.target as Node)) tutupLayanan();
+  }
+  function tombolKeyboard(e: KeyboardEvent) {
+    if (fotoAktif !== null) {
+      if (e.key === 'Escape') tutupFoto();
+      else if (e.key === 'ArrowLeft') geserFoto(-1);
+      else if (e.key === 'ArrowRight') geserFoto(1);
+      return;
+    }
+    if (e.key === 'Escape') tutupLayanan();
+  }
+
+  // ─── Carousel galeri ────────────────────────────────────────────────────
+  // Geser dengan swipe/scroll (scroll-snap) atau tombol panah.
+  let galeriTrack: HTMLDivElement | undefined = $state();
+  function geserGaleri(arah: number) {
+    if (!galeriTrack) return;
+    galeriTrack.scrollBy({ left: arah * galeriTrack.clientWidth * 0.9, behavior: 'smooth' });
+  }
+
+  // ─── Detail foto galeri (lightbox) ──────────────────────────────────────
+  let fotoAktif = $state<number | null>(null);
+  const fotoDetail = $derived(fotoAktif === null ? null : (galeri[fotoAktif] ?? null));
+  function bukaFoto(i: number) {
+    fotoAktif = i;
+  }
+  function tutupFoto() {
+    fotoAktif = null;
+  }
+  function geserFoto(arah: number) {
+    if (fotoAktif === null || galeri.length === 0) return;
+    fotoAktif = (fotoAktif + arah + galeri.length) % galeri.length;
+  }
+  // Kunci scroll halaman selama lightbox terbuka.
+  $effect(() => {
+    if (fotoAktif === null) return;
+    const awal = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = awal;
+    };
+  });
 </script>
+
+<svelte:window onclick={klikLuar} onkeydown={tombolKeyboard} />
 
 <svelte:head>
   <title>RW 06 Kota Baru — Portal Informasi Warga</title>
   <meta
     name="description"
-    content="Profil, struktur pengurus, prestasi lingkungan, pengumuman, dan statistik kependudukan RW 06 Kelurahan Kota Baru, Kecamatan Bekasi Barat, Kota Bekasi."
+    content="Profil, struktur pengurus, galeri, pengumuman, dan statistik kependudukan RW 06 Kelurahan Kota Baru, Kecamatan Bekasi Barat, Kota Bekasi."
   />
 </svelte:head>
+
+{#snippet kartuPengurus(jabatan: string, nama: string, fotoUrl: string | null, utama = false)}
+  <div class="p-card" class:p-card-utama={utama}>
+    {#if fotoUrl}
+      <img class="p-foto" src={fotoUrl} alt="Foto {nama}" loading="lazy" />
+    {:else}
+      <span class="p-foto p-inisial" aria-hidden="true">{inisial(nama)}</span>
+    {/if}
+    <span class="p-teks">
+      <span class="p-jabatan">{jabatan}</span>
+      <span class="p-nama">{nama}</span>
+    </span>
+  </div>
+{/snippet}
 
 <div class="landing">
   <!-- ─── Header ───────────────────────────────────────────────────────── -->
@@ -222,6 +236,36 @@
         {#each navLinks as link (link.href)}
           <a href={link.href}>{link.label}</a>
         {/each}
+        <div class="nav-dropdown" bind:this={layananEl}>
+          <button
+            type="button"
+            class="nav-dropdown-btn"
+            aria-haspopup="true"
+            aria-expanded={layananTerbuka}
+            aria-controls="menu-layanan"
+            onclick={() => (layananTerbuka = !layananTerbuka)}
+          >
+            <span>Layanan</span>
+            <ChevronDown size={14} class={layananTerbuka ? 'chev-open' : ''} />
+          </button>
+          {#if layananTerbuka}
+            <div id="menu-layanan" class="quick nav-dropdown-panel">
+              <div class="quick-list">
+                {#each layananCepat as item (item.label)}
+                  {@const LayananIcon = item.icon}
+                  <a class="quick-item" href={item.href} onclick={tutupLayanan}>
+                    <span class="quick-icon"><LayananIcon size={18} /></span>
+                    <span class="quick-text">
+                      <strong>{item.label}</strong>
+                      <small>{item.keterangan}</small>
+                    </span>
+                    <ChevronRight size={16} class="quick-chev" />
+                  </a>
+                {/each}
+              </div>
+            </div>
+          {/if}
+        </div>
       </nav>
 
       <div class="header-actions">
@@ -246,6 +290,14 @@
       <div class="container">
         {#each navLinks as link (link.href)}
           <a href={link.href} onclick={tutupMenu}>{link.label}</a>
+        {/each}
+        <p class="mobile-nav-group">Layanan</p>
+        {#each layananCepat as item (item.label)}
+          {@const LayananIcon = item.icon}
+          <a class="mobile-nav-sub" href={item.href} onclick={tutupMenu}>
+            <LayananIcon size={15} />
+            <span>{item.label}</span>
+          </a>
         {/each}
         <a href="/login" onclick={tutupMenu}>
           <LogIn size={15} />
@@ -275,146 +327,6 @@
             <a class="btn btn-outline-light btn-lg" href="#statistik">Statistik warga</a>
           </div>
         </div>
-
-        <!-- Layanan cepat mengisi sisi kanan hero -->
-        <aside class="quick" aria-labelledby="quick-title">
-          <div class="quick-head">
-            <h2 id="quick-title">Layanan Cepat</h2>
-            <p>Layanan yang paling sering dibutuhkan warga</p>
-          </div>
-          <div class="quick-list">
-            {#each layananCepat as item (item.label)}
-              {@const LayananIcon = item.icon}
-              <a class="quick-item" href={item.href}>
-                <span class="quick-icon"><LayananIcon size={18} /></span>
-                <span class="quick-text">
-                  <strong>{item.label}</strong>
-                  <small>{item.keterangan}</small>
-                </span>
-                <ChevronRight size={16} class="quick-chev" />
-              </a>
-            {/each}
-          </div>
-        </aside>
-      </div>
-    </section>
-
-    <!-- ─── Pengumuman & Agenda ───────────────────────────────────────── -->
-    <section class="section" id="pengumuman" aria-labelledby="pengumuman-title">
-      <div class="container">
-        <header class="section-head">
-          <p class="eyebrow">Informasi Terkini</p>
-          <h2 id="pengumuman-title">Pengumuman &amp; Agenda</h2>
-          <p class="section-sub">Kabar dan jadwal kegiatan terbaru dari pengurus RW 06.</p>
-        </header>
-
-        <div class="news-grid">
-          <div class="news-list">
-            {#if pengumumanTerbaru.length > 0}
-              {#each pengumumanTerbaru as info (info.id)}
-                {@const meta = kategoriMeta[info.kategori]}
-                <article class="card news-item">
-                  <div class="news-date" aria-hidden="true">
-                    <b>{info.hari}</b>
-                    <span>{info.bulan}</span>
-                  </div>
-                  <div class="news-body">
-                    <div class="news-meta">
-                      <span class="badge variant-{meta.variant}">{meta.label}</span>
-                      <time class="news-time">{info.tanggal}</time>
-                    </div>
-                    <h3>{info.judul}</h3>
-                    <p>{info.isi}</p>
-                  </div>
-                </article>
-              {/each}
-            {:else}
-              <p class="news-empty">
-                Belum ada pengumuman yang dipublikasikan. Pengurus akan menampilkan kabar terbaru di
-                sini.
-              </p>
-            {/if}
-          </div>
-
-          <aside class="card agenda" aria-labelledby="agenda-title">
-            <h3 id="agenda-title">Agenda Mendatang</h3>
-            {#if agenda.length > 0}
-              {#each agenda as acara (acara.id)}
-                <div class="agenda-item">
-                  <div class="agenda-when" aria-hidden="true">
-                    <b>{acara.hari}</b>
-                    <span>{acara.bulan}</span>
-                  </div>
-                  <div>
-                    <h4>{acara.judul}</h4>
-                    <p>{acara.tanggal} · Balai RW 06</p>
-                  </div>
-                </div>
-              {/each}
-            {:else}
-              <p class="agenda-empty">Belum ada agenda terjadwal.</p>
-            {/if}
-          </aside>
-        </div>
-      </div>
-    </section>
-
-    <!-- ─── Statistik ─────────────────────────────────────────────────── -->
-    <section class="section section-alt" id="statistik" aria-labelledby="statistik-title">
-      <div class="container">
-        <header class="section-head">
-          <p class="eyebrow">Data Kependudukan</p>
-          <h2 id="statistik-title">Statistik Publik RW 06</h2>
-          <p class="section-sub">
-            Ringkasan agregat kependudukan lingkungan. Data disajikan tanpa identitas pribadi warga.
-          </p>
-        </header>
-
-        <div class="kpi-row">
-          <div class="kpi kpi-accent">
-            <div class="k-label">Total warga aktif</div>
-            <div class="k-value">{stat.totalWarga}</div>
-            <div class="k-desc">{stat.totalKk} KK · {stat.totalRt} RT</div>
-          </div>
-          <div class="kpi">
-            <div class="k-label">Kelahiran baru</div>
-            <div class="k-value">{stat.kelahiranBaru}</div>
-            <div class="k-desc">Sepanjang tahun {data.tahunIni}</div>
-          </div>
-          <div class="kpi">
-            <div class="k-label">Rasio usia produktif</div>
-            <div class="k-value">{stat.rasioProduktif}%</div>
-            <div class="k-desc">Usia 15–64 tahun</div>
-          </div>
-          <div class="kpi">
-            <div class="k-label">Kepala keluarga</div>
-            <div class="k-value">{stat.totalKk}</div>
-            <div class="k-desc">Terdaftar di {stat.totalRt} RT</div>
-          </div>
-        </div>
-
-        <div class="chart-grid">
-          <Card title="Distribusi penduduk per RT" description="Jumlah warga aktif tiap wilayah RT">
-            <BarChart data={barData} unit="jiwa" emptyMessage="Data wilayah RT belum tersedia." />
-          </Card>
-
-          <Card
-            title="Komposisi usia warga"
-            description="Proporsi usia produktif dibanding anak dan lansia"
-          >
-            <DonutChart
-              segments={usiaSegments}
-              centerValue={stat.usia.total}
-              centerLabel="Total jiwa"
-              unit="jiwa"
-              emptyMessage="Data usia warga belum tersedia."
-            />
-          </Card>
-        </div>
-
-        <p class="data-note">
-          Data agregat diperbarui otomatis dari basis data RW dan tidak memuat identitas pribadi.
-        </p>
       </div>
     </section>
 
@@ -496,30 +408,119 @@
       </div>
     </section>
 
-    <!-- ─── Prestasi ──────────────────────────────────────────────────── -->
-    <section class="section section-alt" id="prestasi" aria-labelledby="prestasi-title">
+    <!-- ─── Pengumuman & Agenda ───────────────────────────────────────── -->
+    <section class="section" id="pengumuman" aria-labelledby="pengumuman-title">
       <div class="container">
         <header class="section-head">
-          <p class="eyebrow">Prestasi Lingkungan</p>
-          <h2 id="prestasi-title">Pencapaian &amp; Dokumentasi</h2>
+          <p class="eyebrow">Informasi Terkini</p>
+          <h2 id="pengumuman-title">Pengumuman &amp; Agenda</h2>
+          <p class="section-sub">Kabar dan jadwal kegiatan terbaru dari pengurus RW 06.</p>
+        </header>
+
+        <div class="news-grid">
+          <div class="news-list">
+            {#if pengumumanTerbaru.length > 0}
+              {#each pengumumanTerbaru as info (info.id)}
+                {@const meta = kategoriMeta[info.kategori]}
+                <article class="card news-item">
+                  <div class="news-date" aria-hidden="true">
+                    <b>{info.hari}</b>
+                    <span>{info.bulan}</span>
+                  </div>
+                  <div class="news-body">
+                    <div class="news-meta">
+                      <span class="badge variant-{meta.variant}">{meta.label}</span>
+                      <time class="news-time">{info.tanggal}</time>
+                    </div>
+                    <h3>{info.judul}</h3>
+                    <p>{info.isi}</p>
+                  </div>
+                </article>
+              {/each}
+            {:else}
+              <p class="news-empty">
+                Belum ada pengumuman yang dipublikasikan. Pengurus akan menampilkan kabar terbaru di
+                sini.
+              </p>
+            {/if}
+          </div>
+
+          <aside class="card agenda" aria-labelledby="agenda-title">
+            <h3 id="agenda-title">Agenda Mendatang</h3>
+            {#if agenda.length > 0}
+              {#each agenda as acara (acara.id)}
+                <div class="agenda-item">
+                  <div class="agenda-when" aria-hidden="true">
+                    <b>{acara.hari}</b>
+                    <span>{acara.bulan}</span>
+                  </div>
+                  <div>
+                    <h4>{acara.judul}</h4>
+                    <p>{acara.tanggal} · Balai RW 06</p>
+                  </div>
+                </div>
+              {/each}
+            {:else}
+              <p class="agenda-empty">Belum ada agenda terjadwal.</p>
+            {/if}
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─── Statistik ─────────────────────────────────────────────────── -->
+    <section class="section" id="statistik" aria-labelledby="statistik-title">
+      <div class="container">
+        <header class="section-head">
+          <p class="eyebrow">Data Kependudukan</p>
+          <h2 id="statistik-title">Statistik Publik RW 06</h2>
           <p class="section-sub">
-            Daftar pencapaian lingkungan RW 06. Foto bukti ditambahkan oleh pengurus saat tersedia.
+            Ringkasan agregat kependudukan lingkungan. Data disajikan tanpa identitas pribadi warga.
           </p>
         </header>
 
-        <div class="prestasi-grid">
-          {#each prestasi as item (item.judul)}
-            {@const PrestasiIcon = item.icon}
-            <article class="card prestasi">
-              <div class="prestasi-top">
-                <span class="prestasi-icon"><PrestasiIcon size={22} /></span>
-                <span class="badge variant-brand">{item.tahun}</span>
-              </div>
-              <h3>{item.judul}</h3>
-              <p>{item.deskripsi}</p>
-              <span class="prestasi-tag label-caps">{item.kategori}</span>
-            </article>
-          {/each}
+        <div class="kpi-row">
+          <div class="kpi">
+            <div class="k-label">Total warga aktif</div>
+            <div class="k-value">{stat.totalWarga}</div>
+            <div class="k-desc">{stat.totalKk} KK · {stat.totalRt} RT</div>
+          </div>
+          <div class="kpi">
+            <div class="k-label">Kelahiran baru</div>
+            <div class="k-value">{stat.kelahiranBaru}</div>
+            <div class="k-desc">Sepanjang tahun {data.tahunIni}</div>
+          </div>
+          <div class="kpi">
+            <div class="k-label">Rasio usia produktif</div>
+            <div class="k-value">{stat.rasioProduktif}%</div>
+            <div class="k-desc">Usia 15–64 tahun</div>
+          </div>
+          <div class="kpi">
+            <div class="k-label">Kepala keluarga</div>
+            <div class="k-value">{stat.totalKk}</div>
+            <div class="k-desc">Terdaftar di {stat.totalRt} RT</div>
+          </div>
+        </div>
+
+        <div class="chart-grid">
+          <Card
+            class="chart-card"
+            title="Distribusi warga per RT"
+            description="Jumlah warga aktif tiap wilayah RT"
+          >
+            <BarChart data={barData} unit="jiwa" emptyMessage="Data wilayah RT belum tersedia." />
+          </Card>
+
+          <Card
+            class="chart-card"
+            title="Piramida usia penduduk"
+            description="Persentase warga aktif per kelompok usia 5 tahunan dan jenis kelamin"
+          >
+            <PiramidaPenduduk
+              data={data.piramidaUsia ?? []}
+              emptyMessage="Data usia warga belum tersedia."
+            />
+          </Card>
         </div>
       </div>
     </section>
@@ -534,16 +535,33 @@
             <p class="section-sub">Kegiatan, fasilitas, dan momen kebersamaan warga.</p>
           </header>
 
-          <div class="galeri-grid">
-            {#each galeri as foto (foto.id)}
-              <figure class="galeri-item">
+          <div class="galeri-carousel">
+          {#if galeri.length > 1}
+            <button type="button" class="galeri-geser prev" onclick={() => geserGaleri(-1)} aria-label="Geser galeri ke kiri">
+              <ChevronLeft size={20} />
+            </button>
+          {/if}
+          <div class="galeri-track" bind:this={galeriTrack}>
+            {#each galeri as foto, i (foto.id)}
+              <button
+                type="button"
+                class="galeri-item"
+                onclick={() => bukaFoto(i)}
+                aria-label="Lihat detail foto: {foto.judul}"
+              >
                 <img src={foto.fotoUrl} alt={foto.judul} loading="lazy" />
-                <figcaption>
-                  <strong>{foto.judul}</strong>
-                  {#if foto.keterangan}<span>{foto.keterangan}</span>{/if}
-                </figcaption>
-              </figure>
+                <span class="galeri-caption">
+                  <strong title={foto.judul}>{foto.judul}</strong>
+                  <span>{foto.keterangan ?? ''}</span>
+                </span>
+              </button>
             {/each}
+          </div>
+          {#if galeri.length > 1}
+            <button type="button" class="galeri-geser next" onclick={() => geserGaleri(1)} aria-label="Geser galeri ke kanan">
+              <ChevronRight size={20} />
+            </button>
+          {/if}
           </div>
         </div>
       </section>
@@ -556,70 +574,50 @@
           <p class="eyebrow">Struktur Organisasi &amp; Tata Kerja</p>
           <h2 id="struktur-title">Bagan Pengurus</h2>
           <p class="section-sub">
-            Susunan kepengurusan RW 06 beserta seksi bidang dan kewilayahan RT.
+            Susunan kepengurusan RW 06 beserta ketua RT di tiap wilayah.
           </p>
         </header>
 
         <div class="org">
-          <div class="node node-lead">
-            {#if ketuaRw?.fotoUrl}
-              <img class="node-foto node-foto-lead" src={ketuaRw.fotoUrl} alt="" loading="lazy" />
-            {/if}
-            <span class="node-role">Ketua RW 06</span>
-            <span class="node-name">{ketuaRw?.nama ?? data.pengaturan.namaKetua}</span>
+          <div class="org-row">
+            {@render kartuPengurus(
+              'Ketua RW 06',
+              ketuaRw?.nama ?? data.pengaturan.namaKetua,
+              ketuaRw?.fotoUrl ?? data.pengaturan.fotoKetua ?? null,
+              true
+            )}
           </div>
 
-          {#if pimpinanInti.length > 0}
-            <p class="tier-label">Pimpinan Inti</p>
-            <div class="branch">
-              {#each pimpinanInti as p (p.id)}
-                <div class="node">
-                  {#if p.fotoUrl}
-                    <img class="node-foto" src={p.fotoUrl} alt="" loading="lazy" />
-                  {/if}
-                  <span class="node-role">{p.jabatan}</span>
-                  <span class="node-name">{p.nama}</span>
-                </div>
+          {#if wakilRw.length > 0}
+            <div class="org-row">
+              {#each wakilRw as p (p.id)}
+                {@render kartuPengurus(p.jabatan, p.nama, p.fotoUrl)}
               {/each}
             </div>
           {/if}
 
-          {#if seksiBidang.length > 0}
-            <p class="tier-label">Seksi Bidang</p>
-            <div class="branch">
-              {#each seksiBidang as s (s.id)}
-                {@const SeksiIcon = ikonSeksi(s.jabatan)}
-                <div class="node node-seksi">
-                  {#if s.fotoUrl}
-                    <img class="node-foto" src={s.fotoUrl} alt="" loading="lazy" />
-                  {:else}
-                    <span class="node-icon"><SeksiIcon size={16} /></span>
-                  {/if}
-                  <span class="node-role">{s.jabatan}</span>
-                  <span class="node-name">{s.nama}</span>
-                </div>
+          {#if pengurusRwLain.length > 0}
+            <p class="tier-label">Pengurus RW</p>
+            <div class="org-row">
+              {#each pengurusRwLain as p (p.id)}
+                {@render kartuPengurus(p.jabatan, p.nama, p.fotoUrl)}
               {/each}
             </div>
           {/if}
 
-          <p class="tier-label">Kewilayahan</p>
-          <div class="branch">
-            {#if pengurusRt.length > 0}
-              {#each pengurusRt as p (p.id)}
-                <div class="node node-rt">
-                  {#if p.fotoUrl}
-                    <img class="node-foto" src={p.fotoUrl} alt="" loading="lazy" />
-                  {/if}
-                  <span class="node-role">{p.jabatan} {String(p.nomorRt).padStart(2, '0')}</span>
-                  <span class="node-name">{p.nama}</span>
-                </div>
+          <p class="tier-label">Ketua RT</p>
+          <div class="org-row">
+            {#if ketuaRt.length > 0}
+              {#each ketuaRt as p (p.id)}
+                {@render kartuPengurus(
+                  /\bRT\b/i.test(p.jabatan) ? p.jabatan : `${p.jabatan} RT ${String(p.nomorRt).padStart(2, '0')}`,
+                  p.nama,
+                  p.fotoUrl
+                )}
               {/each}
             {:else if stat.perRt.length > 0}
               {#each stat.perRt as r (r.nomor)}
-                <div class="node node-rt">
-                  <span class="node-role">Ketua RT {String(r.nomor).padStart(2, '0')}</span>
-                  <span class="node-name">Belum diisi</span>
-                </div>
+                {@render kartuPengurus(`Ketua RT ${String(r.nomor).padStart(2, '0')}`, 'Belum diisi', null)}
               {/each}
             {:else}
               <p class="org-note">Data wilayah RT belum tersedia.</p>
@@ -629,6 +627,36 @@
       </div>
     </section>
   </main>
+
+  <!-- ─── Detail foto galeri (lightbox) ───────────────────────────────── -->
+  {#if fotoDetail}
+    <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
+    <div class="lightbox" role="presentation" onclick={(e) => e.target === e.currentTarget && tutupFoto()}>
+      <div class="lightbox-panel" role="dialog" aria-modal="true" aria-labelledby="lightbox-judul">
+        <button type="button" class="lightbox-tutup" onclick={tutupFoto} aria-label="Tutup detail foto">
+          <X size={20} />
+        </button>
+        <div class="lightbox-media">
+          <img src={fotoDetail.fotoUrl} alt={fotoDetail.judul} />
+          {#if galeri.length > 1}
+            <button type="button" class="lightbox-nav prev" onclick={() => geserFoto(-1)} aria-label="Foto sebelumnya">
+              <ChevronLeft size={22} />
+            </button>
+            <button type="button" class="lightbox-nav next" onclick={() => geserFoto(1)} aria-label="Foto berikutnya">
+              <ChevronRight size={22} />
+            </button>
+          {/if}
+        </div>
+        <div class="lightbox-info">
+          <h3 id="lightbox-judul">{fotoDetail.judul}</h3>
+          {#if fotoDetail.keterangan}<p>{fotoDetail.keterangan}</p>{/if}
+          {#if galeri.length > 1}
+            <span class="lightbox-urut">{(fotoAktif ?? 0) + 1} / {galeri.length}</span>
+          {/if}
+        </div>
+      </div>
+    </div>
+  {/if}
 
   <!-- ─── Footer ───────────────────────────────────────────────────────── -->
   <footer class="site-footer" id="kontak">
@@ -742,7 +770,7 @@
     width: 2.25rem;
     height: 2.25rem;
     border-radius: var(--radius-md);
-    background: linear-gradient(135deg, var(--color-brand-600) 0%, var(--color-brand-900) 100%);
+    background: var(--color-brand-700);
     color: #fff;
     flex-shrink: 0;
   }
@@ -852,36 +880,18 @@
   /* ─── Hero (Portal Resmi) ────────────────────────────────────────────── */
   .hero {
     position: relative;
+    display: flex;
+    align-items: center;
+    /* Hero setinggi layar penuh, dikurangi header sticky (4rem). */
+    min-height: calc(100vh - 4rem);
+    min-height: calc(100svh - 4rem);
     background: var(--color-brand-950);
     color: #fff;
     overflow: hidden;
   }
 
-  .hero::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: radial-gradient(
-      80% 70% at 88% 0%,
-      color-mix(in oklab, var(--color-brand-500) 55%, transparent) 0%,
-      transparent 60%
-    );
-  }
-
-  .hero::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background-image: radial-gradient(
-      color-mix(in oklab, #fff 10%, transparent) 1px,
-      transparent 1px
-    );
-    background-size: 24px 24px;
-    mask-image: linear-gradient(to bottom, #000, transparent 78%);
-    opacity: 0.45;
-  }
-
   .hero-grid {
+    width: 100%;
     position: relative;
     z-index: 1;
     display: grid;
@@ -893,7 +903,6 @@
 
   @media (min-width: 64rem) {
     .hero-grid {
-      grid-template-columns: 1.15fr 0.85fr;
       padding-block: var(--space-20);
     }
   }
@@ -964,7 +973,8 @@
     scroll-margin-top: 4.5rem;
   }
 
-  .section-alt {
+  /* Latar selang-seling otomatis mengikuti urutan section (galeri opsional). */
+  main > .section:nth-of-type(odd) {
     background-color: var(--color-surface-muted);
     border-block: 1px solid var(--color-border);
   }
@@ -1000,31 +1010,83 @@
     color: var(--color-text-muted);
   }
 
-  /* ─── Layanan cepat (kartu di sisi kanan hero) ───────────────────────── */
+  /* ─── Dropdown Layanan di navbar ─────────────────────────────────────── */
+  .nav-dropdown {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  .nav-dropdown-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font: inherit;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--color-text-muted);
+    background: none;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    padding: var(--space-1) 0;
+    cursor: pointer;
+    transition: color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .nav-dropdown-btn:hover,
+  .nav-dropdown-btn[aria-expanded='true'] {
+    color: var(--color-accent);
+    border-bottom-color: var(--color-accent);
+  }
+
+  .nav-dropdown-btn :global(.chev-open) {
+    transform: rotate(180deg);
+  }
+
+  .nav-dropdown-panel {
+    position: absolute;
+    top: calc(100% + var(--space-3));
+    right: 0;
+    width: 32rem;
+    max-width: calc(100vw - 2rem);
+    z-index: var(--z-raised);
+    padding: var(--space-3);
+  }
+
+  /* Di dalam dropdown: item berjarak dari tepi, tanpa garis pemisah. */
+  .nav-dropdown-panel .quick-list {
+    gap: var(--space-2);
+  }
+
+  .nav-dropdown-panel .quick-item,
+  .nav-dropdown-panel .quick-item:nth-child(odd) {
+    border: 0;
+    border-radius: var(--radius-lg);
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .mobile-nav-group {
+    margin: 0;
+    padding: var(--space-3) var(--space-2) var(--space-1);
+    font-size: var(--text-xs);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--color-text-muted);
+  }
+
+  .mobile-nav a.mobile-nav-sub {
+    padding-left: var(--space-5);
+    font-weight: 500;
+  }
+
+  /* ─── Layanan cepat (kartu di dropdown navbar) ───────────────────────── */
   .quick {
     background: var(--color-surface);
     color: var(--color-text);
     border-radius: var(--radius-xl);
     box-shadow: var(--shadow-modal);
     overflow: hidden;
-  }
-
-  .quick-head {
-    padding: var(--space-4) var(--space-5);
-    border-bottom: 1px solid var(--color-border);
-  }
-
-  .quick-head h2 {
-    margin: 0;
-    font-size: var(--text-base);
-    font-weight: 700;
-    letter-spacing: var(--tracking-tight);
-  }
-
-  .quick-head p {
-    margin: 2px 0 0;
-    font-size: var(--text-xs);
-    color: var(--color-text-muted);
   }
 
   .quick-list {
@@ -1231,8 +1293,8 @@
   .kpi-row {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
-    gap: var(--space-3);
-    margin-bottom: var(--space-6);
+    gap: var(--space-4);
+    margin-bottom: var(--space-4);
   }
 
   @media (min-width: 40rem) {
@@ -1293,13 +1355,25 @@
     display: grid;
     gap: var(--space-4);
     grid-template-columns: 1fr;
+    align-items: stretch;
   }
 
   @media (min-width: 64rem) {
     .chart-grid {
-      grid-template-columns: 1.3fr 1fr;
-      align-items: start;
+      grid-template-columns: 1fr 1.4fr;
     }
+  }
+
+  /* Dua kartu sama tinggi; isi kartu mengisi sisa ruang. */
+  .chart-grid > :global(.chart-card) {
+    height: 100%;
+  }
+
+  .chart-grid > :global(.chart-card > .card-body) {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
   }
 
   /* ─── Profil ─────────────────────────────────────────────────────────── */
@@ -1376,13 +1450,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background:
-      repeating-linear-gradient(
-        135deg,
-        color-mix(in oklab, var(--color-brand-100) 55%, transparent) 0 14px,
-        transparent 14px 28px
-      ),
-      var(--color-brand-50);
+    background: var(--color-brand-50);
     color: var(--color-brand-600);
     border: 1px solid var(--color-brand-100);
     border-radius: var(--radius-xl);
@@ -1485,91 +1553,86 @@
     margin-top: var(--space-5);
   }
 
-  /* ─── Prestasi ───────────────────────────────────────────────────────── */
-  .prestasi-grid {
-    display: grid;
-    gap: var(--space-4);
-    grid-template-columns: 1fr;
+  /* ─── Galeri ─────────────────────────────────────────────────────────── */
+  /* Carousel: baris horizontal yang bisa digeser (swipe di HP). */
+  .galeri-carousel {
+    position: relative;
   }
 
-  @media (min-width: 40rem) {
-    .prestasi-grid {
-      grid-template-columns: repeat(2, 1fr);
+  .galeri-track {
+    display: flex;
+    gap: var(--space-4);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    padding-bottom: var(--space-2);
+    scrollbar-width: thin;
+  }
+
+  /* Lebar kartu tetap: 1,2 kartu di HP, 3 di tablet, 4 di desktop. */
+  .galeri-track > .galeri-item {
+    flex: 0 0 80%;
+    scroll-snap-align: start;
+  }
+
+  @media (min-width: 48rem) {
+    .galeri-track > .galeri-item {
+      flex-basis: calc((100% - 2 * var(--space-4)) / 3);
     }
   }
 
   @media (min-width: 64rem) {
-    .prestasi-grid {
-      grid-template-columns: repeat(4, 1fr);
+    .galeri-track > .galeri-item {
+      flex-basis: calc((100% - 3 * var(--space-4)) / 4);
     }
   }
 
-  .prestasi {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-    padding: var(--space-5);
-    border-top: 3px solid var(--color-brand-600);
-  }
-
-  .prestasi-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  .prestasi-icon {
-    display: inline-flex;
+  .galeri-geser {
+    position: absolute;
+    top: calc(50% - 1.25rem);
+    z-index: 1;
+    display: none;
     align-items: center;
     justify-content: center;
     width: 2.5rem;
     height: 2.5rem;
-    border-radius: var(--radius-md);
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background: var(--color-surface);
+    color: var(--color-brand-900);
+    box-shadow: var(--shadow-md);
+    cursor: pointer;
+  }
+
+  .galeri-geser:hover {
     background: var(--color-brand-50);
-    color: var(--color-brand-700);
   }
 
-  .prestasi h3 {
-    margin: 0;
-    font-size: var(--text-base);
-    font-weight: 700;
-    line-height: var(--leading-snug);
-    letter-spacing: var(--tracking-tight);
+  .galeri-geser.prev {
+    left: -1.25rem;
   }
 
-  .prestasi p {
-    margin: 0;
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
-    line-height: var(--leading-normal);
-  }
-
-  .prestasi-tag {
-    margin-top: auto;
-    padding-top: var(--space-2);
-  }
-
-  /* ─── Galeri ─────────────────────────────────────────────────────────── */
-  .galeri-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: var(--space-4);
+  .galeri-geser.next {
+    right: -1.25rem;
   }
 
   @media (min-width: 48rem) {
-    .galeri-grid {
-      grid-template-columns: repeat(3, 1fr);
-    }
-  }
-
-  @media (min-width: 64rem) {
-    .galeri-grid {
-      grid-template-columns: repeat(4, 1fr);
+    .galeri-geser {
+      display: inline-flex;
     }
   }
 
   .galeri-item {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    padding: 0;
     margin: 0;
+    font: inherit;
+    text-align: left;
+    color: inherit;
+    cursor: zoom-in;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
     overflow: hidden;
     border: 1px solid var(--color-border);
     border-radius: var(--radius-lg);
@@ -1584,19 +1647,145 @@
     background: var(--color-surface-muted);
   }
 
-  .galeri-item figcaption {
+  .galeri-item:hover,
+  .galeri-item:focus-visible {
+    border-color: var(--color-brand-300);
+    box-shadow: var(--shadow-md);
+  }
+
+  /* Tinggi teks tetap: judul 1 baris, keterangan 2 baris, sisanya "…".
+     Teks lengkap tampil di detail foto (lightbox). */
+  .galeri-caption {
     display: flex;
     flex-direction: column;
     gap: 2px;
     padding: var(--space-3);
+    min-width: 0;
   }
 
   .galeri-item strong {
     font-size: var(--text-sm);
     font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
-  .galeri-item span {
+  .galeri-caption span {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    height: calc(2 * 1.5em);
+    line-height: 1.5;
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+    overflow-wrap: anywhere;
+  }
+
+  /* ─── Lightbox galeri ────────────────────────────────────────────────── */
+  .lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--space-4);
+    background: rgba(9, 20, 38, 0.85);
+  }
+
+  .lightbox-panel {
+    position: relative;
+    width: 100%;
+    max-width: 60rem;
+    max-height: calc(100dvh - 2rem);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: var(--radius-xl);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-modal);
+  }
+
+  .lightbox-media {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+    flex: 1;
+    background: #0b1220;
+  }
+
+  .lightbox-media img {
+    display: block;
+    max-width: 100%;
+    max-height: calc(100dvh - 12rem);
+    object-fit: contain;
+  }
+
+  .lightbox-tutup,
+  .lightbox-nav {
+    position: absolute;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border: 0;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.9);
+    color: var(--color-brand-900);
+    cursor: pointer;
+  }
+
+  .lightbox-tutup:hover,
+  .lightbox-nav:hover {
+    background: #fff;
+  }
+
+  .lightbox-tutup {
+    top: var(--space-3);
+    right: var(--space-3);
+  }
+
+  .lightbox-nav {
+    top: 50%;
+    transform: translateY(-50%);
+  }
+
+  .lightbox-nav.prev {
+    left: var(--space-3);
+  }
+
+  .lightbox-nav.next {
+    right: var(--space-3);
+  }
+
+  .lightbox-info {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: var(--space-4) var(--space-5);
+  }
+
+  .lightbox-info h3 {
+    margin: 0;
+    font-size: var(--text-lg);
+    font-weight: 700;
+  }
+
+  .lightbox-info p {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+    white-space: pre-line;
+  }
+
+  .lightbox-urut {
     font-size: var(--text-xs);
     color: var(--color-text-muted);
   }
@@ -1606,182 +1795,100 @@
     display: flex;
     flex-direction: column;
     align-items: center;
+    gap: var(--space-4);
   }
 
-  .node {
+  /* Satu tingkat jabatan: kartu sejajar, di tengah, turun baris bila sempit. */
+  .org-row {
     display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 2px;
-    min-width: 10rem;
-    padding: var(--space-3) var(--space-4);
-    background-color: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-xs);
-    text-align: center;
-  }
-
-  .node-lead {
-    min-width: 14rem;
-    padding: var(--space-4) var(--space-6);
-    background: linear-gradient(135deg, var(--color-brand-800), var(--color-brand-600));
-    border-color: var(--color-brand-800);
-  }
-
-  .node-lead .node-role,
-  .node-lead .node-name {
-    color: #fff;
-  }
-
-  .node-lead .node-name {
-    opacity: 0.85;
-  }
-
-  .node-role {
-    font-size: var(--text-sm);
-    font-weight: 700;
-    color: var(--color-text);
-  }
-
-  .node-name {
-    font-size: var(--text-xs);
-    color: var(--color-text-muted);
-  }
-
-  .node-seksi {
-    min-width: 9.5rem;
-  }
-
-  .node-foto {
-    width: 2.5rem;
-    height: 2.5rem;
-    border-radius: var(--radius-full);
-    object-fit: cover;
-    margin-bottom: var(--space-1);
-    border: 1px solid var(--color-border);
-  }
-
-  .node-foto-lead {
-    width: 3.25rem;
-    height: 3.25rem;
-    border: 2px solid color-mix(in oklab, #fff 55%, transparent);
-  }
-
-  .node-icon {
-    display: inline-flex;
-    align-items: center;
+    flex-wrap: wrap;
     justify-content: center;
-    width: 1.75rem;
-    height: 1.75rem;
-    border-radius: var(--radius-sm);
-    background-color: var(--color-brand-50);
-    color: var(--color-brand-700);
-    margin-bottom: var(--space-1);
-  }
-
-  .node-rt {
-    min-width: 8.5rem;
+    gap: var(--space-4);
+    width: 100%;
   }
 
   .tier-label {
-    margin: var(--space-6) 0 0;
+    margin: var(--space-4) 0 0;
     font-size: var(--text-xs);
     font-weight: 700;
-    letter-spacing: var(--tracking-wide);
+    letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--color-text-muted);
   }
 
-  /* Fork connectors: stem turun dari induk, bus horizontal, lalu drop ke tiap
-     anak node. Di layar sempit (.branch jadi kolom) garisnya menyusut jadi
-     rantai vertikal, jadi tidak ada garis "menggantung". */
-  .branch {
-    position: relative;
+  /* Kartu pengurus: foto di kiri, jabatan + nama di kanan. */
+  .p-card {
     display: flex;
-    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    width: 100%;
+    max-width: 17rem;
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-xs);
+  }
+
+  .p-card-utama {
+    max-width: 20rem;
+    border-color: var(--color-brand-700);
+    background: var(--color-brand-700);
+    color: #fff;
+  }
+
+  .p-foto {
+    flex-shrink: 0;
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 999px;
+    object-fit: cover;
+    background: var(--color-surface-muted);
+  }
+
+  .p-card-utama .p-foto {
+    width: 4rem;
+    height: 4rem;
+  }
+
+  .p-inisial {
+    display: inline-flex;
+    align-items: center;
     justify-content: center;
-    column-gap: var(--space-4);
-    row-gap: 2.5rem;
-    margin-top: 2.5rem;
-    --bus-overhang: 0.625rem;
+    font-size: var(--text-sm);
+    font-weight: 700;
+    color: var(--color-brand-700);
+    background: var(--color-brand-50);
   }
 
-  .branch::before {
-    /* Batang dari node induk menuju bus. */
-    content: '';
-    position: absolute;
-    top: -2.5rem;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 2px;
-    height: 1.75rem;
-    background: var(--color-border-strong);
+  .p-teks {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
   }
 
-  .branch > * {
-    position: relative;
+  .p-jabatan {
+    font-size: var(--text-xs);
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--color-brand-700);
   }
 
-  .branch > *::before {
-    /* Drop vertikal dari bus ke atas tiap node. */
-    content: '';
-    position: absolute;
-    top: -0.75rem;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 2px;
-    height: 0.75rem;
-    background: var(--color-border-strong);
+  .p-card-utama .p-jabatan {
+    color: color-mix(in oklab, #fff 80%, transparent);
   }
 
-  .branch > *::after {
-    /* Bus horizontal; tiap node menutupi setengah celah ke tetangganya. */
-    content: '';
-    position: absolute;
-    top: -0.75rem;
-    left: calc(-1 * var(--bus-overhang));
-    right: calc(-1 * var(--bus-overhang));
-    height: 2px;
-    background: var(--color-border-strong);
-  }
-
-  .branch > *:first-child::after {
-    left: 50%;
-  }
-
-  .branch > *:last-child::after {
-    right: 50%;
+  .p-nama {
+    font-size: var(--text-sm);
+    font-weight: 700;
+    overflow-wrap: anywhere;
   }
 
   .org-note {
     margin: 0;
     font-size: var(--text-sm);
     color: var(--color-text-muted);
-  }
-
-  @media (max-width: 47.99rem) {
-    .branch {
-      flex-direction: column;
-      align-items: center;
-      column-gap: 0;
-      row-gap: 1rem;
-      margin-top: 1rem;
-    }
-
-    .branch::before {
-      top: -1rem;
-      height: 1rem;
-    }
-
-    .branch > *::before {
-      top: -1rem;
-      height: 1rem;
-    }
-
-    .branch > *::after {
-      display: none;
-    }
   }
 
   /* ─── Footer ─────────────────────────────────────────────────────────── */

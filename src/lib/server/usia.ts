@@ -90,3 +90,39 @@ export function hitungBucketUsia(
     dataKotor
   };
 }
+
+export interface BarisPiramida {
+  /** Label kelompok, mis. "0–4" atau "80+". */
+  label: string;
+  laki: number;
+  perempuan: number;
+}
+
+/** Kelompok 5 tahunan; kelompok terakhir terbuka (80+). */
+export const BATAS_PIRAMIDA = 80;
+
+/**
+ * Data piramida penduduk: jumlah laki-laki & perempuan per kelompok usia
+ * 5 tahunan, urut dari muda (0–4) ke tua (80+). Tanggal lahir tidak valid
+ * dilewati.
+ */
+export function hitungPiramidaUsia(
+  daftar: { tanggalLahir: string; jenisKelamin: string }[],
+  sekarang: Date = new Date()
+): BarisPiramida[] {
+  const jumlahKelompok = BATAS_PIRAMIDA / 5 + 1;
+  const hasil: BarisPiramida[] = Array.from({ length: jumlahKelompok }, (_, i) => ({
+    label: i === jumlahKelompok - 1 ? `${BATAS_PIRAMIDA}+` : `${i * 5}–${i * 5 + 4}`,
+    laki: 0,
+    perempuan: 0
+  }));
+
+  for (const w of daftar) {
+    const usia = hitungUsia(w.tanggalLahir, sekarang);
+    if (usia === null) continue;
+    const baris = hasil[Math.min(Math.floor(usia / 5), jumlahKelompok - 1)];
+    if (w.jenisKelamin === 'L') baris.laki++;
+    else if (w.jenisKelamin === 'P') baris.perempuan++;
+  }
+  return hasil;
+}
