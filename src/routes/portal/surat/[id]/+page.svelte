@@ -126,9 +126,9 @@
 </script>
 
 <div class="detail-page">
-  <a href="/portal#surat" class="back-link">
+  <a href="/portal/surat" class="back-link">
     <ArrowLeft size={16} />
-    <span>Kembali ke Portal Warga</span>
+    <span>Kembali ke daftar surat</span>
   </a>
 
   <header class="header">

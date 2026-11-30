@@ -21,8 +21,11 @@ function filterRt(scope: ReturnType<typeof scopeFromRole>) {
   return sql`0 = 1`;
 }
 
-export const load: PageServerLoad = async ({ locals }) => {
+export const load: PageServerLoad = async ({ locals, parent }) => {
   const scope = scopeFromRole(locals);
+  // Daftar "Perlu tindakan" sudah dihitung layout untuk badge notifikasi;
+  // pakai ulang supaya angka di header dan dashboard selalu sama.
+  const { tindakan } = await parent();
   const izin = permissionsOf(locals);
 
   // Setiap blok dashboard hanya dihitung kalau akun memang boleh membaca
@@ -135,6 +138,27 @@ export const load: PageServerLoad = async ({ locals }) => {
       .where(batasWarga);
   }
 
+  // 3b. KK dengan tunggakan terbanyak — supaya pengurus tahu siapa yang perlu
+  //     diingatkan, bukan cuma jumlah tagihannya.
+  const kkMenunggak = akses.iuran
+    ? await db
+        .select({
+          kkId: kk.id,
+          alamat: kk.alamat,
+          nomorRt: rt.nomor,
+          kepala: sql<string | null>`(SELECT ${warga.nama} FROM ${warga} WHERE ${warga.kkId} = ${kk.id} AND ${warga.statusHubunganKk} = 'kepala_keluarga' LIMIT 1)`,
+          jumlahTagihan: sql<number>`count(*)`,
+          totalNominal: sql<number>`COALESCE(SUM(${tagihan.nominal}), 0)`
+        })
+        .from(tagihan)
+        .innerJoin(kk, eq(tagihan.kkId, kk.id))
+        .innerJoin(rt, eq(kk.rtId, rt.id))
+        .where(and(eq(tagihan.status, 'belum_bayar'), batasWarga))
+        .groupBy(kk.id, kk.alamat, rt.nomor)
+        .orderBy(desc(sql`count(*)`), desc(sql`SUM(${tagihan.nominal})`))
+        .limit(5)
+    : [];
+
   // 4. Pengajuan Surat Pengantar menunggu proses
   let suratPendingCount = 0;
   if (akses.surat) {
@@ -233,6 +257,12 @@ export const load: PageServerLoad = async ({ locals }) => {
 
   return {
     user: locals.user,
+    tindakan,
+    kkMenunggak: kkMenunggak.map((row) => ({
+      ...row,
+      jumlahTagihan: Number(row.jumlahTagihan),
+      totalNominal: Number(row.totalNominal)
+    })),
     akses,
     scopeKind: scope.kind,
     scopeLabel,
@@ -240,6 +270,7 @@ export const load: PageServerLoad = async ({ locals }) => {
     bisaCatatKas: izin.can('kas', 'create'),
     bisaBuatPengumuman: izin.can('pengumuman', 'create'),
     bisaTambahWarga: izin.can('warga', 'create'),
+    bisaBuatTagihan: izin.can('iuran', 'create'),
     stats: {
       totalWarga: wargaCount?.total ?? 0,
       totalWargaAktif: wargaCount?.totalAktif ?? 0,

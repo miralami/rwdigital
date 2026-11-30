@@ -15,9 +15,9 @@
 
 <div class="ajukan-page">
   <div class="header">
-    <a href="/portal#surat" class="back-link">
+    <a href="/portal/surat" class="back-link">
       <ArrowLeft size={16} />
-      <span>Kembali ke Portal Warga</span>
+      <span>Kembali ke daftar surat</span>
     </a>
     <h1 class="page-title">Permohonan Pengantar / Keterangan Surat</h1>
     <p class="page-subtitle">
@@ -99,7 +99,7 @@
       {/if}
 
       <div class="actions">
-        <a href="/portal#surat" class="btn btn-secondary">
+        <a href="/portal/surat" class="btn btn-secondary">
           Batal
         </a>
         <Button variant="primary" type="submit" icon={Send}>

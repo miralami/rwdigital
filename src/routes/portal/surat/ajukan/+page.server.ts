@@ -93,6 +93,6 @@ export const actions: Actions = {
       wargaId: w.id
     });
 
-    redirect(303, '/portal#surat');
+    redirect(303, '/portal/surat');
   }
 };

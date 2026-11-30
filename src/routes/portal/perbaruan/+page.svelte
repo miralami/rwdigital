@@ -34,9 +34,9 @@
 
 <div class="perbaruan-page">
   <div class="header">
-    <a href="/portal" class="back-link">
+    <a href="/portal/profil" class="back-link">
       <ArrowLeft size={16} />
-      <span>Kembali ke portal</span>
+      <span>Kembali ke profil</span>
     </a>
   </div>
 
@@ -148,7 +148,7 @@
           <Button type="submit" variant="primary" disabled={submitting || data.adaPermintaanAktif}>
             {submitting ? 'Mengirim…' : 'Ajukan Perubahan'}
           </Button>
-          <Button href="/portal" variant="secondary">Batal</Button>
+          <Button href="/portal/profil" variant="secondary">Batal</Button>
         </div>
       </form>
     </Card>

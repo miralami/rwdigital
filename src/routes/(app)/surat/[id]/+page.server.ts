@@ -144,7 +144,7 @@ async function kirimNotifikasi(
     judul,
     pesan,
     tipe,
-    tautan: '/portal#surat',
+    tautan: '/portal/surat',
     channel: 'in_app'
   });
 }

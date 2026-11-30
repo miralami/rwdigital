@@ -118,6 +118,9 @@
   @media (min-width: 1024px) {
     .bottom-nav {
       position: static;
+      /* Selebar kolom konten supaya tab sejajar dengan kartu di bawahnya. */
+      width: 100%;
+      background-color: transparent;
       /* Lebar mengikuti isi, bukan membagi kolom penuh — ini baris nav, bukan tab bar. */
       grid-template-columns: repeat(var(--nav-cols, 5), auto);
       justify-content: start;
