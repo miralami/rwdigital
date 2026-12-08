@@ -3,9 +3,10 @@ import { transaksiKas, kategoriKas, rw } from '$lib/server/db/schema';
 import { superForm } from 'sveltekit-superforms';
 import { zod } from 'sveltekit-superforms/adapters';
 import { z } from 'zod';
-import { fail, redirect } from '@sveltejs/kit';
+import { error, fail, redirect } from '@sveltejs/kit';
 import { saveUploadedFile, UploadError } from '$lib/server/storage';
 import { requirePermission } from '$lib/server/rbac';
+import { scopeFromRole } from '$lib/server/scope';
 import type { PageServerLoad, Actions } from './$types';
 
 const transaksiSchema = z.object({
@@ -16,7 +17,16 @@ const transaksiSchema = z.object({
   tanggal: z.string().min(1, 'Tanggal wajib diisi')
 });
 
-export const load: PageServerLoad = async () => {
+
+/** Kas RW hanya ditulis Pengurus RW (scope semua RT); Pengurus RT hanya membaca. */
+function wajibPengurusRw(locals: App.Locals) {
+  if (scopeFromRole(locals).kind !== 'all') {
+    error(403, 'Hanya Pengurus RW yang dapat mengubah Kas RW.');
+  }
+}
+
+export const load: PageServerLoad = async ({ locals }) => {
+  wajibPengurusRw(locals);
   const semuaKategori = await db.select().from(kategoriKas);
   const [rwData] = await db.select().from(rw).limit(1);
   const form = await superForm(zod(transaksiSchema as any));
@@ -26,6 +36,7 @@ export const load: PageServerLoad = async () => {
 export const actions: Actions = {
   default: async ({ request, locals }) => {
     requirePermission(locals, 'kas', 'create');
+    wajibPengurusRw(locals);
     const formData = await request.formData();
 
     const result = transaksiSchema.safeParse({
@@ -54,7 +65,7 @@ export const actions: Actions = {
       }
     }
 
-    const operator = locals.user?.name ?? locals.user?.id ?? 'Bendahara';
+    const operator = locals.user?.name ?? locals.user?.id ?? 'Pengurus RW';
 
     await db.insert(transaksiKas).values({
       ...result.data,

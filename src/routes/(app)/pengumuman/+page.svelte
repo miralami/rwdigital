@@ -7,7 +7,6 @@
   import Eye from '@lucide/svelte/icons/eye';
   import EyeOff from '@lucide/svelte/icons/eye-off';
   import Pencil from '@lucide/svelte/icons/pencil';
-  import Trash2 from '@lucide/svelte/icons/trash-2';
   import CalendarDays from '@lucide/svelte/icons/calendar-days';
   import MapPin from '@lucide/svelte/icons/map-pin';
   import {
@@ -95,7 +94,7 @@
               {/if}
             {/if}
             {#if !p.ditampilkan}
-              <span class="draft-badge">Disembunyikan</span>
+              <span class="draft-badge">Diarsipkan</span>
             {/if}
             <span class="card-date">{formatDate(p.createdAt)}</span>
           </div>
@@ -105,8 +104,8 @@
               <button
                 type="submit"
                 class="btn-icon"
-                title={p.ditampilkan ? 'Sembunyikan dari warga' : 'Tampilkan ke warga'}
-                aria-label={p.ditampilkan ? `Sembunyikan pengumuman: ${p.judul}` : `Tampilkan pengumuman: ${p.judul}`}
+                title={p.ditampilkan ? 'Arsipkan (sembunyikan dari warga)' : 'Pulihkan dari arsip'}
+                aria-label={p.ditampilkan ? `Arsipkan pengumuman: ${p.judul}` : `Pulihkan pengumuman: ${p.judul}`}
               >
                 {#if p.ditampilkan}
                   <Eye size={16} />
@@ -123,17 +122,6 @@
             >
               <Pencil size={16} />
             </a>
-            <form method="POST" action="?/hapus">
-              <input type="hidden" name="id" value={p.id} />
-              <button
-                type="submit"
-                class="btn-icon btn-icon-danger"
-                title="Hapus pengumuman"
-                aria-label={`Hapus pengumuman: ${p.judul}`}
-              >
-                <Trash2 size={16} />
-              </button>
-            </form>
           </div>
         </div>
         <h2 class="card-title">{p.judul}</h2>
@@ -262,12 +250,6 @@
   .btn-icon:focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
-  }
-
-  .btn-icon-danger:hover {
-    background: var(--color-danger-bg);
-    color: var(--color-danger);
-    border-color: color-mix(in oklab, var(--color-danger) 30%, transparent);
   }
 
   .card-title {

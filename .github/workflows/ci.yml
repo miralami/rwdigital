@@ -35,7 +35,7 @@ jobs:
       - name: Siapkan environment dummy
         run: |
           cat > .env <<'EOF'
-          DATABASE_URL=mysql://root:root@127.0.0.1:3306/rwdigital
+          DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5432/rwdigital
           BETTER_AUTH_SECRET=ci-secret-rwdigital-0123456789abcdef
           BETTER_AUTH_URL=http://localhost:5173
           EOF
@@ -54,17 +54,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
 
-    # MySQL lokal untuk migrasi + data demo yang dipakai tes login.
+    # Postgres lokal untuk migrasi + data demo yang dipakai tes login.
     services:
-      mysql:
-        image: mysql:8.0
+      postgres:
+        image: postgres:17
         env:
-          MYSQL_ROOT_PASSWORD: root
-          MYSQL_DATABASE: rwdigital
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: rwdigital
         ports:
-          - 3306:3306
+          - 5432:5432
         options: >-
-          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-cmd="pg_isready -U postgres"
           --health-interval=10s
           --health-timeout=5s
           --health-retries=15
@@ -87,7 +88,7 @@ jobs:
       - name: Siapkan environment E2E
         run: |
           cat > .env <<'EOF'
-          DATABASE_URL=mysql://root:root@127.0.0.1:3306/rwdigital
+          DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5432/rwdigital
           BETTER_AUTH_SECRET=ci-secret-rwdigital-0123456789abcdef
           BETTER_AUTH_URL=http://localhost:5173
           EOF

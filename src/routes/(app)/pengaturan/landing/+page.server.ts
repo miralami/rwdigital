@@ -118,7 +118,8 @@ export const actions: Actions = {
     await db
       .insert(pengaturanLanding)
       .values({ id: 1, ...nilai })
-      .onDuplicateKeyUpdate({
+      .onConflictDoUpdate({
+        target: pengaturanLanding.id,
         set: { ...nilai, updatedAt: new Date().toISOString() }
       });
 

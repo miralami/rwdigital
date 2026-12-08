@@ -25,6 +25,7 @@
 | K-12 | Figma | Tidak klaim Figma; sementara `design-preview/`, reverse engineer menyusul | ✅ | 4.1.2 |
 | K-13 | Batas Bab III vs IV | Bab III = spesifikasi terukur + mekanisme; diagram, flow, UI/UX, tabel NFR rinci, matriks RBAC → Bab IV | ⏳ tim | Bab III, 4.1.1e, 4.1.2e/i/j |
 | K-14 | Aktor sistem | Aktor = peran di kode: **Publik, Warga, Pengurus RT, Pengurus RW** (+ Midtrans sekunder); Bendahara & `admin_rw` → Pengurus RW | ✅ | `laporan/bab4-plan.md` §7.1, 4.1.1a, 4.1.2c–j, 4.3 |
+| K-15 | Basis data & hosting | **Vercel + Supabase** (PostgreSQL + Storage) menggantikan MySQL/server sendiri; alasan: gratis & tanpa server | ✅ | `PROJECT.md`, `docs/deploy.md`, §2.2.7 (tech stack) |
 
 ---
 
@@ -101,7 +102,7 @@ Tiga titik rilis = batch kartu yang selesai lalu diperagakan ke mitra (*delivery
 | 2 | 27–28 Okt | Penyempurnaan keuangan & portal (label GitHub `iterasi-2`) | `KU-01b`, `KU-02b`, `KP-06`, `KP-07`, `SR-02b`, `LP-03`, `FND-07`, `T0-01`, `T0-02` |
 | 3 | 2–3 Nov | RBAC, notifikasi, KK-first, iuran 2 tingkat, TTD | `FND-08`, `FND-09`, `KP-08`, `KU-05`, `SR-06`, `EV-04` |
 
-Status papan 3 Nov: **61 Done · 0 In Progress · 4 Todo · 3 Won't** (68 item).
+Status papan 9 Nov: **56 Done · 2 In Progress · 2 Todo · 3 Won't** (63 item).
 
 **Pemicu kartu revisi** (umpan balik Kanban; wajib muncul di 4.1.3):
 - Revisi mitra RW 06: alur iuran 2 tingkat, KK-first, TTD RT.
@@ -199,6 +200,22 @@ Daftar UC-ID dan aktor per UC: `laporan/bab4-plan.md` §7.1. Tindak lanjut: matr
 disesuaikan ke empat peran ini (Afif).
 
 ---
+
+## K-15 · Basis data & hosting ✅
+
+**Diputuskan 9 Des 2026.** Aplikasi di-deploy ke **Vercel** (SvelteKit, `adapter-vercel`) dengan
+**Supabase** sebagai basis data (PostgreSQL) dan penyimpanan berkas (Storage). Alasan: tier gratis,
+tanpa mengelola server. Menggantikan MySQL/MariaDB + `mysql2` (dan butir CLAUDE.md "berkas disimpan
+di direktori lokal server").
+
+- Berkas unggahan: bucket **privat** `rw-privat` untuk `kas`, `surat`, `ttd` (wajib login);
+  bucket **publik** `rw-publik` untuk `landing`, `pengumuman`, `pengurus`, `logo`.
+- Batas unggah turun ke **4 MB** per berkas (batas body fungsi Vercel ±4,5 MB); sebelumnya 5–10 MB.
+- Keterbatasan tier gratis Supabase: project di-*pause* setelah 1 minggu tanpa aktivitas; database
+  0,5 GB, storage 1 GB.
+- Dampak ke laporan: bagian tech stack (§2.2.7) dan tabel penyimpanan berkas yang menyebut MySQL
+  perlu disesuaikan; ubah di sini dulu, lalu `laporan.md`.
+- Panduan langkah deploy: `docs/deploy.md`.
 
 ## Sisa tindakan (bukan keputusan)
 

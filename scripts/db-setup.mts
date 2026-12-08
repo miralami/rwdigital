@@ -1,8 +1,9 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { createConnection } from 'mysql2/promise';
-import { drizzle } from 'drizzle-orm/mysql2';
-import { migrate } from 'drizzle-orm/mysql2/migrator';
+import pg from 'pg';
+import { drizzle } from 'drizzle-orm/node-postgres';
+import { migrate } from 'drizzle-orm/node-postgres/migrator';
+import { createClient } from '@supabase/supabase-js';
 
 // ─── Load .env ────────────────────────────────────────────────────────────────
 const envPath = resolve(process.cwd(), '.env');
@@ -21,64 +22,80 @@ if (existsSync(envPath)) {
 	}
 }
 
-// Bootstrap database MySQL/MariaDB dalam satu pass, idempotent:
-//   1. buat database bila belum ada,
-//   2. tabel Better Auth (scripts/auth-schema.sql) — bukan bagian schema Drizzle,
-//   3. migrasi domain (drizzle/*.sql) lewat migrator Drizzle (tercatat di
-//      tabel __drizzle_migrations, jadi tidak dijalankan dua kali).
+// Bootstrap database PostgreSQL/Supabase dalam satu pass, idempotent:
+//   1. tabel Better Auth (scripts/auth-schema.sql) — bukan bagian schema Drizzle,
+//   2. migrasi domain (drizzle/*.sql) lewat migrator Drizzle (tercatat di
+//      tabel drizzle.__drizzle_migrations, jadi tidak dijalankan dua kali).
 //
-// Pakai `--auth-saja` untuk hanya menerapkan langkah 2 (npm run db:auth).
+// Database-nya harus sudah ada (di Supabase sudah dibuat bersama project-nya).
+// Pakai DATABASE_URL_DIRECT (koneksi langsung, port 5432) bila ada: migrasi
+// sebaiknya tidak lewat pooler mode transaction.
+//
+// Pakai `--auth-saja` untuk hanya menerapkan langkah 1 (npm run db:auth).
 const authSaja = process.argv.includes('--auth-saja');
-const url = new URL(process.env.DATABASE_URL ?? 'mysql://root@127.0.0.1:3306/rwdigital');
-const namaDb = decodeURIComponent(url.pathname.replace(/^\//, ''));
+const url = process.env.DATABASE_URL_DIRECT ?? process.env.DATABASE_URL ?? 'postgres://postgres:postgres@127.0.0.1:5432/rwdigital';
+const lokal = /@(localhost|127\.0\.0\.1|\[::1\])(:|\/|$)/.test(url);
 
-if (!/^[A-Za-z0-9_]+$/.test(namaDb)) {
-	console.error(`Nama database tidak valid di DATABASE_URL: "${namaDb}"`);
-	process.exit(1);
-}
+const client = new pg.Client({
+	connectionString: url,
+	ssl: lokal ? false : { rejectUnauthorized: false }
+});
+await client.connect();
 
-// 1. Buat database (koneksi tanpa memilih database).
-const root = new URL(url);
-root.pathname = '/';
-const awal = await createConnection({ uri: root.toString() });
-await awal.query(
-	`CREATE DATABASE IF NOT EXISTS \`${namaDb}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`
-);
-await awal.end();
-
-const conn = await createConnection({ uri: url.toString(), multipleStatements: true });
-
-// 2. Tabel Better Auth.
+// 1. Tabel Better Auth.
 console.log('Terapkan: scripts/auth-schema.sql');
-await conn.query(readFileSync(resolve(process.cwd(), 'scripts/auth-schema.sql'), 'utf8'));
+await client.query(readFileSync(resolve(process.cwd(), 'scripts/auth-schema.sql'), 'utf8'));
 
-const INDEKS_AUTH: Array<[string, string, string]> = [
-	['session', 'session_userId_idx', 'userId'],
-	['account', 'account_userId_idx', 'userId'],
-	['verification', 'verification_identifier_idx', 'identifier']
-];
-for (const [tabel, nama, kolom] of INDEKS_AUTH) {
-	const [rows] = await conn.query(
-		'select 1 from information_schema.statistics where table_schema = ? and table_name = ? and index_name = ? limit 1',
-		[namaDb, tabel, nama]
-	);
-	if ((rows as unknown[]).length === 0) {
-		await conn.query(`create index \`${nama}\` on \`${tabel}\` (\`${kolom}\`)`);
-	}
-}
-
-// 3. Migrasi domain.
+// 2. Migrasi domain.
 if (!authSaja) {
 	console.log('Terapkan: drizzle/*.sql');
-	await migrate(drizzle(conn), { migrationsFolder: resolve(process.cwd(), 'drizzle') });
+	await migrate(drizzle(client), { migrationsFolder: resolve(process.cwd(), 'drizzle') });
 }
 
-const [tabel] = await conn.query('show tables');
-await conn.end();
+// 3. Row Level Security. Supabase membuka schema `public` lewat REST (PostgREST)
+//    dengan anon key. Aplikasi ini tidak memakainya (semua akses lewat koneksi
+//    Postgres di server, role `postgres` melewati RLS), jadi nyalakan RLS tanpa
+//    policy di semua tabel: anon key tidak bisa membaca/menulis apa pun.
+await client.query(`
+	do $$
+	declare t record;
+	begin
+		for t in select tablename from pg_tables where schemaname = 'public' loop
+			execute format('alter table public.%I enable row level security', t.tablename);
+		end loop;
+	end $$;
+`);
+
+// 4. Bucket Supabase Storage (hanya bila kuncinya diatur).
+const supabaseUrl = process.env.SUPABASE_URL;
+const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+if (!authSaja && supabaseUrl && supabaseKey) {
+	const supabase = createClient(supabaseUrl, supabaseKey, { auth: { persistSession: false } });
+	const BUCKET = [
+		{ nama: 'rw-publik', publik: true },
+		{ nama: 'rw-privat', publik: false }
+	];
+	for (const { nama, publik } of BUCKET) {
+		const { error } = await supabase.storage.createBucket(nama, {
+			public: publik,
+			fileSizeLimit: 4 * 1024 * 1024,
+			allowedMimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'application/pdf']
+		});
+		if (error && !/already exists/i.test(error.message)) throw error;
+		console.log(`Bucket ${nama}: ${error ? 'sudah ada' : 'dibuat'} (${publik ? 'publik' : 'privat'})`);
+	}
+} else if (!authSaja) {
+	console.log('SUPABASE_URL/SUPABASE_SERVICE_ROLE_KEY tidak diatur: lewati pembuatan bucket (mode disk lokal).');
+}
+
+const { rows } = await client.query(
+	"select tablename from pg_tables where schemaname = 'public' order by tablename"
+);
+await client.end();
 
 console.log(`\n=== Setup selesai ===`);
-console.log(`Database: ${namaDb} @ ${url.host}`);
-console.log((tabel as Array<Record<string, string>>).map((r) => Object.values(r)[0]).sort().join('\n'));
+console.log(`Database: ${new URL(url).host}${new URL(url).pathname}`);
+console.log(rows.map((r) => r.tablename).join('\n'));
 
 console.log('\n=== Catatan ===');
 console.log('Jangan jalankan "npx drizzle-kit push": tabel Better Auth (user, session,');

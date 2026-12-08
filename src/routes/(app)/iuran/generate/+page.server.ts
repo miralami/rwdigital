@@ -183,9 +183,9 @@ export const actions: Actions = {
         }))
     );
 
-    // Pecah insert agar tidak menabrak batas jumlah placeholder query (MySQL).
+    // Pecah insert agar tidak menabrak batas jumlah parameter query.
     for (let i = 0; i < barisBaru.length; i += 100) {
-      await db.insert(tagihan).ignore().values(barisBaru.slice(i, i + 100));
+      await db.insert(tagihan).values(barisBaru.slice(i, i + 100)).onConflictDoNothing();
     }
 
     // ── 4. Ringkasan untuk ditampilkan kembali ke pengguna ──────────────────

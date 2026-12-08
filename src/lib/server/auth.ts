@@ -2,7 +2,7 @@ import { betterAuth } from 'better-auth';
 import { admin } from 'better-auth/plugins';
 import { sveltekitCookies } from 'better-auth/svelte-kit';
 import { getRequestEvent } from '$app/server';
-import { dev } from '$app/environment';
+import { building, dev } from '$app/environment';
 import { env } from '$env/dynamic/private';
 import { pool } from '$lib/server/db';
 import { ac, roles } from '$lib/permissions';
@@ -13,17 +13,32 @@ const trustedOrigins = [
 ].filter((origin, index, origins) => origin && origins.indexOf(origin) === index);
 const forwardedHosts = trustedOrigins.map((origin) => new URL(origin).host);
 
+// Host publik di Vercel: domain produksi, URL deployment, dan URL branch
+// (preview). Variabel ini diisi otomatis oleh Vercel tanpa skema (https://).
+const vercelHosts = [env.VERCEL_PROJECT_PRODUCTION_URL, env.VERCEL_URL, env.VERCEL_BRANCH_URL]
+  .map((host) => host?.trim())
+  .filter((host): host is string => Boolean(host));
+const urlPublik = env.BETTER_AUTH_URL?.trim();
+const hostPublik = urlPublik ? [new URL(urlPublik).host] : [];
+
+// Tanpa secret sendiri, siapa pun yang membaca repo bisa memalsukan sesi.
+if (!dev && !building && !env.BETTER_AUTH_SECRET) {
+  throw new Error('BETTER_AUTH_SECRET wajib diatur di produksi.');
+}
+
 export const auth = betterAuth({
-  secret: env.BETTER_AUTH_SECRET || 'rahasia-capstone-rwdigital-super-secret-key-12345',
+  secret: env.BETTER_AUTH_SECRET || (dev || building ? 'rahasia-lokal-hanya-untuk-pengembangan-0123456789' : undefined),
   baseURL: {
-    allowedHosts: ['localhost:5173', '127.0.0.1:5173', ...forwardedHosts],
+    allowedHosts: ['localhost:5173', '127.0.0.1:5173', ...forwardedHosts, ...hostPublik, ...vercelHosts],
     protocol: 'auto',
     fallback: env.BETTER_AUTH_URL || 'http://localhost:5173'
   },
   trustedOrigins: [
     'http://localhost:5173',
     'http://127.0.0.1:5173',
-    ...trustedOrigins
+    ...trustedOrigins,
+    ...(urlPublik ? [urlPublik] : []),
+    ...vercelHosts.map((host) => `https://${host}`)
   ],
   advanced: { trustedProxyHeaders: true },
   database: pool,

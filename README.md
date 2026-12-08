@@ -36,15 +36,15 @@ Klasifikasi rute dan role yang boleh mengaksesnya berada di [`src/lib/server/gua
 
 - **SvelteKit 2 + Svelte 5** (TypeScript, runes)
 - **Tailwind CSS v4** via `@tailwindcss/vite` — design tokens di `src/app.css`
-- **MySQL / MariaDB** via `mysql2` — URL di `DATABASE_URL` (lokal: XAMPP/MariaDB atau `docker compose up -d`)
+- **PostgreSQL (Supabase)** via `pg` — URL di `DATABASE_URL` (lokal: `docker compose up -d`)
 - **Drizzle ORM** + drizzle-kit migrations
 - **Better Auth** dengan `admin` plugin + access control matrix
 - **zod + sveltekit-superforms** untuk validasi form
 
 ## Menjalankan
 
-Prasyarat: **Node.js >= 22.6** dan server **MySQL 8 / MariaDB 10.4+** yang berjalan
-(XAMPP cukup, atau `docker compose up -d` memakai `compose.yaml`).
+Prasyarat: **Node.js >= 22.6** dan server **PostgreSQL 15+** yang berjalan
+(`docker compose up -d` memakai `compose.yaml`, atau project Supabase). Deploy: lihat `docs/deploy.md`.
 
 Jalankan berurutan dari atas ke bawah — `npm run dev` harus setelah `db:setup`, kalau tidak
 halaman akan gagal dengan `Table 'rwdigital.user' doesn't exist`.
@@ -81,7 +81,7 @@ npm run db:setup           # terapkan (aman, idempotent)
 | `npm run dev` | Dev server |
 | `npm run build` | Build production |
 | `npm run check` | svelte-check (type + a11y) |
-| `npm run db:setup` | Bootstrap DB MySQL: buat database, tabel domain + Better Auth |
+| `npm run db:setup` | Bootstrap DB Postgres: tabel domain + Better Auth (+ bucket Supabase Storage bila kuncinya diatur) |
 | `npm run db:auth` | Terapkan `scripts/auth-schema.sql` saja |
 | `npx drizzle-kit generate` | Generate migration SQL |
 | `npx drizzle-kit migrate` | Jalankan migration langsung via drizzle-kit |

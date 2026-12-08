@@ -310,7 +310,18 @@ export const actions: Actions = {
     const formData = await request.formData();
     const id = Number(formData.get('transaksiId'));
     const alasan = String(formData.get('alasan') || 'Koreksi pembukuan kas RW').trim();
-    const operator = locals.user?.name ?? locals.user?.id ?? 'Bendahara';
+    const operator = locals.user?.name ?? locals.user?.id ?? 'Pengurus RW';
+
+    if (!Number.isInteger(id) || id <= 0) {
+      return fail(400, { errorKasRw: 'ID transaksi tidak valid.' });
+    }
+    const [lama] = await db
+      .select({ id: transaksiKas.id, dibatalkan: transaksiKas.dibatalkan })
+      .from(transaksiKas)
+      .where(eq(transaksiKas.id, id))
+      .limit(1);
+    if (!lama) return fail(404, { errorKasRw: 'Transaksi tidak ditemukan.' });
+    if (lama.dibatalkan) return fail(400, { errorKasRw: 'Transaksi sudah dibatalkan.' });
 
     await db
       .update(transaksiKas)
@@ -377,7 +388,7 @@ export const actions: Actions = {
     const formData = await request.formData();
     const id = Number(formData.get('transaksiId'));
     const alasan = String(formData.get('alasan') || 'Koreksi pembukuan kas RT').trim();
-    const operator = locals.user?.name ?? locals.user?.id ?? 'Bendahara';
+    const operator = locals.user?.name ?? locals.user?.id ?? 'Pengurus RW';
 
     if (!id) {
       return fail(400, { errorKasRt: 'ID transaksi tidak valid.' });

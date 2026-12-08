@@ -114,7 +114,7 @@ export const actions: Actions = {
         tanggal: parsed.data.tanggal,
         catatan: parsed.data.catatan ?? null,
         bukti: buktiPath,
-        operator: locals.user?.name ?? locals.user?.id ?? 'Bendahara'
+        operator: locals.user?.name ?? locals.user?.id ?? 'Pengurus RW'
       });
     } catch (err) {
       return fail(400, {
@@ -152,7 +152,7 @@ export const actions: Actions = {
       await batalkanSetoran(
         parsed.data.id,
         parsed.data.alasan ?? null,
-        locals.user?.name ?? locals.user?.id ?? 'Bendahara'
+        locals.user?.name ?? locals.user?.id ?? 'Pengurus RW'
       );
     } catch (err) {
       return fail(400, {

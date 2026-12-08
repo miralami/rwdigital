@@ -118,8 +118,11 @@ export const actions: Actions = {
           continue;
         }
         if (!rtId) {
-          const [newRt] = await db.insert(rt).values({ nomor: nomorRt, rwId: defaultRw.id });
-          rtId = newRt.insertId;
+          const [newRt] = await db
+            .insert(rt)
+            .values({ nomor: nomorRt, rwId: defaultRw.id })
+            .returning({ id: rt.id });
+          rtId = newRt.id;
           rtMap.set(nomorRt, rtId);
         }
 
@@ -143,8 +146,9 @@ export const actions: Actions = {
               alamat,
               rtId,
               statusHuni
-            });
-          kkId = newKk.insertId;
+            })
+            .returning({ id: kk.id });
+          kkId = newKk.id;
         }
 
         // Insert Warga

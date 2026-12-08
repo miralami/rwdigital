@@ -146,8 +146,9 @@ Data eksternal (mis. statistik penetrasi internet nasional, adopsi QRIS nasional
 
 - **Bahasa & Framework**: SvelteKit 2 + Svelte 5 (TypeScript, runes mode)
 - **CSS**: Tailwind CSS v4 via `@tailwindcss/vite` — design tokens di `src/app.css` (@theme)
-- **Database**: MySQL/MariaDB via `mysql2` (`DATABASE_URL`)
-- **ORM / Query Layer**: Drizzle ORM (`drizzle-orm/mysql2`) + drizzle-kit migrations
+- **Database**: PostgreSQL (Supabase) via `pg` (`DATABASE_URL`) — lihat K-15
+- **ORM / Query Layer**: Drizzle ORM (`drizzle-orm/node-postgres`) + drizzle-kit migrations
+- **Penyimpanan berkas**: Supabase Storage (bucket `rw-publik`, `rw-privat`); lokal memakai `static/uploads`
 - **Autentikasi**: Better Auth dengan `admin` plugin - roles: `pengurus_rw` (tertinggi, akses penuh), `pengurus_rt`, `warga` - tidak ada superadmin
 - **Payment Gateway / QRIS Provider**: `[TODO — konfirmasi mitra dulu]`
-- **Hosting/Deployment**: `[TODO]`
+- **Hosting/Deployment**: Vercel (app) + Supabase (database & storage) — lihat K-15 dan `docs/deploy.md`

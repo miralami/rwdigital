@@ -9,7 +9,7 @@ import {
   ttdPejabat,
   notifikasi
 } from '$lib/server/db/schema';
-import { and, count, eq, isNull, like } from 'drizzle-orm';
+import { and, count, eq, isNull, ilike, like } from 'drizzle-orm';
 import { fail, redirect } from '@sveltejs/kit';
 import { permissionsOf, requirePermission } from '$lib/server/rbac';
 import { requireRtAccess, requireScope, scopeFromRole } from '$lib/server/scope';
@@ -32,12 +32,13 @@ type Pihak = PihakTtd;
 
 /** Error saat nomor surat bentrok dengan baris lain (unique index `nomor_surat`). */
 function bentrokNomor(err: unknown): boolean {
-  // MySQL melempar ER_DUP_ENTRY (1062); pesannya "Duplicate entry [...] for key ...".
-  const kode = err as { code?: string; errno?: number } | null;
-  if (kode?.code === 'ER_DUP_ENTRY' || kode?.errno === 1062) return true;
+  // Postgres melempar SQLSTATE 23505 (unique_violation). Drizzle membungkus
+  // error driver di `cause`, jadi periksa keduanya.
+  const kode = err as { code?: string; cause?: { code?: string } } | null;
+  if (kode?.code === '23505' || kode?.cause?.code === '23505') return true;
 
   const pesan = err instanceof Error ? err.message : String(err);
-  return /duplicate entry.*surat|UNIQUE constraint failed: surat\.nomor_surat/i.test(pesan);
+  return /duplicate key.*surat_nomor_surat/i.test(pesan);
 }
 
 /**
@@ -92,7 +93,7 @@ async function identitasPenandaTangan(pihak: Pihak, rtId: number, locals: App.Lo
         and(
           eq(pengurus.rtId, rtId),
           eq(pengurus.aktif, true),
-          like(pengurus.jabatan, 'Ketua RT%')
+          ilike(pengurus.jabatan, 'Ketua RT%')
         )
       )
       .orderBy(pengurus.id)
@@ -122,7 +123,7 @@ async function identitasPenandaTangan(pihak: Pihak, rtId: number, locals: App.Lo
       and(
         isNull(pengurus.rtId),
         eq(pengurus.aktif, true),
-        like(pengurus.jabatan, 'Ketua RW%')
+        ilike(pengurus.jabatan, 'Ketua RW%')
       )
     )
     .orderBy(pengurus.id)

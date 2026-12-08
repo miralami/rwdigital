@@ -69,7 +69,7 @@ export const actions: Actions = {
     }
 
     let dokumenPath: string | null = null;
-    // Batas ukuran: maksimal 10MB untuk satu berkas persyaratan.
+    // Batas ukuran: maksimal 4MB untuk satu berkas persyaratan.
     if (berkasSyarat && berkasSyarat.size > 0) {
       try {
         dokumenPath = await saveUploadedFile(berkasSyarat, 'surat');

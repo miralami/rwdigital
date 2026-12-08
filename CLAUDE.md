@@ -12,7 +12,7 @@ Sistem Informasi RW — aplikasi capstone untuk digitalisasi administrasi tingka
 1. **Scope proyek mengacu pada `docs/laporan/laporan.md` dan `PROJECT.md`**. Scope mencakup 5 modul Core: Kependudukan, Surat-Menyurat, Kas RW, Iuran Warga, dan Pengumuman/Informasi.
 2. **Fitur "Surat-Menyurat" masuk dalam Core MVP** sesuai spesifikasi SF-SR-01 s/d SF-SR-07 pada `docs/laporan/laporan.md` (pengajuan surat, unggah berkas, verifikasi pengurus, persetujuan & tanda tangan **wajib oleh RT dan RW** sebelum terbit, unduh slip/PDF).
 3. **Pendaftaran akun warga dilakukan terpusat oleh Admin RW** (bukan pendaftaran mandiri/publik), untuk mencegah warga mendaftar menggunakan NIK milik orang lain.
-4. **Penyimpanan berkas** (bukti kas, dokumen syarat surat) disimpan di direktori lokal server.
+4. **Penyimpanan berkas** (bukti kas, dokumen syarat surat) disimpan di Supabase Storage (produksi) atau `static/uploads` (lokal); lihat K-15.
 5. **Istilah domain tetap pakai Bahasa Indonesia** di kode (nama entity, field DB, variabel domain) — `warga`, `kk`, `rt`, `rw`, `surat`, `iuran`, `kas`, `pengurus`, dst. Jangan diterjemahkan ke Inggris (`resident`, `dues`, dll.), supaya istilah di kode konsisten dengan istilah yang dipakai mitra dan dokumen akademik capstone.
 6. **Data yang disimpan bersifat sensitif** — NIK, No. KK, alamat, dan data keuangan warga adalah PII dan data finansial. Terapkan data masking pada tampilan tabel (`3275••••••••0001`), validasi input Zod 16 digit, dan kontrol akses berbasis role.
 5. Kalau diminta menambah fitur dari daftar "Fitur Dikesampingkan dari MVP" di `PROJECT.md` (CCTV, manajemen pengurus, inventaris), **konfirmasi dulu ke pengguna** sebelum mengerjakan.
@@ -22,11 +22,12 @@ Sistem Informasi RW — aplikasi capstone untuk digitalisasi administrasi tingka
 
 - Bahasa & framework: **SvelteKit 2 + Svelte 5** (TypeScript, runes mode aktif)
 - CSS: **Tailwind CSS v4** via `@tailwindcss/vite` — design tokens di `src/app.css` (@theme)
-- Database: **MySQL/MariaDB** via `mysql2` (`DATABASE_URL=mysql://user:pass@host:3306/rwdigital`); lokal bisa XAMPP/MariaDB atau `docker compose up -d`
-- ORM / query layer: **Drizzle ORM** (`drizzle-orm/mysql2`) + drizzle-kit migrations
+- Database: **PostgreSQL (Supabase)** via `pg` (`DATABASE_URL=postgres://user:pass@host:5432/rwdigital`); lokal pakai `docker compose up -d` (Postgres 17)
+- ORM / query layer: **Drizzle ORM** (`drizzle-orm/node-postgres`) + drizzle-kit migrations
+- Penyimpanan berkas: **Supabase Storage** di produksi, `static/uploads` di lokal (lihat `src/lib/server/storage.ts`)
 - Autentikasi: **Better Auth** dengan `admin` plugin — roles: `pengurus_rw` (tertinggi, akses penuh), `pengurus_rt`, `warga` — tidak ada superadmin
 - Payment gateway / QRIS provider: `[TODO — konfirmasi mitra dulu]`
-- Hosting/deployment: `[TODO]`
+- Hosting/deployment: **Vercel + Supabase** (panduan: `docs/deploy.md`, keputusan K-15)
 
 ## Perintah Umum
 
@@ -40,7 +41,7 @@ npm run dev
 # Type check
 npm run check
 
-# Bootstrap DB (buat database + tabel Better Auth + migrasi domain, idempotent)
+# Bootstrap DB (tabel Better Auth + migrasi domain + bucket Storage, idempotent)
 npm run db:setup
 
 # Generate SQL migrasi baru, lalu terapkan
@@ -54,8 +55,9 @@ npm run db:seed
 # verification) bukan bagian dari schema Drizzle (lihat scripts/auth-schema.sql),
 # jadi drizzle-kit menganggapnya tabel asing. Pakai generate + db:setup.
 #
-# Catatan MySQL: tanggal disimpan sebagai string ISO (varchar) seperti sebelumnya;
-# tidak ada RETURNING — pakai insertId dari hasil insert.
+# Catatan Postgres: tanggal disimpan sebagai string ISO (varchar) seperti sebelumnya;
+# ambil id baris baru dengan `.returning({ id: tabel.id })`. `count(*)`/`SUM()` dikonversi
+# ke Number lewat type parser di `src/lib/server/db/index.ts` — jangan dihapus.
 ```
 
 ## Struktur Repo
@@ -71,7 +73,7 @@ src/
     server/
       auth.ts              ← Better Auth server instance
       db/
-        index.ts           ← Drizzle client (mysql2)
+        index.ts           ← Drizzle client (node-postgres)
         schema.ts          ← Semua tabel domain
   routes/
     +layout.svelte         ← Root layout (app.css import)

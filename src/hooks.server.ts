@@ -115,5 +115,11 @@ export const handle: Handle = async ({ event, resolve }) => {
 	// getSession lagi.
 	enforceAccess(event);
 
+	// `svelteKitHandler` mengambil alih semua path di bawah `/api/auth/**` dan
+	// membalas 404 untuk path yang tidak dikenal Better Auth. Endpoint klaim akun
+	// milik aplikasi sendiri (`src/routes/api/auth/klaim`) harus diteruskan ke
+	// router SvelteKit, kalau tidak warga tidak pernah bisa mengklaim akun.
+	if (event.url.pathname === '/api/auth/klaim') return resolve(event);
+
 	return svelteKitHandler({ event, resolve, auth, building });
 };

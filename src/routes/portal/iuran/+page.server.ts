@@ -178,7 +178,7 @@ export const actions: Actions = {
 
     // Warga hanya boleh mengonfirmasi tagihan KK-nya sendiri.
     const [milik] = await db
-      .select({ id: tagihan.id, nominal: tagihan.nominal, kkId: tagihan.kkId })
+      .select({ id: tagihan.id, nominal: tagihan.nominal, kkId: tagihan.kkId, status: tagihan.status })
       .from(tagihan)
       .where(and(eq(tagihan.id, tagihanId), eq(tagihan.kkId, pemilik.kkId)))
       .limit(1);
@@ -196,7 +196,10 @@ export const actions: Actions = {
       sudahBayar.reduce((total, row) => total + row.jumlah, 0)
     );
 
-    if (sisa <= 0) {
+    // Status tagihan adalah sumber kebenaran: tagihan bisa ditandai lunas oleh
+    // pengurus tanpa baris pembayaran (mis. data awal), jadi jangan hanya
+    // mengandalkan jumlah pembayaran.
+    if (milik.status === 'lunas' || sisa <= 0) {
       return fail(400, { error: 'Tagihan ini sudah lunas.' });
     }
 
@@ -223,7 +226,7 @@ export const actions: Actions = {
       diajukanOleh: userId
     });
 
-    return { sukses: 'Konfirmasi terkirim. Bendahara akan memverifikasi pembayaran Anda.' };
+    return { sukses: 'Konfirmasi terkirim. Pengurus akan memverifikasi pembayaran Anda.' };
   },
 
   batalkan: async ({ request, locals }) => {

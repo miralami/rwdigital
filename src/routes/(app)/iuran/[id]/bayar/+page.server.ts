@@ -79,9 +79,13 @@ export const actions: Actions = {
       .innerJoin(kk, eq(tagihan.kkId, kk.id))
       .where(eq(tagihan.id, id))
       .limit(1);
-    requireRtAccess(scopeFromRole(locals), pemilik?.rtId);
+    if (!pemilik) return fail(404, { error: 'Tagihan tidak ditemukan.' });
+    requireRtAccess(scopeFromRole(locals), pemilik.rtId);
 
     const [tagihanData] = await db.select().from(tagihan).where(eq(tagihan.id, id));
+    if (tagihanData.status === 'lunas') {
+      return fail(400, { error: 'Tagihan sudah lunas.' });
+    }
 
     const sisa = hitungSisa(
       tagihanData.nominal,
@@ -105,7 +109,7 @@ export const actions: Actions = {
       referensi: result.data.referensi ?? null,
       catatan: result.data.catatan ?? null,
       dibayarPada: result.data.dibayarPada,
-      operator: locals.user?.name ?? locals.user?.id ?? 'Bendahara'
+      operator: locals.user?.name ?? locals.user?.id ?? 'Pengurus RW'
     });
 
     redirect(303, '/iuran');

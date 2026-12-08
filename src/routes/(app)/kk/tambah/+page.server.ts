@@ -92,7 +92,7 @@ export const actions: Actions = {
 
     // Insert atomic
     try {
-      const [{ insertId: newKkId }] = await db.insert(kk).values(kkResult.data);
+      const [{ id: newKkId }] = await db.insert(kk).values(kkResult.data).returning({ id: kk.id });
 
       for (const a of validatedAnggota) {
         await db.insert(warga).values({

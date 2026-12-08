@@ -81,7 +81,7 @@
           accept="image/jpeg,image/png,image/webp"
           class="input-base"
         />
-        <span class="hint">JPG, PNG, atau WEBP. Maks 10MB.</span>
+        <span class="hint">JPG, PNG, atau WEBP. Maks 4MB.</span>
       </div>
 
       <div class="field">

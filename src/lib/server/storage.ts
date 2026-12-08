@@ -1,19 +1,55 @@
 import { writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { env } from '$env/dynamic/private';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 const UPLOAD_ROOT = join(process.cwd(), 'static', 'uploads');
 
+// ─── Backend penyimpanan ─────────────────────────────────────────────────────
+// - Supabase Storage bila SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY diatur
+//   (produksi di Vercel: filesystem fungsi tidak bisa ditulis).
+// - Disk lokal `static/uploads` bila tidak diatur (pengembangan lokal/E2E).
+// Path yang disimpan di database tetap `/uploads/<folder>/<berkas>` di kedua
+// mode; route `src/routes/uploads/[folder]/[file]` yang menerjemahkannya.
+export const BUCKET_PUBLIK = 'rw-publik';
+export const BUCKET_PRIVAT = 'rw-privat';
+
+/** Folder berisi dokumen/identitas warga dan tanda tangan: bucket privat. */
+const FOLDER_PRIVAT: ReadonlySet<string> = new Set(['kas', 'surat', 'ttd']);
+
+export function bucketUntuk(folder: string): string {
+  return FOLDER_PRIVAT.has(folder) ? BUCKET_PRIVAT : BUCKET_PUBLIK;
+}
+
+let klien: SupabaseClient | null = null;
+
+/** Klien Supabase (service role, hanya di server) atau null untuk mode disk lokal. */
+export function supabaseAdmin(): SupabaseClient | null {
+  if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) return null;
+  klien ??= createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false }
+  });
+  return klien;
+}
+
 export type UploadFolder = 'kas' | 'surat' | 'pengurus' | 'landing' | 'ttd' | 'logo' | 'pengumuman';
 
-/** Batas ukuran per folder. Dipakai juga oleh form untuk menampilkan hint. */
+/**
+ * Batas ukuran per folder. Dipakai juga oleh form untuk menampilkan hint.
+ *
+ * Fungsi Vercel menolak body request di atas ±4,5 MB (HTTP 413) sebelum kode
+ * kita jalan, jadi tidak ada batas yang boleh lebih besar dari 4 MB. Satu form
+ * yang mengirim beberapa berkas (mis. pengumuman) tetap berbagi batas 4,5 MB
+ * itu secara total.
+ */
 export const UPLOAD_MAX_BYTES: Record<UploadFolder, number> = {
-  kas: 5 * 1024 * 1024,
-  surat: 10 * 1024 * 1024,
+  kas: 4 * 1024 * 1024,
+  surat: 4 * 1024 * 1024,
   pengurus: 2 * 1024 * 1024,
-  landing: 5 * 1024 * 1024,
+  landing: 4 * 1024 * 1024,
   ttd: 2 * 1024 * 1024,
   logo: 2 * 1024 * 1024,
-  pengumuman: 10 * 1024 * 1024
+  pengumuman: 4 * 1024 * 1024
 };
 
 /**
@@ -65,7 +101,8 @@ export class UploadError extends Error {
 }
 
 /**
- * Menyimpan berkas unggahan ke direktori lokal server: `static/uploads/${folder}`.
+ * Menyimpan berkas unggahan ke Supabase Storage (produksi) atau ke direktori
+ * lokal `static/uploads/${folder}` (pengembangan).
  * Mengembalikan path URL web `/uploads/${folder}/${filename}`.
  *
  * Melempar `UploadError` (status 400) kalau tipe/ukuran berkas tidak valid,
@@ -101,18 +138,50 @@ export async function saveUploadedFile(
     throw new UploadError(`Tipe berkas "${file.type}" tidak diizinkan.`);
   }
 
+  const timestamp = Date.now();
+  const randomStr = Math.random().toString(36).slice(2, 8);
+  const filename = `${timestamp}-${randomStr}.${ext}`;
+  const buffer = Buffer.from(await file.arrayBuffer());
+
+  const supabase = supabaseAdmin();
+  if (supabase) {
+    const { error } = await supabase.storage
+      .from(bucketUntuk(folder))
+      .upload(`${folder}/${filename}`, buffer, {
+        contentType: file.type || MIME_DARI_EKSTENSI[ext],
+        upsert: false
+      });
+    if (error) {
+      console.error('[storage] unggah ke Supabase gagal:', error.message);
+      throw new Error('Gagal menyimpan berkas. Coba lagi beberapa saat.');
+    }
+    return `/uploads/${folder}/${filename}`;
+  }
+
+  // Mode disk lokal. Di Vercel filesystem read-only, jadi tanpa kunci Supabase
+  // lebih baik gagal dengan pesan jelas daripada error EROFS.
+  if (env.VERCEL) {
+    throw new Error('SUPABASE_URL dan SUPABASE_SERVICE_ROLE_KEY belum diatur di server.');
+  }
+
   const targetDir = join(UPLOAD_ROOT, folder);
   if (!existsSync(targetDir)) {
     mkdirSync(targetDir, { recursive: true });
   }
-
-  const timestamp = Date.now();
-  const randomStr = Math.random().toString(36).slice(2, 8);
-  const filename = `${timestamp}-${randomStr}.${ext}`;
-  const filePath = join(targetDir, filename);
-
-  const buffer = Buffer.from(await file.arrayBuffer());
-  writeFileSync(filePath, buffer);
+  writeFileSync(join(targetDir, filename), buffer);
 
   return `/uploads/${folder}/${filename}`;
+}
+
+const MIME_DARI_EKSTENSI: Record<string, string> = {
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  png: 'image/png',
+  webp: 'image/webp',
+  pdf: 'application/pdf'
+};
+
+/** Nama folder yang valid, dipakai route `/uploads/[folder]/[file]`. */
+export function folderValid(nilai: string): nilai is UploadFolder {
+  return Object.prototype.hasOwnProperty.call(UPLOAD_MAX_BYTES, nilai);
 }

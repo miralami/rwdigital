@@ -38,7 +38,7 @@ export async function ambilDistribusiHunian(
     .select({
       rtId: rt.id,
       nomorRt: rt.nomor,
-      totalWarga: sql<number>`count(distinct CASE WHEN ${warga.aktif} = 1 THEN ${warga.id} END)`,
+      totalWarga: sql<number>`count(distinct CASE WHEN ${warga.aktif} = true THEN ${warga.id} END)`,
       totalKk: sql<number>`count(distinct ${kk.id})`
     })
     .from(rt)

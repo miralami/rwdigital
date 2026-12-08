@@ -1,36 +1,26 @@
 import {
   boolean,
-  customType,
-  double,
+  doublePrecision,
   index,
-  int,
-  mysqlEnum,
-  mysqlTable,
+  integer,
+  jsonb,
+  pgTable,
+  serial,
   text,
   uniqueIndex,
   varchar
-} from 'drizzle-orm/mysql-core';
+} from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
-
-// Kolom JSON yang aman di MySQL maupun MariaDB. MySQL mengembalikan objek dari
-// kolom JSON, sedangkan MariaDB (JSON = alias LONGTEXT) mengembalikan string;
-// tipe bawaan Drizzle hanya siap untuk kasus pertama.
-const jsonKolom = <T>(nama: string) =>
-  customType<{ data: T; driverData: string | T }>({
-    dataType: () => 'json',
-    toDriver: (nilai) => JSON.stringify(nilai),
-    fromDriver: (nilai) => (typeof nilai === 'string' ? (JSON.parse(nilai) as T) : nilai)
-  })(nama);
 
 // ─── Timestamps helper ───────────────────────────────────────────────────────
 const timestamps = {
-  createdAt: varchar('created_at', { length: 255 }).notNull().default(sql`(current_timestamp)`),
-  updatedAt: varchar('updated_at', { length: 255 }).notNull().default(sql`(current_timestamp)`)
+  createdAt: varchar('created_at', { length: 255 }).notNull().default(sql`(to_char(timezone('utc', now()), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'))`),
+  updatedAt: varchar('updated_at', { length: 255 }).notNull().default(sql`(to_char(timezone('utc', now()), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'))`)
 };
 
 // ─── RW ──────────────────────────────────────────────────────────────────────
-export const rw = mysqlTable('rw', {
-  id:       int('id').primaryKey().autoincrement(),
+export const rw = pgTable('rw', {
+  id:       serial('id').primaryKey(),
   nama:     varchar('nama', { length: 255 }).notNull(),
   alamat:   varchar('alamat', { length: 255 }).notNull(),
   kelurahan:varchar('kelurahan', { length: 255 }).notNull(),
@@ -44,10 +34,10 @@ export const rw = mysqlTable('rw', {
 });
 
 // ─── RT ──────────────────────────────────────────────────────────────────────
-export const rt = mysqlTable('rt', {
-  id:       int('id').primaryKey().autoincrement(),
-  nomor:    int('nomor').notNull(),           // e.g. 01, 02
-  rwId:     int('rw_id').notNull().references(() => rw.id),
+export const rt = pgTable('rt', {
+  id:       serial('id').primaryKey(),
+  nomor:    integer('nomor').notNull(),           // e.g. 01, 02
+  rwId:     integer('rw_id').notNull().references(() => rw.id),
   ...timestamps
 });
 
@@ -55,10 +45,10 @@ export const rt = mysqlTable('rt', {
 // Satu akun `pengurus_rt` bertugas di satu RT. Tabel terpisah dipakai supaya
 // tabel `user` milik Better Auth tidak perlu diubah. Akun tanpa baris di sini
 // tidak mendapat akses data RT mana pun (fail-closed).
-export const petugasRt = mysqlTable('petugas_rt', {
-  id:     int('id').primaryKey().autoincrement(),
+export const petugasRt = pgTable('petugas_rt', {
+  id:     serial('id').primaryKey(),
   userId: varchar('user_id', { length: 255 }).notNull().unique(),     // Better Auth user.id
-  rtId:   int('rt_id').notNull().references(() => rt.id),
+  rtId:   integer('rt_id').notNull().references(() => rt.id),
   ...timestamps
 }, (table) => [
   index('petugas_rt_rt_id_idx').on(table.rtId)
@@ -68,8 +58,8 @@ export const petugasRt = mysqlTable('petugas_rt', {
 // Disimpan terpisah dari tabel `user` Better Auth. Satu akun pengurus punya
 // satu gambar TTD; snapshot URL-nya disalin ke surat saat menandatangani agar
 // dokumen lama tidak berubah ketika gambar diganti.
-export const ttdPejabat = mysqlTable('ttd_pejabat', {
-  id:        int('id').primaryKey().autoincrement(),
+export const ttdPejabat = pgTable('ttd_pejabat', {
+  id:        serial('id').primaryKey(),
   userId:    varchar('user_id', { length: 255 }).notNull().unique(),  // Better Auth user.id
   url:       varchar('url', { length: 255 }).notNull(),               // /uploads/ttd/...
   ...timestamps
@@ -87,46 +77,44 @@ export const ttdPejabat = mysqlTable('ttd_pejabat', {
 // - `permissions`: map modul → daftar aksi, mis. { "warga": ["read"] }.
 // - `sistem`    : role bawaan yang boleh diubah izinnya tapi tidak dihapus.
 // - `superadmin` : role dengan akses penuh permanen, tidak bisa diedit/dihapus.
-export const peran = mysqlTable('peran', {
-  id:          int('id').primaryKey().autoincrement(),
+export const peran = pgTable('peran', {
+  id:          serial('id').primaryKey(),
   nama:        varchar('nama', { length: 255 }).notNull().unique(),
   label:       varchar('label', { length: 255 }).notNull(),
   deskripsi:   text('deskripsi'),
-  tipe:        mysqlEnum('tipe', ['staff', 'warga']).notNull().default('staff'),
-  scope:       mysqlEnum('scope', ['all', 'rt', 'none']).notNull().default('none'),
-  permissions: jsonKolom<Record<string, string[]>>('permissions')
-    .notNull()
-    .default(sql`(JSON_OBJECT())`),
+  tipe:        text('tipe', { enum: ['staff', 'warga'] }).notNull().default('staff'),
+  scope:       text('scope', { enum: ['all', 'rt', 'none'] }).notNull().default('none'),
+  permissions: jsonb('permissions').$type<Record<string, string[]>>().notNull().default(sql`'{}'::jsonb`),
   sistem:      boolean('sistem').notNull().default(false),
   superadmin:  boolean('superadmin').notNull().default(false),
-  urutan:      int('urutan').notNull().default(0),
+  urutan:      integer('urutan').notNull().default(0),
   ...timestamps
 });
 
 // ─── KK (Kartu Keluarga) ─────────────────────────────────────────────────────
-export const kk = mysqlTable('kk', {
-  id:        int('id').primaryKey().autoincrement(),
+export const kk = pgTable('kk', {
+  id:        serial('id').primaryKey(),
   noKk:      varchar('no_kk', { length: 255 }).notNull().unique(),   // 16-digit KK number
   alamat:    varchar('alamat', { length: 255 }).notNull(),
-  rtId:      int('rt_id').notNull().references(() => rt.id),
-  statusHuni:mysqlEnum('status_huni', ['tetap', 'sementara']).notNull().default('tetap'),
+  rtId:      integer('rt_id').notNull().references(() => rt.id),
+  statusHuni:text('status_huni', { enum: ['tetap', 'sementara'] }).notNull().default('tetap'),
   ...timestamps
 });
 
 // ─── Warga ───────────────────────────────────────────────────────────────────
-export const warga = mysqlTable('warga', {
-  id:           int('id').primaryKey().autoincrement(),
+export const warga = pgTable('warga', {
+  id:           serial('id').primaryKey(),
   nik:          varchar('nik', { length: 255 }).notNull().unique(),   // 16-digit NIK
   nama:         varchar('nama', { length: 255 }).notNull(),
   tempatLahir:  varchar('tempat_lahir', { length: 255 }).notNull(),
   tanggalLahir: varchar('tanggal_lahir', { length: 255 }).notNull(), // ISO date string
-  jenisKelamin: mysqlEnum('jenis_kelamin', ['L', 'P']).notNull(),
+  jenisKelamin: text('jenis_kelamin', { enum: ['L', 'P'] }).notNull(),
   agama:        varchar('agama', { length: 255 }).notNull(),
   pendidikan:   varchar('pendidikan', { length: 255 }),
   pekerjaan:    varchar('pekerjaan', { length: 255 }),
-  statusPerkawinan: mysqlEnum('status_perkawinan', ['belum_kawin', 'kawin', 'cerai_hidup', 'cerai_mati']).notNull().default('belum_kawin'),
-  statusHubunganKk: mysqlEnum('status_hubungan_kk', ['kepala_keluarga', 'istri', 'anak', 'lainnya']).notNull(),
-  kkId:         int('kk_id').notNull().references(() => kk.id),
+  statusPerkawinan: text('status_perkawinan', { enum: ['belum_kawin', 'kawin', 'cerai_hidup', 'cerai_mati'] }).notNull().default('belum_kawin'),
+  statusHubunganKk: text('status_hubungan_kk', { enum: ['kepala_keluarga', 'istri', 'anak', 'lainnya'] }).notNull(),
+  kkId:         integer('kk_id').notNull().references(() => kk.id),
   aktif:        boolean('aktif').notNull().default(true),
   userId:       varchar('user_id', { length: 255 }),                  // Better Auth user.id
   alasanNonaktif:  text('alasan_nonaktif'),       // Pindah / Meninggal / dll.
@@ -134,25 +122,25 @@ export const warga = mysqlTable('warga', {
   ...timestamps
 });
 
-export const riwayatWarga = mysqlTable('riwayat_warga', {
-  id:         int('id').primaryKey().autoincrement(),
-  wargaId:    int('warga_id').notNull().references(() => warga.id),
+export const riwayatWarga = pgTable('riwayat_warga', {
+  id:         serial('id').primaryKey(),
+  wargaId:    integer('warga_id').notNull().references(() => warga.id),
   diubahOleh: varchar('diubah_oleh', { length: 255 }).notNull(),      // user id yang mengubah
   alasan:     text('alasan').notNull(),           // Alasan perubahan
   ringkasan:  text('ringkasan'),                  // Detail data yang diubah
-  tanggal:    varchar('tanggal', { length: 255 }).notNull().default(sql`(current_timestamp)`)
+  tanggal:    varchar('tanggal', { length: 255 }).notNull().default(sql`(to_char(timezone('utc', now()), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'))`)
 });
 
 // ─── Pengurus (bagan organisasi RW & RT) ────────────────────────────────────
 // `rtId` NULL = pengurus tingkat RW. `fotoUrl` menunjuk ke /uploads/pengurus/...
 // supaya bagan pengurus di landing page bisa menampilkan foto asli.
-export const pengurus = mysqlTable('pengurus', {
-  id:       int('id').primaryKey().autoincrement(),
-  rtId:     int('rt_id').references(() => rt.id),   // null = pengurus RW
+export const pengurus = pgTable('pengurus', {
+  id:       serial('id').primaryKey(),
+  rtId:     integer('rt_id').references(() => rt.id),   // null = pengurus RW
   jabatan:  varchar('jabatan', { length: 255 }).notNull(),                  // Ketua, Sekretaris, Bendahara, ...
   nama:     varchar('nama', { length: 255 }).notNull(),
   fotoUrl:  varchar('foto_url', { length: 255 }),
-  urutan:   int('urutan').notNull().default(0),
+  urutan:   integer('urutan').notNull().default(0),
   aktif:    boolean('aktif').notNull().default(true),
   ...timestamps
 }, (table) => [
@@ -162,8 +150,8 @@ export const pengurus = mysqlTable('pengurus', {
 // ─── Pengaturan Landing & Galeri (LP-01) ────────────────────────────────────
 // Satu baris konfigurasi (id = 1). Nilai kosong berarti landing memakai
 // default yang tertanam di kode, sehingga instalasi baru tetap tampil utuh.
-export const pengaturanLanding = mysqlTable('pengaturan_landing', {
-  id:               int('id').primaryKey(),
+export const pengaturanLanding = pgTable('pengaturan_landing', {
+  id:               integer('id').primaryKey(),
   heroJudul:        varchar('hero_judul', { length: 255 }),
   heroSubjudul:     varchar('hero_subjudul', { length: 255 }),
   // Berupa warna hex (#0f172a) atau path gambar (/uploads/landing/...).
@@ -180,35 +168,35 @@ export const pengaturanLanding = mysqlTable('pengaturan_landing', {
   ...timestamps
 });
 
-export const galeri = mysqlTable('galeri', {
-  id:         int('id').primaryKey().autoincrement(),
+export const galeri = pgTable('galeri', {
+  id:         serial('id').primaryKey(),
   judul:      varchar('judul', { length: 255 }).notNull(),
   keterangan: text('keterangan'),
   fotoUrl:    varchar('foto_url', { length: 255 }).notNull(),
-  urutan:     int('urutan').notNull().default(0),
+  urutan:     integer('urutan').notNull().default(0),
   aktif:      boolean('aktif').notNull().default(true),
   ...timestamps
 });
 
 // ─── Pengumuman ───────────────────────────────────────────────────────────────
-export const pengumuman = mysqlTable('pengumuman', {
-  id:            int('id').primaryKey().autoincrement(),
+export const pengumuman = pgTable('pengumuman', {
+  id:            serial('id').primaryKey(),
   judul:         varchar('judul', { length: 255 }).notNull(),
   isi:           text('isi').notNull(),
-  kategori:      mysqlEnum('kategori', ['umum', 'kegiatan', 'keuangan', 'darurat']).notNull().default('umum'),
+  kategori:      text('kategori', { enum: ['umum', 'kegiatan', 'keuangan', 'darurat'] }).notNull().default('umum'),
   tanggalMulai:        varchar('tanggal_mulai', { length: 255 }),
   tanggalSelesai:      varchar('tanggal_selesai', { length: 255 }),
   tanggalMulaiEvent:   varchar('tanggal_mulai_event', { length: 255 }),
   tanggalSelesaiEvent: varchar('tanggal_selesai_event', { length: 255 }),
   lokasi:              varchar('lokasi', { length: 255 }),
-  periodeUlang:        mysqlEnum('periode_ulang', ['sekali', 'mingguan', 'bulanan', 'kustom']).notNull().default('sekali'),
-  intervalHari:        int('interval_hari'),
+  periodeUlang:        text('periode_ulang', { enum: ['sekali', 'mingguan', 'bulanan', 'kustom'] }).notNull().default('sekali'),
+  intervalHari:        integer('interval_hari'),
   thumbnailUrl:        varchar('thumbnail_url', { length: 255 }),
   lampiranUrls:        text('lampiran_urls'), // JSON array of string URLs
   ditampilkan:         boolean('ditampilkan').notNull().default(true),
-  rwId:                int('rw_id').notNull().references(() => rw.id),
+  rwId:                integer('rw_id').notNull().references(() => rw.id),
   // null = pengumuman tingkat RW (berlaku semua RT); terisi = khusus RT itu.
-  rtId:                int('rt_id').references(() => rt.id),
+  rtId:                integer('rt_id').references(() => rt.id),
   dibuatOleh:          varchar('dibuat_oleh', { length: 255 }).notNull(), // user id from better-auth
   ...timestamps
 }, (table) => [
@@ -216,71 +204,71 @@ export const pengumuman = mysqlTable('pengumuman', {
 ]);
 
 // ─── Notifikasi Sistem (In-app, Email, Push) ──────────────────────────────────
-export const notifikasi = mysqlTable('notifikasi', {
-  id:        int('id').primaryKey().autoincrement(),
+export const notifikasi = pgTable('notifikasi', {
+  id:        serial('id').primaryKey(),
   userId:    varchar('user_id', { length: 255 }).notNull(),
   judul:     varchar('judul', { length: 255 }).notNull(),
   pesan:     varchar('pesan', { length: 255 }).notNull(),
-  tipe:      mysqlEnum('tipe', ['info', 'sukses', 'peringatan', 'bahaya']).notNull().default('info'),
+  tipe:      text('tipe', { enum: ['info', 'sukses', 'peringatan', 'bahaya'] }).notNull().default('info'),
   tautan:    varchar('tautan', { length: 255 }),
   dibaca:    boolean('dibaca').notNull().default(false),
-  channel:   mysqlEnum('channel', ['in_app', 'email', 'push']).notNull().default('in_app'),
+  channel:   text('channel', { enum: ['in_app', 'email', 'push'] }).notNull().default('in_app'),
   ...timestamps
 }, (table) => [
   index('notifikasi_user_idx').on(table.userId)
 ]);
 
 // ─── Iuran (jenis/tagihan periodik) ──────────────────────────────────────────
-export const jenisIuran = mysqlTable('jenis_iuran', {
-  id:       int('id').primaryKey().autoincrement(),
+export const jenisIuran = pgTable('jenis_iuran', {
+  id:       serial('id').primaryKey(),
   nama:     varchar('nama', { length: 255 }).notNull(),             // e.g. "Iuran Keamanan", "Kebersihan"
-  nominal:  double('nominal').notNull(),
+  nominal:  doublePrecision('nominal').notNull(),
   // Bagian RW dari tiap tagihan (nominal tetap per KK). Nilai ini adalah
   // konfigurasi data, bukan konstanta kode, sehingga porsi bisa diubah
   // kapan saja tanpa menyentuh tagihan lama (lihat snapshot di `tagihan`).
-  porsiRw:  double('porsi_rw').notNull().default(0),
-  periode:  mysqlEnum('periode', ['bulanan', 'tahunan', 'insidental']).notNull().default('bulanan'),
+  porsiRw:  doublePrecision('porsi_rw').notNull().default(0),
+  periode:  text('periode', { enum: ['bulanan', 'tahunan', 'insidental'] }).notNull().default('bulanan'),
   // Siapa yang menagih: 'rw' = langsung RW ke warga, 'rt' = lewat RT.
   // Hanya jenis ber-scope 'rt' yang boleh digenerate per RT. Default 'rt'
   // supaya data lama (yang selama ini ditagih lewat RT) tetap bisa digenerate.
-  scope:    mysqlEnum('scope', ['rw', 'rt']).notNull().default('rt'),
-  rtId:     int('rt_id').references(() => rt.id), // pemilik bila scope 'rt'; null = semua RT
-  urutan:   int('urutan').notNull().default(0),
+  scope:    text('scope', { enum: ['rw', 'rt'] }).notNull().default('rt'),
+  rtId:     integer('rt_id').references(() => rt.id), // pemilik bila scope 'rt'; null = semua RT
+  urutan:   integer('urutan').notNull().default(0),
   aktif:    boolean('aktif').notNull().default(true),
-  rwId:     int('rw_id').notNull().references(() => rw.id),
+  rwId:     integer('rw_id').notNull().references(() => rw.id),
   ...timestamps
 });
 
 // Paket = preset beberapa jenis iuran yang biasa ditagih bersamaan
 // (mis. K3 + Soskem + Santunan). Isinya data, bukan kode.
-export const paketIuran = mysqlTable('paket_iuran', {
-  id:         int('id').primaryKey().autoincrement(),
+export const paketIuran = pgTable('paket_iuran', {
+  id:         serial('id').primaryKey(),
   nama:       varchar('nama', { length: 255 }).notNull(),
   keterangan: text('keterangan'),
   aktif:      boolean('aktif').notNull().default(true),
-  rwId:       int('rw_id').notNull().references(() => rw.id),
+  rwId:       integer('rw_id').notNull().references(() => rw.id),
   ...timestamps
 });
 
-export const paketIuranItem = mysqlTable('paket_iuran_item', {
-  id:           int('id').primaryKey().autoincrement(),
-  paketId:      int('paket_id').notNull().references(() => paketIuran.id, { onDelete: 'cascade' }),
-  jenisIuranId: int('jenis_iuran_id').notNull().references(() => jenisIuran.id),
-  urutan:       int('urutan').notNull().default(0)
+export const paketIuranItem = pgTable('paket_iuran_item', {
+  id:           serial('id').primaryKey(),
+  paketId:      integer('paket_id').notNull().references(() => paketIuran.id, { onDelete: 'cascade' }),
+  jenisIuranId: integer('jenis_iuran_id').notNull().references(() => jenisIuran.id),
+  urutan:       integer('urutan').notNull().default(0)
 }, (table) => [
   uniqueIndex('paket_iuran_item_unik').on(table.paketId, table.jenisIuranId)
 ]);
 
-export const tagihan = mysqlTable('tagihan', {
-  id:           int('id').primaryKey().autoincrement(),
-  kkId:         int('kk_id').notNull().references(() => kk.id),
-  jenisIuranId: int('jenis_iuran_id').notNull().references(() => jenisIuran.id),
+export const tagihan = pgTable('tagihan', {
+  id:           serial('id').primaryKey(),
+  kkId:         integer('kk_id').notNull().references(() => kk.id),
+  jenisIuranId: integer('jenis_iuran_id').notNull().references(() => jenisIuran.id),
   periode:      varchar('periode', { length: 255 }).notNull(),      // e.g. "2025-01"
   // Snapshot saat tagihan dibuat: perubahan nominal/porsi di jenis_iuran
   // tidak boleh mengubah tagihan yang sudah terbit.
-  nominal:      double('nominal').notNull(),
-  porsiRw:      double('porsi_rw').notNull().default(0),
-  status:       mysqlEnum('status', ['belum_bayar', 'lunas', 'sebagian']).notNull().default('belum_bayar'),
+  nominal:      doublePrecision('nominal').notNull(),
+  porsiRw:      doublePrecision('porsi_rw').notNull().default(0),
+  status:       text('status', { enum: ['belum_bayar', 'lunas', 'sebagian'] }).notNull().default('belum_bayar'),
   // Tanggal jatuh tempo (D4). Disimpan per tagihan supaya perubahan kebijakan
   // tidak menggeser tagihan yang sudah terbit. Null = belum ditetapkan.
   jatuhTempo:   varchar('jatuh_tempo', { length: 255 }),
@@ -291,11 +279,11 @@ export const tagihan = mysqlTable('tagihan', {
   uniqueIndex('tagihan_kk_jenis_periode_unik').on(table.kkId, table.jenisIuranId, table.periode)
 ]);
 
-export const pembayaran = mysqlTable('pembayaran', {
-  id:          int('id').primaryKey().autoincrement(),
-  tagihanId:   int('tagihan_id').notNull().references(() => tagihan.id),
-  jumlah:      double('jumlah').notNull(),
-  metodeBayar: mysqlEnum('metode_bayar', ['qris', 'tunai', 'transfer']).notNull(),
+export const pembayaran = pgTable('pembayaran', {
+  id:          serial('id').primaryKey(),
+  tagihanId:   integer('tagihan_id').notNull().references(() => tagihan.id),
+  jumlah:      doublePrecision('jumlah').notNull(),
+  metodeBayar: text('metode_bayar', { enum: ['qris', 'tunai', 'transfer'] }).notNull(),
   referensi:   varchar('referensi', { length: 255 }),               // QRIS/payment gateway ref
   catatan:     text('catatan'),
   dibayarPada: varchar('dibayar_pada', { length: 255 }).notNull(),  // ISO datetime
@@ -307,17 +295,17 @@ export const pembayaran = mysqlTable('pembayaran', {
 // karena order bisa dibuat, kedaluwarsa, atau gagal tanpa pernah menjadi
 // pembayaran resmi. Baru setelah settlement/`capture` sukses baris
 // `pembayaran` dibuat (lewat `catatPembayaran`) dan `pembayaranId` diisi.
-export const pembayaranOnline = mysqlTable('pembayaran_online', {
-  id:              int('id').primaryKey().autoincrement(),
-  tagihanId:       int('tagihan_id').notNull().references(() => tagihan.id),
+export const pembayaranOnline = pgTable('pembayaran_online', {
+  id:              serial('id').primaryKey(),
+  tagihanId:       integer('tagihan_id').notNull().references(() => tagihan.id),
   userId:          varchar('user_id', { length: 255 }).notNull(),          // Better Auth user.id
   orderId:         varchar('order_id', { length: 255 }).notNull().unique(), // order_id Midtrans
-  jumlah:          double('jumlah').notNull(),
-  status:          mysqlEnum('status', ['pending', 'capture', 'settlement', 'deny', 'cancel', 'expire', 'failure', 'refund']).notNull().default('pending'),
+  jumlah:          doublePrecision('jumlah').notNull(),
+  status:          text('status', { enum: ['pending', 'capture', 'settlement', 'deny', 'cancel', 'expire', 'failure', 'refund'] }).notNull().default('pending'),
   snapToken:       text('snap_token'),
   snapRedirectUrl: text('snap_redirect_url'),
   paymentType:     varchar('payment_type', { length: 255 }),
-  pembayaranId:    int('pembayaran_id').references(() => pembayaran.id),
+  pembayaranId:    integer('pembayaran_id').references(() => pembayaran.id),
   ...timestamps
 }, (table) => [
   index('pembayaran_online_tagihan_idx').on(table.tagihanId),
@@ -327,13 +315,13 @@ export const pembayaranOnline = mysqlTable('pembayaran_online', {
 // Pengajuan konfirmasi bayar dari portal warga (biasanya tunai ke bendahara).
 // Baru menjadi `pembayaran` resmi setelah diterima bendahara, supaya status
 // tagihan di portal dan di halaman staf selalu berasal dari sumber yang sama.
-export const konfirmasiBayar = mysqlTable('konfirmasi_bayar', {
-  id:           int('id').primaryKey().autoincrement(),
-  tagihanId:    int('tagihan_id').notNull().references(() => tagihan.id),
-  jumlah:       double('jumlah').notNull(),
-  metodeBayar:  mysqlEnum('metode_bayar', ['tunai', 'transfer']).notNull().default('tunai'),
+export const konfirmasiBayar = pgTable('konfirmasi_bayar', {
+  id:           serial('id').primaryKey(),
+  tagihanId:    integer('tagihan_id').notNull().references(() => tagihan.id),
+  jumlah:       doublePrecision('jumlah').notNull(),
+  metodeBayar:  text('metode_bayar', { enum: ['tunai', 'transfer'] }).notNull().default('tunai'),
   catatan:      text('catatan'),
-  status:       mysqlEnum('status', ['menunggu', 'diterima', 'ditolak']).notNull().default('menunggu'),
+  status:       text('status', { enum: ['menunggu', 'diterima', 'ditolak'] }).notNull().default('menunggu'),
   diajukanOleh: varchar('diajukan_oleh', { length: 255 }).notNull(),  // user id warga
   diprosesOleh: varchar('diproses_oleh', { length: 255 }),
   diprosesPada: varchar('diproses_pada', { length: 255 }),
@@ -345,38 +333,38 @@ export const konfirmasiBayar = mysqlTable('konfirmasi_bayar', {
 ]);
 
 // ─── Kas RW & Kas RT (KU-01 s/d KU-04) ──────────────────────────────────────
-export const kategoriKas = mysqlTable('kategori_kas', {
-  id:    int('id').primaryKey().autoincrement(),
+export const kategoriKas = pgTable('kategori_kas', {
+  id:    serial('id').primaryKey(),
   nama:  varchar('nama', { length: 255 }).notNull(),
-  jenis: mysqlEnum('jenis', ['pemasukan', 'pengeluaran']).notNull(),
-  scope: mysqlEnum('scope', ['semua', 'rw', 'rt']).notNull().default('semua'),
-  rwId:  int('rw_id').notNull().references(() => rw.id)
+  jenis: text('jenis', { enum: ['pemasukan', 'pengeluaran'] }).notNull(),
+  scope: text('scope', { enum: ['semua', 'rw', 'rt'] }).notNull().default('semua'),
+  rwId:  integer('rw_id').notNull().references(() => rw.id)
 });
 
-export const transaksiKas = mysqlTable('transaksi_kas', {
-  id:             int('id').primaryKey().autoincrement(),
-  jenis:          mysqlEnum('jenis', ['pemasukan', 'pengeluaran']).notNull(),
-  nominal:        double('nominal').notNull(),
+export const transaksiKas = pgTable('transaksi_kas', {
+  id:             serial('id').primaryKey(),
+  jenis:          text('jenis', { enum: ['pemasukan', 'pengeluaran'] }).notNull(),
+  nominal:        doublePrecision('nominal').notNull(),
   keterangan:     text('keterangan').notNull(),
-  kategoriId:     int('kategori_id').references(() => kategoriKas.id),
+  kategoriId:     integer('kategori_id').references(() => kategoriKas.id),
   tanggal:        varchar('tanggal', { length: 255 }).notNull(),        // ISO date
   bukti:          varchar('bukti', { length: 255 }),                    // file path/URL lokal
   dicatatOleh:    varchar('dicatat_oleh', { length: 255 }).notNull(),   // user id
   dibatalkan:     boolean('dibatalkan').notNull().default(false),
   alasanBatal:    text('alasan_batal'),
   dibatalkanOleh: varchar('dibatalkan_oleh', { length: 255 }),
-  rwId:           int('rw_id').notNull().references(() => rw.id),
+  rwId:           integer('rw_id').notNull().references(() => rw.id),
   ...timestamps
 });
 
-export const transaksiKasRt = mysqlTable('transaksi_kas_rt', {
-  id:             int('id').primaryKey().autoincrement(),
-  rtId:           int('rt_id').notNull().references(() => rt.id),
+export const transaksiKasRt = pgTable('transaksi_kas_rt', {
+  id:             serial('id').primaryKey(),
+  rtId:           integer('rt_id').notNull().references(() => rt.id),
   namaKas:        varchar('nama_kas', { length: 255 }).notNull().default('Kas Sosial Kematian'), // e.g. "Kas Sosial Kematian", "Kas Rukun Kematian", "Kas Operasional RT"
-  jenis:          mysqlEnum('jenis', ['pemasukan', 'pengeluaran']).notNull(),
-  nominal:        double('nominal').notNull(),
+  jenis:          text('jenis', { enum: ['pemasukan', 'pengeluaran'] }).notNull(),
+  nominal:        doublePrecision('nominal').notNull(),
   keterangan:     text('keterangan').notNull(),
-  kategoriId:     int('kategori_id').references(() => kategoriKas.id),
+  kategoriId:     integer('kategori_id').references(() => kategoriKas.id),
   tanggal:        varchar('tanggal', { length: 255 }).notNull(),        // ISO date
   bukti:          varchar('bukti', { length: 255 }),                    // file path/URL lokal
   dicatatOleh:    varchar('dicatat_oleh', { length: 255 }).notNull(),   // user id
@@ -395,37 +383,33 @@ export const transaksiKasRt = mysqlTable('transaksi_kas_rt', {
 // Uang iuran RT ditahan di kas RT sampai disetorkan. Satu baris setoran
 // mencatat dua sisi sekaligus (kas RT keluar, kas RW masuk) supaya angka
 // selalu bisa ditelusuri dan pembatalan tidak pernah menghitung dua kali.
-export const setoranRt = mysqlTable('setoran_rt', {
-  id:             int('id').primaryKey().autoincrement(),
-  rtId:           int('rt_id').notNull().references(() => rt.id),
+export const setoranRt = pgTable('setoran_rt', {
+  id:             serial('id').primaryKey(),
+  rtId:           integer('rt_id').notNull().references(() => rt.id),
   periode:        varchar('periode', { length: 255 }).notNull(),          // e.g. "2026-10"
   // Snapshot saat setoran dibuat; perubahan pembayaran sesudahnya tidak
   // mengubah setoran yang sudah tercatat.
-  totalTerkumpul: double('total_terkumpul').notNull().default(0),
-  porsiRw:        double('porsi_rw').notNull().default(0),
+  totalTerkumpul: doublePrecision('total_terkumpul').notNull().default(0),
+  porsiRw:        doublePrecision('porsi_rw').notNull().default(0),
   catatan:        text('catatan'),
   bukti:          varchar('bukti', { length: 255 }),
   disetorPada:    varchar('disetor_pada', { length: 255 }).notNull(),     // ISO date
   dicatatOleh:    varchar('dicatat_oleh', { length: 255 }).notNull(),
-  transaksiRwId:  int('transaksi_rw_id').references(() => transaksiKas.id),
-  transaksiRtId:  int('transaksi_rt_id').references(() => transaksiKasRt.id),
+  transaksiRwId:  integer('transaksi_rw_id').references(() => transaksiKas.id),
+  transaksiRtId:  integer('transaksi_rt_id').references(() => transaksiKasRt.id),
   dibatalkan:     boolean('dibatalkan').notNull().default(false),
   alasanBatal:    text('alasan_batal'),
   dibatalkanOleh: varchar('dibatalkan_oleh', { length: 255 }),
-  // Kolom turunan: 1 saat setoran aktif, NULL saat dibatalkan. MySQL tidak punya
-  // partial unique index, jadi keunikan "satu setoran aktif" dibangun lewat
-  // unique index yang menyertakan kolom ini (NULL tidak dianggap duplikat).
-  aktifKey:       int('aktif_key').generatedAlwaysAs(sql`IF(dibatalkan = 0, 1, NULL)`, { mode: 'virtual' }),
   ...timestamps
 }, (table) => [
   // Satu RT hanya boleh punya satu setoran aktif per periode. Setoran yang
   // dibatalkan tidak dihitung, jadi periode itu bisa disetor ulang.
-  uniqueIndex('setoran_rt_rt_periode_unik').on(table.rtId, table.periode, table.aktifKey)
+  uniqueIndex('setoran_rt_rt_periode_unik').on(table.rtId, table.periode).where(sql`${table.dibatalkan} = false`)
 ]);
 
 // ─── Surat-Menyurat (SF-SR-01 s/d SF-SR-07) ─────────────────────────────────
-export const surat = mysqlTable('surat', {
-  id:               int('id').primaryKey().autoincrement(),
+export const surat = pgTable('surat', {
+  id:               serial('id').primaryKey(),
   // Nomor hanya diisi saat seluruh TTD yang diminta selesai (status terbit).
   // UNIQUE menjaga agar dua surat tidak pernah mendapat nomor yang sama.
   nomorSurat:       varchar('nomor_surat', { length: 255 }).unique(),
@@ -433,7 +417,7 @@ export const surat = mysqlTable('surat', {
   keperluan:        varchar('keperluan', { length: 255 }).notNull(),
   keterangan:       text('keterangan'),
   dokumenSyarat:    varchar('dokumen_syarat', { length: 255 }),          // path lokal file berkas persyaratan
-  status:           mysqlEnum('status', ['diajukan', 'menunggu_ttd', 'terbit', 'ditolak']).notNull().default('diajukan'),
+  status:           text('status', { enum: ['diajukan', 'menunggu_ttd', 'terbit', 'ditolak'] }).notNull().default('diajukan'),
   catatanPengurus:  text('catatan_pengurus'),        // alasan tolak atau catatan verifikasi
   // Permintaan tanda tangan dari warga saat mengajukan surat.
   butuhTtdRt:       boolean('butuh_ttd_rt').notNull().default(false),
@@ -458,7 +442,7 @@ export const surat = mysqlTable('surat', {
   disetujuiPada:    varchar('disetujui_pada', { length: 255 }),          // ISO datetime
   ditolakPada:      varchar('ditolak_pada', { length: 255 }),            // ISO datetime
   ditolakOleh:      varchar('ditolak_oleh', { length: 255 }),            // user id penolak
-  wargaId:          int('warga_id').notNull().references(() => warga.id),
+  wargaId:          integer('warga_id').notNull().references(() => warga.id),
   ...timestamps
 });
 
@@ -466,14 +450,14 @@ export const surat = mysqlTable('surat', {
 // Warga mengajukan perubahan data diri; pengurus menyetujui/menolak sebelum
 // perubahan diterapkan ke tabel warga. Status flow:
 //   diajukan → diverifikasi → disetujui | ditolak
-export const permintaanPembaruan = mysqlTable('permintaan_pembaruan', {
-  id:             int('id').primaryKey().autoincrement(),
-  wargaId:        int('warga_id').notNull().references(() => warga.id, { onDelete: 'cascade' }),
+export const permintaanPembaruan = pgTable('permintaan_pembaruan', {
+  id:             serial('id').primaryKey(),
+  wargaId:        integer('warga_id').notNull().references(() => warga.id, { onDelete: 'cascade' }),
   // Snapshot perubahan yang diajukan (JSON stringified)
   dataLama:       text('data_lama').notNull(),    // JSON snapshot data sebelum
   dataBaru:       text('data_baru').notNull(),    // JSON data yang diusulkan warga
   catatan:        text('catatan'),                // Penjelasan alasan perubahan
-  status:         mysqlEnum('status', ['diajukan', 'diverifikasi', 'disetujui', 'ditolak']).notNull().default('diajukan'),
+  status:         text('status', { enum: ['diajukan', 'diverifikasi', 'disetujui', 'ditolak'] }).notNull().default('diajukan'),
   catatanPengurus:text('catatan_pengurus'),       // Alasan tolak / catatan verifikasi
   ditinjauOleh:   varchar('ditinjau_oleh', { length: 255 }),          // user id pengurus yang meninjau
   tanggalTinjau:  varchar('tanggal_tinjau', { length: 255 }),         // ISO datetime saat ditinjau

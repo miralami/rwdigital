@@ -60,7 +60,8 @@ export const actions: Actions = {
       return fail(403, { error: 'Anda hanya boleh mengubah pengumuman RT sendiri.' });
     }
 
-    await db.delete(pengumuman).where(eq(pengumuman.id, id));
+    // SF-PG-02: pengumuman diarsipkan (disembunyikan dari warga), tidak dihapus permanen.
+    await db.update(pengumuman).set({ ditampilkan: false }).where(eq(pengumuman.id, id));
     redirect(303, '/pengumuman');
   },
 

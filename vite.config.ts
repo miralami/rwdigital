@@ -1,3 +1,5 @@
+// adapter-auto memilih adapter-vercel saat build di Vercel dan tetap bisa build
+// di Windows lokal (adapter-vercel membuat symlink dan gagal EPERM di Windows).
 import adapter from '@sveltejs/adapter-auto';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig, loadEnv } from 'vite';

@@ -87,7 +87,7 @@ export const load: PageServerLoad = async ({ locals }) => {
   // 1. Total warga (aktif) & total KK
   const [wargaAgg] = await db
     .select({
-      totalAktif: sql<number>`COALESCE(SUM(CASE WHEN ${warga.aktif} = 1 THEN 1 ELSE 0 END), 0)`
+      totalAktif: sql<number>`COALESCE(SUM(CASE WHEN ${warga.aktif} = true THEN 1 ELSE 0 END), 0)`
     })
     .from(warga);
 

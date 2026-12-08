@@ -85,7 +85,7 @@
       <FormField
         label="Unggah Berkas / Dokumen Persyaratan (Opsional)"
         name="berkasSyarat"
-        hint="Unggah foto KTP, Kartu Keluarga, atau pengantar pengurus RT (format JPG/PNG/WEBP/PDF, maks 10MB)."
+        hint="Unggah foto KTP, Kartu Keluarga, atau pengantar pengurus RT (format JPG/PNG/WEBP/PDF, maks 4MB)."
       >        <input
           type="file"
           name="berkasSyarat"

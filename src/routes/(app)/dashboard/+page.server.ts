@@ -47,7 +47,7 @@ export const load: PageServerLoad = async ({ locals }) => {
     [wargaCount] = await db
       .select({
         total: sql<number>`count(*)`,
-        totalAktif: sql<number>`COALESCE(SUM(CASE WHEN ${warga.aktif} = 1 THEN 1 ELSE 0 END), 0)`
+        totalAktif: sql<number>`COALESCE(SUM(CASE WHEN ${warga.aktif} = true THEN 1 ELSE 0 END), 0)`
       })
       .from(warga)
       .innerJoin(kk, eq(warga.kkId, kk.id))

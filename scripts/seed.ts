@@ -2,8 +2,8 @@ import { readFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { betterAuth } from 'better-auth';
 import { admin } from 'better-auth/plugins';
-import { drizzle } from 'drizzle-orm/mysql2';
-import { createPool } from 'mysql2/promise';
+import { drizzle } from 'drizzle-orm/node-postgres';
+import pg from 'pg';
 import { eq, inArray, isNull } from 'drizzle-orm';
 import { ac, roles } from '../src/lib/permissions';
 import { PERAN_DEFAULT, izinPenuh } from '../src/lib/akses';
@@ -44,9 +44,19 @@ if (existsSync(envPath)) {
 	}
 }
 
-const DATABASE_URL = process.env.DATABASE_URL ?? 'mysql://root@127.0.0.1:3306/rwdigital';
+const DATABASE_URL =
+	process.env.DATABASE_URL ?? 'postgres://postgres:postgres@127.0.0.1:5432/rwdigital';
+const lokal = /@(localhost|127\.0\.0\.1|\[::1\])(:|\/|$)/.test(DATABASE_URL);
 
-const pool = createPool({ uri: DATABASE_URL, decimalNumbers: true, timezone: 'Z' });
+// count(*)/SUM() kembali sebagai string dari node-postgres; samakan dengan app.
+pg.types.setTypeParser(pg.types.builtins.INT8, (nilai) => Number(nilai));
+pg.types.setTypeParser(pg.types.builtins.NUMERIC, (nilai) => Number(nilai));
+
+const pool = new pg.Pool({
+	connectionString: DATABASE_URL,
+	max: 3,
+	ssl: lokal ? false : { rejectUnauthorized: false }
+});
 
 // ─── Auth instance ────────────────────────────────────────────────────────────
 const auth = betterAuth({
@@ -66,7 +76,10 @@ const auth = betterAuth({
 // Pembungkus tipis untuk SQL mentah (tabel Better Auth tidak ada di schema Drizzle).
 const client = {
 	async execute({ sql, args = [] }: { sql: string; args?: unknown[] }) {
-		const [rows] = await pool.query(sql, args);
+		// Placeholder gaya MySQL (?) diubah ke $1, $2, ... untuk Postgres.
+		let n = 0;
+		const teks = sql.replace(/\?/g, () => '$' + ++n);
+		const { rows } = await pool.query(teks, args);
 		return { rows: rows as Record<string, unknown>[] };
 	}
 };
@@ -85,8 +98,7 @@ const db = drizzle(pool, {
 		tagihan,
 		pengurus,
 		peran
-	},
-	mode: 'default'
+	}
 });
 
 // ─── Seed config ─────────────────────────────────────────────────────────────
@@ -105,7 +117,7 @@ async function seed() {
 
 	try {
 		const userResult = await client.execute({
-			sql: 'SELECT id FROM `user` WHERE email = ?',
+			sql: 'SELECT id FROM "user" WHERE email = ?',
 			args: [ADMIN_EMAIL]
 		});
 		const existingUser = userResult.rows[0] as { id: string } | undefined;
@@ -143,7 +155,7 @@ async function seed() {
 	} catch (e) {
 		try {
 			await client.execute({
-				sql: 'UPDATE `user` SET role = ? WHERE id = ?',
+				sql: 'UPDATE "user" SET role = ? WHERE id = ?',
 				args: ['pengurus_rw', userId]
 			});
 			console.log('   Role pengurus_rw berhasil diatur via database.');
@@ -164,7 +176,7 @@ async function seed() {
 
 	// Akun yang masih membawa peran superadmin dipindah ke pengurus_rw.
 	await client.execute({
-		sql: "UPDATE user SET role = 'pengurus_rw' WHERE role = 'superadmin'"
+		sql: `UPDATE "user" SET role = 'pengurus_rw' WHERE role = 'superadmin'`
 	});
 
 	// pengurus_rw kini peran tertinggi: tandai akses penuh permanen dan pulihkan
@@ -177,7 +189,7 @@ async function seed() {
 	// Akun demo lama juga tidak dipakai lagi. Akun `admin@rw.id` dipertahankan
 	// (hanya perannya berubah menjadi pengurus_rw).
 	await client.execute({
-		sql: "DELETE FROM `user` WHERE email IN ('ketua@rw.id', 'sekretaris@rw.id', 'bendahara@rw.id')"
+		sql: `DELETE FROM "user" WHERE email IN ('ketua@rw.id', 'sekretaris@rw.id', 'bendahara@rw.id')`
 	});
 
 	const peranAda = await db.select({ nama: peran.nama }).from(peran);
@@ -222,8 +234,8 @@ async function seed() {
 					kelurahan: 'Kelurahan Kota Baru',
 					kecamatan: 'Kecamatan Bekasi Barat',
 					kota: 'Kota Bekasi'
-				});
-			rwId = insertedRw.insertId;
+				}).returning({ id: rw.id });
+			rwId = insertedRw.id;
 			console.log(`   RW default dibuat: RW 06 Kota Baru (id: ${rwId})`);
 		}
 	} catch (e) {
@@ -243,8 +255,8 @@ async function seed() {
 			rtMap.set(nomor, sudahAda.id);
 			continue;
 		}
-		const [insertedRt] = await db.insert(rt).values({ nomor, rwId });
-		rtMap.set(nomor, insertedRt.insertId);
+		const [insertedRt] = await db.insert(rt).values({ nomor, rwId }).returning({ id: rt.id });
+		rtMap.set(nomor, insertedRt.id);
 		rtBaru += 1;
 	}
 
@@ -313,9 +325,9 @@ async function seed() {
 					alamat: item.alamat,
 					rtId: rtIdVal,
 					statusHuni: 'tetap'
-				});
+				}).returning({ id: kk.id });
 
-			kkIds.push(insertedKk.insertId);
+			kkIds.push(insertedKk.id);
 
 			await db.insert(warga).values({
 				nik: item.nik,
@@ -328,7 +340,7 @@ async function seed() {
 				pekerjaan: 'Karyawan Swasta',
 				statusPerkawinan: 'kawin',
 				statusHubunganKk: 'kepala_keluarga',
-				kkId: insertedKk.insertId,
+				kkId: insertedKk.id,
 				aktif: true
 			});
 		}
@@ -344,14 +356,14 @@ async function seed() {
 				periode: 'bulanan',
 				aktif: true,
 				rwId
-			});
+			}).returning({ id: jenisIuran.id });
 
 		// Buat tagihan periode 2026-10 (jatuh tempo mengikuti kebijakan D4)
 		for (let i = 0; i < kkIds.length; i++) {
 			const status = i % 2 === 0 ? 'lunas' : 'belum_bayar';
 			await db.insert(tagihan).values({
 				kkId: kkIds[i],
-				jenisIuranId: iuranWajib.insertId,
+				jenisIuranId: iuranWajib.id,
 				periode: '2026-10',
 				nominal: 50000,
 				status,
@@ -373,7 +385,7 @@ async function seed() {
 		role: string
 	): Promise<string> {
 		const found = await client.execute({
-			sql: 'SELECT id FROM `user` WHERE email = ?',
+			sql: 'SELECT id FROM "user" WHERE email = ?',
 			args: [email]
 		});
 		let id = (found.rows[0] as { id: string } | undefined)?.id;
@@ -388,7 +400,7 @@ async function seed() {
 
 		// Role di-set langsung di DB: `setRole` butuh sesi admin, sedangkan seed
 		// berjalan tanpa sesi.
-		await client.execute({ sql: 'UPDATE `user` SET role = ? WHERE id = ?', args: [role, id] });
+		await client.execute({ sql: 'UPDATE "user" SET role = ? WHERE id = ?', args: [role, id] });
 		return id;
 	}
 
@@ -462,8 +474,8 @@ async function seed() {
 		if (idJenis.has(preset.nama)) continue;
 		const [baru] = await db
 			.insert(jenisIuran)
-			.values({ ...preset, scope: 'rt', rtId: null, aktif: true, rwId });
-		idJenis.set(preset.nama, baru.insertId);
+			.values({ ...preset, scope: 'rt', rtId: null, aktif: true, rwId }).returning({ id: jenisIuran.id });
+		idJenis.set(preset.nama, baru.id);
 	}
 
 	const presetPaket = [
@@ -484,11 +496,11 @@ async function seed() {
 		if (paketTersedia.some((p) => p.nama === preset.nama)) continue;
 		const [paket] = await db
 			.insert(paketIuran)
-			.values({ nama: preset.nama, keterangan: preset.keterangan, aktif: true, rwId });
+			.values({ nama: preset.nama, keterangan: preset.keterangan, aktif: true, rwId }).returning({ id: paketIuran.id });
 
 		const item = preset.isi.flatMap((nama, index) => {
 			const jenisIuranId = idJenis.get(nama);
-			return jenisIuranId ? [{ paketId: paket.insertId, jenisIuranId, urutan: index }] : [];
+			return jenisIuranId ? [{ paketId: paket.id, jenisIuranId, urutan: index }] : [];
 		});
 		if (item.length > 0) await db.insert(paketIuranItem).values(item);
 	}

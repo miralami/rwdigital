@@ -2407,7 +2407,7 @@
 
         <div class="detail-info-field">
           <span class="detail-info-label">Dicatat Oleh</span>
-          <span class="detail-info-value">{selectedDetail.dicatatOleh || 'Bendahara'}</span>
+          <span class="detail-info-value">{selectedDetail.dicatatOleh || 'Pengurus RW'}</span>
         </div>
 
         {#if selectedDetail.createdAt}

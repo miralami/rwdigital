@@ -1,9 +1,10 @@
 import { db } from '$lib/server/db';
 import { kategoriKas, rw } from '$lib/server/db/schema';
 import { eq } from 'drizzle-orm';
-import { fail, redirect } from '@sveltejs/kit';
+import { error, fail, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
 import { requirePermission } from '$lib/server/rbac';
+import { scopeFromRole } from '$lib/server/scope';
 import type { PageServerLoad, Actions } from './$types';
 
 const kategoriSchema = z.object({
@@ -11,7 +12,16 @@ const kategoriSchema = z.object({
   jenis: z.enum(['pemasukan', 'pengeluaran'])
 });
 
-export const load: PageServerLoad = async () => {
+
+/** Kas RW hanya ditulis Pengurus RW (scope semua RT); Pengurus RT hanya membaca. */
+function wajibPengurusRw(locals: App.Locals) {
+  if (scopeFromRole(locals).kind !== 'all') {
+    error(403, 'Hanya Pengurus RW yang dapat mengubah Kas RW.');
+  }
+}
+
+export const load: PageServerLoad = async ({ locals }) => {
+  wajibPengurusRw(locals);
   const semuaKategori = await db.select().from(kategoriKas);
   return { semuaKategori };
 };
@@ -19,6 +29,7 @@ export const load: PageServerLoad = async () => {
 export const actions: Actions = {
   tambah: async ({ request, locals }) => {
     requirePermission(locals, 'kas', 'create');
+    wajibPengurusRw(locals);
     const formData = await request.formData();
     const result = kategoriSchema.safeParse({
       nama: formData.get('nama'),
@@ -41,6 +52,7 @@ export const actions: Actions = {
 
   hapus: async ({ request, locals }) => {
     requirePermission(locals, 'kas', 'delete');
+    wajibPengurusRw(locals);
     const formData = await request.formData();
     const id = Number(formData.get('id'));
     if (id) {
