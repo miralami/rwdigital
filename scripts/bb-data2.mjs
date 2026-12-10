@@ -1,5 +1,5 @@
-import { createClient } from '@libsql/client';
-const c = createClient({ url: 'file:local.db' });
+import { db as c } from './bb-db.mjs';
+
 const q = async (s) => (await c.execute(s)).rows;
 console.log('KATEGORI', JSON.stringify(await q('select id,nama from kategori_kas order by id')));
 console.log('TRANSAKSI_KAS', JSON.stringify(await q('select id,kategori_id,nominal,keterangan from transaksi_kas')));

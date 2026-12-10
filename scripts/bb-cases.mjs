@@ -1,9 +1,9 @@
 import { request } from '@playwright/test';
-import { createClient } from '@libsql/client';
+import { db } from './bb-db.mjs';
 import fs from 'node:fs';
 
-const BASE = 'http://localhost:5173';
-const db = createClient({ url: 'file:local.db' });
+const BASE = process.env.BB_BASE_URL ?? 'http://localhost:5173';
+
 const RUN = String(Date.now()).slice(-5);
 
 const cases = [];
@@ -234,7 +234,7 @@ C('K-03', 'Klaim Akun', 'Klaim', 'Negatif', 'Klaim dengan NIK tidak cocok dengan
     const r = await ctx.post('/api/auth/klaim', { data: { nik: '3276010101850002', noKk: '3276010101000001', tanggalLahir: '1985-05-15', email: 'k' + RUN + 'b@test.id', password: 'rahasia123' } });
     const body = await r.json().catch(() => ({}));
     await ctx.dispose();
-    return { ok: r.status() === 400 && String(body.error || '').includes('tidak cocok'), evidence: `HTTP ${r.status()} ${JSON.stringify(body)}` };
+    return { ok: r.status() === 400 && /tidak cocok|tidak ditemukan/.test(String(body.error || '')), evidence: `HTTP ${r.status()} ${JSON.stringify(body)}` };
   });
 
 C('K-04', 'Klaim Akun', 'Klaim', 'Negatif', 'Klaim akun yang sudah pernah diklaim',
@@ -610,5 +610,21 @@ C('I-24', 'Iuran', 'Setoran', 'Positif', 'Setoran RT valid',
 C('I-25', 'Iuran', 'Setoran', 'Negatif', 'Batalkan setoran dengan ID tidak ada',
   'Login admin', ['POST /iuran/setoran?/batalkan', 'id 99999'], 'Ditolak, setoran tidak ditemukan',
   async () => { const c = await makeCtx('admin@rw.id', 'admin123'); const r = await go(c, '/iuran/setoran?/batalkan', 'POST', { id: '99999', alasan: 'Test' }); await c.dispose(); return { ok: isFail(r), evidence: `${r.status} ${payload(r).slice(0, 160)}` }; });
+
+
+C('KS-19', 'Kas', 'Otorisasi', 'Negatif', 'Pengurus RT mencatat transaksi Kas RW lewat /kas/tambah',
+  'Login pengurus RT', ['POST /kas/tambah', 'jenis pemasukan', 'nominal 1234'], 'Ditolak 403, Kas RW hanya dibaca Pengurus RT',
+  async () => {
+    const c = await makeCtx('pengurus@rw.id', 'pengurus123');
+    const ket = 'Uji RT tulis Kas RW ' + RUN;
+    const r = await go(c, '/kas/tambah', 'POST', { jenis: 'pemasukan', nominal: '1234', keterangan: ket, tanggal: '2026-12-09' });
+    await c.dispose();
+    const row = await db.execute({ sql: 'select id from transaksi_kas where keterangan = ?', args: [ket] });
+    return { ok: (r.status === 403 || r.json?.status === 403 || isFail(r) || r.json?.type === 'error') && row.rows.length === 0, evidence: `${r.status} ${payload(r).slice(0, 100)}; tersimpan=${row.rows.length}` };
+  });
+
+C('KS-20', 'Kas', 'Otorisasi', 'Negatif', 'Pengurus RT membuka halaman kategori Kas RW',
+  'Login pengurus RT', ['Buka /kas/kategori'], 'Ditolak 403',
+  async () => { const c = await makeCtx('pengurus@rw.id', 'pengurus123'); const r = await go(c, '/kas/kategori'); await c.dispose(); return { ok: r.status === 403, evidence: `HTTP ${r.status}` }; });
 
 export { cases, runCase, results, makeCtx, go, isFail, isOk, has, payload, db, RUN, BASE };

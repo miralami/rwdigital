@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-11-08T02:17:04.448Z",
-  "total": 165,
-  "pass": 157,
-  "fail": 8,
+  "generatedAt": "2026-12-09T05:27:30.041Z",
+  "total": 167,
+  "pass": 167,
+  "fail": 0,
   "results": [
     {
       "id": "A-01",
@@ -20,7 +20,7 @@
       "expected": "Login berhasil, sesi dibuat, diarahkan ke /dashboard",
       "status": "Pass",
       "evidence": "HTTP 200, user=pengurus_rw, cookies=1",
-      "ms": 252
+      "ms": 229
     },
     {
       "id": "A-02",
@@ -38,7 +38,7 @@
       "expected": "Login berhasil dan diarahkan ke /dashboard",
       "status": "Pass",
       "evidence": "HTTP 200, role=pengurus_rt",
-      "ms": 252
+      "ms": 100
     },
     {
       "id": "A-03",
@@ -56,7 +56,7 @@
       "expected": "Login berhasil dan diarahkan ke /portal",
       "status": "Pass",
       "evidence": "GET /portal HTTP 200",
-      "ms": 545
+      "ms": 665
     },
     {
       "id": "A-04",
@@ -74,7 +74,7 @@
       "expected": "Login ditolak, pesan kredensial tidak valid, tidak ada sesi",
       "status": "Pass",
       "evidence": "HTTP 401, cookies=0",
-      "ms": 75
+      "ms": 86
     },
     {
       "id": "A-05",
@@ -92,7 +92,7 @@
       "expected": "Login ditolak (401), tidak ada sesi",
       "status": "Pass",
       "evidence": "HTTP 401",
-      "ms": 62
+      "ms": 98
     },
     {
       "id": "A-06",
@@ -110,7 +110,7 @@
       "expected": "Validasi menolak, login gagal",
       "status": "Pass",
       "evidence": "HTTP 400",
-      "ms": 5
+      "ms": 7
     },
     {
       "id": "A-07",
@@ -128,7 +128,7 @@
       "expected": "Validasi format email menolak (400)",
       "status": "Pass",
       "evidence": "HTTP 400",
-      "ms": 4
+      "ms": 6
     },
     {
       "id": "A-08",
@@ -143,7 +143,7 @@
       "expected": "Dialihkan ke /login",
       "status": "Pass",
       "evidence": "HTTP 302 Location /login",
-      "ms": 20
+      "ms": 7
     },
     {
       "id": "A-09",
@@ -158,7 +158,7 @@
       "expected": "Dialihkan ke /login",
       "status": "Pass",
       "evidence": "HTTP 302 Location /login",
-      "ms": 9
+      "ms": 8
     },
     {
       "id": "A-10",
@@ -173,7 +173,7 @@
       "expected": "Dialihkan ke /login",
       "status": "Pass",
       "evidence": "HTTP 302 Location /login",
-      "ms": 4
+      "ms": 6
     },
     {
       "id": "A-11",
@@ -189,7 +189,7 @@
       "expected": "Halaman login tetap tampil tanpa error (200)",
       "status": "Pass",
       "evidence": "HTTP 200 Location null",
-      "ms": 235
+      "ms": 143
     },
     {
       "id": "A-12",
@@ -206,7 +206,7 @@
       "expected": "Sesi berakhir dan /dashboard dialihkan ke /login",
       "status": "Pass",
       "evidence": "signout 200, dashboard 302 -> /login",
-      "ms": 384
+      "ms": 118
     },
     {
       "id": "K-01",
@@ -221,9 +221,9 @@
         "Kirim"
       ],
       "expected": "Server menolak dengan 400 dan pesan kolom wajib",
-      "status": "Fail",
-      "evidence": "HTTP 404 ",
-      "ms": 8
+      "status": "Pass",
+      "evidence": "HTTP 400 {\"error\":\"Data tidak lengkap\"}",
+      "ms": 6
     },
     {
       "id": "K-02",
@@ -239,9 +239,9 @@
         "Kirim"
       ],
       "expected": "Server menolak dengan 400, pesan minimal 6 karakter",
-      "status": "Fail",
-      "evidence": "HTTP 404 {}",
-      "ms": 6
+      "status": "Pass",
+      "evidence": "HTTP 400 {\"error\":\"Kata sandi minimal 6 karakter\"}",
+      "ms": 7
     },
     {
       "id": "K-03",
@@ -257,9 +257,9 @@
         "Kirim"
       ],
       "expected": "Server menolak, data kependudukan tidak cocok",
-      "status": "Fail",
-      "evidence": "HTTP 404 {}",
-      "ms": 3
+      "status": "Pass",
+      "evidence": "HTTP 400 {\"error\":\"Kombinasi NIK dan No. KK tidak ditemukan di sistem kependudukan RW.\"}",
+      "ms": 6
     },
     {
       "id": "K-04",
@@ -275,9 +275,9 @@
         "Kirim"
       ],
       "expected": "Server menolak karena akun sudah diklaim",
-      "status": "Fail",
-      "evidence": "HTTP 404 {}",
-      "ms": 3
+      "status": "Pass",
+      "evidence": "HTTP 400 {\"error\":\"Akun kependudukan ini sudah aktif diklaim sebelumnya. Silakan masuk atau gunakan opsi Lupa Kata Sandi.\"}",
+      "ms": 6
     },
     {
       "id": "K-05",
@@ -295,9 +295,9 @@
         "Kirim"
       ],
       "expected": "Klaim berhasil, akun warga dibuat dan tertaut",
-      "status": "Fail",
-      "evidence": "HTTP 404 {}",
-      "ms": 3
+      "status": "Pass",
+      "evidence": "HTTP 200 {\"success\":true,\"message\":\"Akun warga berhasil diaktifkan! Silakan masuk dengan email dan kata sandi Anda.\"}",
+      "ms": 99
     },
     {
       "id": "D-01",
@@ -313,7 +313,7 @@
       "expected": "Halaman dashboard tampil (200)",
       "status": "Pass",
       "evidence": "HTTP 200",
-      "ms": 595
+      "ms": 162
     },
     {
       "id": "D-02",
@@ -329,7 +329,7 @@
       "expected": "Dashboard tampil dengan data scope RT 01",
       "status": "Pass",
       "evidence": "HTTP 200",
-      "ms": 256
+      "ms": 144
     },
     {
       "id": "D-03",
@@ -345,7 +345,7 @@
       "expected": "Dialihkan ke /portal",
       "status": "Pass",
       "evidence": "HTTP 302 -> /portal",
-      "ms": 209
+      "ms": 87
     },
     {
       "id": "W-01",
@@ -361,7 +361,7 @@
       "expected": "Daftar KK tampil (200)",
       "status": "Pass",
       "evidence": "HTTP 200",
-      "ms": 345
+      "ms": 172
     },
     {
       "id": "W-02",
@@ -377,7 +377,7 @@
       "expected": "Daftar KK scoped RT 01 tampil (200)",
       "status": "Pass",
       "evidence": "HTTP 200",
-      "ms": 292
+      "ms": 181
     },
     {
       "id": "W-03",
@@ -393,7 +393,7 @@
       "expected": "Dialihkan ke /portal",
       "status": "Pass",
       "evidence": "HTTP 302 -> /portal",
-      "ms": 236
+      "ms": 104
     },
     {
       "id": "W-04",
@@ -409,7 +409,7 @@
       "expected": "Detail KK tampil (200)",
       "status": "Pass",
       "evidence": "HTTP 200",
-      "ms": 293
+      "ms": 171
     },
     {
       "id": "W-05",
@@ -425,7 +425,7 @@
       "expected": "Tidak crash: 404 atau dialihkan ke /kk",
       "status": "Pass",
       "evidence": "HTTP 302 -> /kk",
-      "ms": 224
+      "ms": 112
     },
     {
       "id": "W-06",
@@ -441,7 +441,7 @@
       "expected": "Akses ditolak (403)",
       "status": "Pass",
       "evidence": "HTTP 403",
-      "ms": 267
+      "ms": 126
     },
     {
       "id": "W-07",
@@ -458,7 +458,7 @@
       "expected": "Validasi menolak, pesan No. KK 16 digit",
       "status": "Pass",
       "evidence": "200 \"[{\\\"error\\\":1},\\\"Data KK tidak valid: No. KK harus 16 digit, Alamat wajib diisi, RT wajib dipilih, Invalid option: expected one of \\\\\\\"teta",
-      "ms": 241
+      "ms": 88
     },
     {
       "id": "W-08",
@@ -475,7 +475,7 @@
       "expected": "Validasi menolak panjang No. KK",
       "status": "Pass",
       "evidence": "200 \"[{\\\"error\\\":1},\\\"Data KK tidak valid: No. KK harus 16 digit\\\"]\"",
-      "ms": 249
+      "ms": 88
     },
     {
       "id": "W-09",
@@ -492,7 +492,7 @@
       "expected": "Server menolak duplikasi",
       "status": "Pass",
       "evidence": "200 \"[{\\\"error\\\":1},\\\"Gagal menyimpan: Failed query: insert into \\\\\\\"kk\\\\\\\" (\\\\\\\"id\\\\\\\", \\\\\\\"no_kk\\\\\\\", \\\\\\\"alamat\\\\\\\", \\\\\\\"rt_id\\\\\\\", \\\\\\\"status_huni\\\\\\\", \\\\\\\"created_at\\\\\\\", \\\\\\\"updated_at\\\\\\\") values (",
-      "ms": 204
+      "ms": 93
     },
     {
       "id": "W-10",
@@ -510,7 +510,7 @@
       "expected": "Validasi menolak RT wajib dipilih",
       "status": "Pass",
       "evidence": "200 \"[{\\\"error\\\":1},\\\"Data KK tidak valid: RT wajib dipilih\\\"]\"",
-      "ms": 238
+      "ms": 89
     },
     {
       "id": "W-11",
@@ -529,7 +529,7 @@
       "expected": "KK tersimpan dan diarahkan ke /kk",
       "status": "Pass",
       "evidence": "200 \"{\\\"type\\\":\\\"redirect\\\",\\\"status\\\":303,\\\"location\\\":\\\"/kk\\\"}\"",
-      "ms": 566
+      "ms": 93
     },
     {
       "id": "W-12",
@@ -546,7 +546,7 @@
       "expected": "Validasi menolak NIK 16 digit",
       "status": "Pass",
       "evidence": "200 \"[{\\\"error\\\":1},\\\"Anggota #1 tidak valid: NIK harus 16 digit\\\"]\"",
-      "ms": 224
+      "ms": 103
     },
     {
       "id": "W-13",
@@ -563,7 +563,7 @@
       "expected": "Server menolak duplikasi NIK",
       "status": "Pass",
       "evidence": "200 \"[{\\\"error\\\":1},\\\"Gagal menyimpan: Failed query: insert into \\\\\\\"warga\\\\\\\" (\\\\\\\"id\\\\\\\", \\\\\\\"nik\\\\\\\", \\\\\\\"nama\\\\\\\", \\\\\\\"tempat_lahir\\\\\\\", \\\\\\\"tanggal_lahir\\\\\\\", ",
-      "ms": 384
+      "ms": 113
     },
     {
       "id": "W-14",
@@ -580,7 +580,7 @@
       "expected": "Validasi menolak alasan minimal 5 karakter",
       "status": "Pass",
       "evidence": "200 \"[{\\\"errors\\\":1},{\\\"alasan\\\":2},[3],\\\"Alasan perubahan data harus diisi minimal 5 karakter\\\"]\"",
-      "ms": 232
+      "ms": 106
     },
     {
       "id": "W-15",
@@ -597,7 +597,7 @@
       "expected": "Data tersimpan dan diarahkan ke detail",
       "status": "Pass",
       "evidence": "200 \"{\\\"type\\\":\\\"redirect\\\",\\\"status\\\":303,\\\"location\\\":\\\"/kk/2\\\"}\"",
-      "ms": 550
+      "ms": 104
     },
     {
       "id": "W-16",
@@ -613,7 +613,7 @@
       "expected": "Ditolak, pesan pilih berkas CSV",
       "status": "Pass",
       "evidence": "200 \"[{\\\"error\\\":1},\\\"Pilih berkas CSV untuk diimpor.\\\"]\"",
-      "ms": 289
+      "ms": 111
     },
     {
       "id": "W-17",
@@ -630,7 +630,7 @@
       "expected": "Ditolak, tidak ada data untuk diimpor",
       "status": "Pass",
       "evidence": "200 {\"type\":\"failure\",\"status\":400,\"data\":\"[{\\\"error\\\":1},\\\"Berkas CSV kosong atau hanya berisi baris judul header.\\\"]\"}",
-      "ms": 235
+      "ms": 96
     },
     {
       "id": "W-18",
@@ -647,7 +647,7 @@
       "expected": "Data berhasil diimpor, ada ringkasan berhasil",
       "status": "Pass",
       "evidence": "200 {\"type\":\"success\",\"status\":200,\"data\":\"[{\\\"sukses\\\":1,\\\"totalBaris\\\":2,\\\"berhasilCount\\\":2,\\\"gagalCount\\\":3,\\\"errors\\\":4},true,1,0,[]]\"}",
-      "ms": 541
+      "ms": 96
     },
     {
       "id": "W-19",
@@ -664,7 +664,7 @@
       "expected": "Ditolak parameter tidak valid",
       "status": "Pass",
       "evidence": "200 \"[{\\\"error\\\":1},\\\"Parameter tidak valid.\\\"]\"",
-      "ms": 197
+      "ms": 91
     },
     {
       "id": "W-20",
@@ -681,7 +681,7 @@
       "expected": "Ditolak, permintaan tidak ditemukan",
       "status": "Pass",
       "evidence": "200 \"[{\\\"error\\\":1},\\\"Permintaan tidak ditemukan.\\\"]\"",
-      "ms": 227
+      "ms": 89
     },
     {
       "id": "W-21",
@@ -696,7 +696,7 @@
       "expected": "Redirect 301 ke /kk",
       "status": "Pass",
       "evidence": "HTTP 301 -> /kk",
-      "ms": 227
+      "ms": 104
     },
     {
       "id": "KS-01",
@@ -712,7 +712,7 @@
       "expected": "Halaman kas tampil (200)",
       "status": "Pass",
       "evidence": "HTTP 200",
-      "ms": 649
+      "ms": 194
     },
     {
       "id": "KS-02",
@@ -728,7 +728,7 @@
       "expected": "Halaman kas tampil (200)",
       "status": "Pass",
       "evidence": "HTTP 200",
-      "ms": 244
+      "ms": 177
     },
     {
       "id": "KS-03",
@@ -744,7 +744,7 @@
       "expected": "Dialihkan ke /portal",
       "status": "Pass",
       "evidence": "HTTP 302 -> /portal",
-      "ms": 194
+      "ms": 99
     },
     {
       "id": "KS-04",
@@ -762,7 +762,7 @@
       "expected": "Validasi menolak nominal harus > 0",
       "status": "Pass",
       "evidence": "200 \"[{\\\"errorKasRw\\\":1},\\\"Nominal dan keterangan wajib diisi.\\\"]\"",
-      "ms": 209
+      "ms": 111
     },
     {
       "id": "KS-05",
@@ -779,7 +779,7 @@
       "expected": "Validasi menolak nominal negatif",
       "status": "Pass",
       "evidence": "200 \"[{\\\"errorKasRw\\\":1},\\\"Nominal dan keterangan wajib diisi.\\\"]\"",
-      "ms": 200
+      "ms": 90
     },
     {
       "id": "KS-06",
@@ -797,7 +797,7 @@
       "expected": "Validasi menolak keterangan wajib",
       "status": "Pass",
       "evidence": "200 \"[{\\\"errorKasRw\\\":1},\\\"Nominal dan keterangan wajib diisi.\\\"]\"",
-      "ms": 199
+      "ms": 90
     },
     {
       "id": "KS-07",
@@ -815,7 +815,7 @@
       "expected": "Transaksi tersimpan, saldo bertambah",
       "status": "Pass",
       "evidence": "200 \"[{\\\"successKasRw\\\":1},true]\"",
-      "ms": 351
+      "ms": 95
     },
     {
       "id": "KS-08",
@@ -831,7 +831,7 @@
       "expected": "Ditolak 403, hanya Pengurus RW",
       "status": "Pass",
       "evidence": "200 \"[{\\\"errorKasRw\\\":1},\\\"Hanya Pengurus RW yang dapat mencatat Kas RW.\\\"]\"",
-      "ms": 232
+      "ms": 88
     },
     {
       "id": "KS-09",
@@ -849,7 +849,7 @@
       "expected": "Transaksi Kas RT tersimpan",
       "status": "Pass",
       "evidence": "200 \"[{\\\"successKasRt\\\":1},true]\"",
-      "ms": 367
+      "ms": 90
     },
     {
       "id": "KS-10",
@@ -866,7 +866,7 @@
       "expected": "Ditolak, field wajib",
       "status": "Pass",
       "evidence": "200 \"[{\\\"errorKasRt\\\":1},\\\"RT, nominal, dan keterangan wajib diisi.\\\"]\"",
-      "ms": 190
+      "ms": 106
     },
     {
       "id": "KS-11",
@@ -881,7 +881,7 @@
       "expected": "Ditolak 403, hanya Pengurus RW",
       "status": "Pass",
       "evidence": "200 \"[{\\\"errorKategori\\\":1},\\\"Hanya Pengurus RW yang dapat mengelola kategori kas.\\\"]\"",
-      "ms": 217
+      "ms": 111
     },
     {
       "id": "KS-12",
@@ -897,7 +897,7 @@
       "expected": "Ditolak, nama kategori wajib",
       "status": "Pass",
       "evidence": "200 \"[{\\\"errorKategori\\\":1},\\\"Nama kategori wajib diisi.\\\"]\"",
-      "ms": 216
+      "ms": 106
     },
     {
       "id": "KS-13",
@@ -914,7 +914,7 @@
       "expected": "Kategori tersimpan",
       "status": "Pass",
       "evidence": "200 \"[{\\\"successKategori\\\":1},true]\"",
-      "ms": 351
+      "ms": 106
     },
     {
       "id": "KS-14",
@@ -930,7 +930,7 @@
       "expected": "Ditolak, kategori masih digunakan",
       "status": "Pass",
       "evidence": "id=15 200 \"[{\\\"errorHapusKategori\\\":1},\\\"Kategori tidak dapat dihapus karena masih digunakan dalam catatan transaksi Kas RW.\\\"]\"",
-      "ms": 464
+      "ms": 108
     },
     {
       "id": "KS-15",
@@ -945,7 +945,7 @@
       "expected": "Ditolak ID tidak valid",
       "status": "Pass",
       "evidence": "200 \"[{\\\"errorHapusKategori\\\":1},\\\"ID kategori tidak valid.\\\"]\"",
-      "ms": 233
+      "ms": 89
     },
     {
       "id": "KS-16",
@@ -961,7 +961,7 @@
       "expected": "Ditolak format YYYY-MM",
       "status": "Pass",
       "evidence": "200 \"[{\\\"errorSetoran\\\":1},\\\"Periode iuran wajib diisi dengan format YYYY-MM (misal: 2026-10).\\\"]\"",
-      "ms": 242
+      "ms": 87
     },
     {
       "id": "KS-17",
@@ -977,7 +977,7 @@
       "expected": "Ditolak, minimal 1",
       "status": "Pass",
       "evidence": "200 \"[{\\\"errorSetoran\\\":1},\\\"Jumlah KK yang disetor harus berupa angka positif minimal 1.\\\"]\"",
-      "ms": 236
+      "ms": 88
     },
     {
       "id": "KS-18",
@@ -991,9 +991,9 @@
         "transaksiId 99999"
       ],
       "expected": "Ditolak, transaksi tidak ditemukan",
-      "status": "Fail",
-      "evidence": "200 \"[{\\\"successBatalRw\\\":1},true]\"",
-      "ms": 220
+      "status": "Pass",
+      "evidence": "200 \"[{\\\"errorKasRw\\\":1},\\\"Transaksi tidak ditemukan.\\\"]\"",
+      "ms": 87
     },
     {
       "id": "I-01",
@@ -1008,7 +1008,7 @@
       "expected": "Halaman iuran tampil (200)",
       "status": "Pass",
       "evidence": "HTTP 200",
-      "ms": 503
+      "ms": 139
     },
     {
       "id": "I-02",
@@ -1023,7 +1023,7 @@
       "expected": "Halaman iuran scoped RT tampil (200)",
       "status": "Pass",
       "evidence": "HTTP 200",
-      "ms": 389
+      "ms": 151
     },
     {
       "id": "I-03",
@@ -1038,7 +1038,7 @@
       "expected": "Dialihkan ke /portal",
       "status": "Pass",
       "evidence": "HTTP 302 -> /portal",
-      "ms": 239
+      "ms": 105
     },
     {
       "id": "I-04",
@@ -1055,7 +1055,7 @@
       "expected": "Ditolak, nama wajib diisi",
       "status": "Pass",
       "evidence": "200 \"[{\\\"errors\\\":1},{\\\"nama\\\":2},[3],\\\"Nama wajib diisi\\\"]\"",
-      "ms": 285
+      "ms": 105
     },
     {
       "id": "I-05",
@@ -1072,7 +1072,7 @@
       "expected": "Ditolak, nominal harus > 0",
       "status": "Pass",
       "evidence": "200 \"[{\\\"errors\\\":1},{\\\"nominal\\\":2},[3],\\\"Nominal harus lebih dari 0\\\"]\"",
-      "ms": 223
+      "ms": 100
     },
     {
       "id": "I-06",
@@ -1088,7 +1088,7 @@
       "expected": "Ditolak, porsi tidak boleh negatif",
       "status": "Pass",
       "evidence": "200 \"[{\\\"errors\\\":1},{\\\"porsiRw\\\":2},[3],\\\"Porsi RW tidak boleh negatif\\\"]\"",
-      "ms": 243
+      "ms": 100
     },
     {
       "id": "I-07",
@@ -1104,7 +1104,7 @@
       "expected": "Ditolak, enum periode",
       "status": "Pass",
       "evidence": "200 \"[{\\\"errors\\\":1},{\\\"periode\\\":2},[3],\\\"Invalid option: expected one of \\\\\\\"bulanan\\\\\\\"|\\\\\\\"tahunan\\\\\\\"|\\\\\\\"insidental\\\\\\\"\\\"]\"",
-      "ms": 265
+      "ms": 90
     },
     {
       "id": "I-08",
@@ -1122,7 +1122,7 @@
       "expected": "Jenis iuran tersimpan",
       "status": "Pass",
       "evidence": "200 \"{\\\"type\\\":\\\"redirect\\\",\\\"status\\\":303,\\\"location\\\":\\\"/iuran/jenis\\\"}\"",
-      "ms": 361
+      "ms": 90
     },
     {
       "id": "I-09",
@@ -1137,7 +1137,7 @@
       "expected": "Ditolak, jenis masih digunakan",
       "status": "Pass",
       "evidence": "200 \"[{\\\"error\\\":1},\\\"Jenis ini sudah dipakai tagihan. Nonaktifkan saja agar riwayat tetap utuh.\\\"]\"",
-      "ms": 431
+      "ms": 91
     },
     {
       "id": "I-10",
@@ -1153,7 +1153,7 @@
       "expected": "Ditolak 403, bukan milik RT",
       "status": "Pass",
       "evidence": "200 \"[{\\\"error\\\":1},\\\"Anda hanya boleh mengubah jenis iuran milik RT sendiri.\\\"]\"",
-      "ms": 233
+      "ms": 90
     },
     {
       "id": "I-11",
@@ -1169,7 +1169,7 @@
       "expected": "Ditolak, format YYYY-MM",
       "status": "Pass",
       "evidence": "200 \"[{\\\"errors\\\":1},{\\\"periode\\\":2},[3],\\\"Periode harus format YYYY-MM\\\"]\"",
-      "ms": 239
+      "ms": 89
     },
     {
       "id": "I-12",
@@ -1185,7 +1185,7 @@
       "expected": "Ditolak 403, hanya RT tugas",
       "status": "Pass",
       "evidence": "200 \"[{\\\"error\\\":1},\\\"Anda hanya bisa menagih RT tugas Anda.\\\"]\"",
-      "ms": 230
+      "ms": 104
     },
     {
       "id": "I-13",
@@ -1202,7 +1202,7 @@
       "expected": "Tagihan dibuat untuk KK aktif",
       "status": "Pass",
       "evidence": "200 \"[{\\\"sukses\\\":1},{\\\"periode\\\":2,\\\"rtTarget\\\":3,\\\"jumlahKkAktif\\\":4,\\\"jumlahJenis\\\":5,\\\"dibuat\\\":4,\\\"dilewati\\\":6,\\\"totalNominal\\\":7,\\\"totalPorsiRw\\\":6},\\\"2027-0",
-      "ms": 448
+      "ms": 108
     },
     {
       "id": "I-14",
@@ -1219,7 +1219,7 @@
       "expected": "Ditolak, pilih minimal satu jenis",
       "status": "Pass",
       "evidence": "200 \"[{\\\"error\\\":1},\\\"Pilih minimal satu jenis iuran atau satu paket.\\\"]\"",
-      "ms": 223
+      "ms": 113
     },
     {
       "id": "I-15",
@@ -1236,7 +1236,7 @@
       "expected": "Ditolak, jumlah harus > 0",
       "status": "Pass",
       "evidence": "200 \"[{\\\"errors\\\":1},{\\\"jumlah\\\":2},[3],\\\"Jumlah harus lebih dari 0\\\"]\"",
-      "ms": 243
+      "ms": 97
     },
     {
       "id": "I-16",
@@ -1253,7 +1253,7 @@
       "expected": "Ditolak, jumlah melebihi sisa",
       "status": "Pass",
       "evidence": "200 \"[{\\\"error\\\":1},\\\"Jumlah melebihi sisa tagihan (50000).\\\"]\"",
-      "ms": 216
+      "ms": 112
     },
     {
       "id": "I-17",
@@ -1269,7 +1269,7 @@
       "expected": "Ditolak, enum metode",
       "status": "Pass",
       "evidence": "200 \"[{\\\"errors\\\":1},{\\\"metodeBayar\\\":2},[3],\\\"Invalid option: expected one of \\\\\\\"qris\\\\\\\"|\\\\\\\"tunai\\\\\\\"|\\\\\\\"transfer\\\\\\\"\\\"]\"",
-      "ms": 249
+      "ms": 89
     },
     {
       "id": "I-18",
@@ -1287,7 +1287,7 @@
       "expected": "Pembayaran tercatat, status lunas",
       "status": "Pass",
       "evidence": "200 \"{\\\"type\\\":\\\"redirect\\\",\\\"status\\\":303,\\\"location\\\":\\\"/iuran\\\"}\"",
-      "ms": 643
+      "ms": 101
     },
     {
       "id": "I-19",
@@ -1300,9 +1300,9 @@
         "POST /iuran/99999/bayar"
       ],
       "expected": "Ditolak 404",
-      "status": "Fail",
-      "evidence": "500 \"{\\\"type\\\":\\\"error\\\",\\\"error\\\":{\\\"message\\\":\\\"Internal Error\\\"}}\"",
-      "ms": 240
+      "status": "Pass",
+      "evidence": "200 \"[{\\\"error\\\":1},\\\"Tagihan tidak ditemukan.\\\"]\"",
+      "ms": 90
     },
     {
       "id": "I-20",
@@ -1317,7 +1317,7 @@
       "expected": "Rekap tampil (200)",
       "status": "Pass",
       "evidence": "HTTP 200",
-      "ms": 276
+      "ms": 133
     },
     {
       "id": "I-21",
@@ -1333,7 +1333,7 @@
       "expected": "Ditolak, alasan terlalu panjang",
       "status": "Pass",
       "evidence": "200 \"[{\\\"error\\\":1},\\\"Alasan penolakan tidak valid.\\\"]\"",
-      "ms": 193
+      "ms": 91
     },
     {
       "id": "I-22",
@@ -1348,7 +1348,7 @@
       "expected": "Ditolak, konfirmasi tidak ditemukan",
       "status": "Pass",
       "evidence": "200 \"[{\\\"error\\\":1},\\\"Konfirmasi tidak ditemukan.\\\"]\"",
-      "ms": 195
+      "ms": 102
     },
     {
       "id": "I-23",
@@ -1364,7 +1364,7 @@
       "expected": "Ditolak format YYYY-MM",
       "status": "Pass",
       "evidence": "200 \"[{\\\"error\\\":1},\\\"Periode harus format YYYY-MM\\\"]\"",
-      "ms": 193
+      "ms": 109
     },
     {
       "id": "I-24",
@@ -1381,7 +1381,7 @@
       "expected": "Setoran tercatat",
       "status": "Pass",
       "evidence": "200 \"[{\\\"error\\\":1},\\\"Belum ada porsi RW yang bisa disetor untuk periode ini.\\\"]\"",
-      "ms": 206
+      "ms": 115
     },
     {
       "id": "I-25",
@@ -1397,7 +1397,39 @@
       "expected": "Ditolak, setoran tidak ditemukan",
       "status": "Pass",
       "evidence": "200 \"[{\\\"error\\\":1},\\\"Setoran tidak ditemukan.\\\"]\"",
-      "ms": 191
+      "ms": 112
+    },
+    {
+      "id": "KS-19",
+      "module": "Kas",
+      "test": "Otorisasi",
+      "type": "Negatif",
+      "testCase": "Pengurus RT mencatat transaksi Kas RW lewat /kas/tambah",
+      "pre": "Login pengurus RT",
+      "steps": [
+        "POST /kas/tambah",
+        "jenis pemasukan",
+        "nominal 1234"
+      ],
+      "expected": "Ditolak 403, Kas RW hanya dibaca Pengurus RT",
+      "status": "Pass",
+      "evidence": "403 \"{\\\"type\\\":\\\"error\\\",\\\"error\\\":{\\\"message\\\":\\\"Hanya Pengurus RW yang dapat mengubah Kas RW.\\\"}}\"; tersimpan=0",
+      "ms": 123
+    },
+    {
+      "id": "KS-20",
+      "module": "Kas",
+      "test": "Otorisasi",
+      "type": "Negatif",
+      "testCase": "Pengurus RT membuka halaman kategori Kas RW",
+      "pre": "Login pengurus RT",
+      "steps": [
+        "Buka /kas/kategori"
+      ],
+      "expected": "Ditolak 403",
+      "status": "Pass",
+      "evidence": "HTTP 403",
+      "ms": 124
     },
     {
       "id": "P-01",
@@ -1412,7 +1444,7 @@
       "expected": "Daftar pengumuman tampil (200)",
       "status": "Pass",
       "evidence": "HTTP 200",
-      "ms": 260
+      "ms": 146
     },
     {
       "id": "P-02",
@@ -1427,7 +1459,7 @@
       "expected": "Dialihkan ke /portal",
       "status": "Pass",
       "evidence": "HTTP 302 -> /portal",
-      "ms": 188
+      "ms": 101
     },
     {
       "id": "P-03",
@@ -1444,7 +1476,7 @@
       "expected": "Ditolak, judul & isi wajib",
       "status": "Pass",
       "evidence": "200 \"[{\\\"errors\\\":1,\\\"values\\\":6},{\\\"judul\\\":2,\\\"isi\\\":4},[3],\\\"Judul wajib diisi\\\",[5],\\\"Isi wajib diisi\\\",{\\\"judul\\\":7,\\\"isi\\\":7,\\\"kategori\\\":8,\\\"tanggalMulai\\\":-",
-      "ms": 224
+      "ms": 93
     },
     {
       "id": "P-04",
@@ -1462,7 +1494,7 @@
       "expected": "Ditolak, tanggal selesai tidak boleh sebelum mulai",
       "status": "Pass",
       "evidence": "200 \"[{\\\"errors\\\":1,\\\"values\\\":4},{\\\"tanggalSelesaiEvent\\\":2},[3],\\\"Tanggal selesai event tidak boleh sebelum tanggal mulai event\\\",{\\\"judul\\\":5,\\\"isi\\\":6,\\\"kategori\\\":7,\\\"tanggalMulai\\\":-1,\\\"tanggalSeles",
-      "ms": 227
+      "ms": 112
     },
     {
       "id": "P-05",
@@ -1479,7 +1511,7 @@
       "expected": "Ditolak, enum kategori",
       "status": "Pass",
       "evidence": "200 \"[{\\\"errors\\\":1,\\\"values\\\":4},{\\\"kategori\\\":2},[3],\\\"Invalid option: expected one of \\\\\\\"umum\\\\\\\"|\\\\\\\"kegiatan\\\\\\\"|\\\\\\\"keuangan\\\\\\\"|\\\\\\\"darurat\\\\\\\"\\\",{\\\"judul\\\":5,\\\"isi\\\":6,\\\"kateg",
-      "ms": 241
+      "ms": 95
     },
     {
       "id": "P-06",
@@ -1496,7 +1528,7 @@
       "expected": "Ditolak, tanggal mulai wajib",
       "status": "Pass",
       "evidence": "200 \"[{\\\"errors\\\":1,\\\"values\\\":4},{\\\"tanggalMulaiEvent\\\":2},[3],\\\"Tanggal mulai event wajib diisi jika tanggal selesai event diisi\\\",{\\\"judul\\\":5,\\\"isi\\\":6,\\\"kategori\\\":7,\\\"tanggalMulai\\\":-1,\\\"tanggalSele",
-      "ms": 225
+      "ms": 102
     },
     {
       "id": "P-07",
@@ -1515,7 +1547,7 @@
       "expected": "Pengumuman tersimpan dan notifikasi disiarkan",
       "status": "Pass",
       "evidence": "200 \"{\\\"type\\\":\\\"redirect\\\",\\\"status\\\":303,\\\"location\\\":\\\"/pengumuman\\\"}\"; row=1",
-      "ms": 565
+      "ms": 107
     },
     {
       "id": "P-08",
@@ -1532,7 +1564,7 @@
       "expected": "Ditolak validasi tanggal",
       "status": "Pass",
       "evidence": "id=1 200 \"[{\\\"errors\\\":1,\\\"values\\\":4},{\\\"tanggalSelesaiEvent\\\":2},[3],\\\"Tanggal selesai event tidak boleh sebelum tanggal mulai event\\\",{\\\"judul\\\":5,\\\"isi\\\":6,\\\"kategori\\\":7,\\\"tanggalMulai",
-      "ms": 232
+      "ms": 103
     },
     {
       "id": "P-09",
@@ -1549,7 +1581,7 @@
       "expected": "Perubahan tersimpan",
       "status": "Pass",
       "evidence": "id=1 200 \"{\\\"type\\\":\\\"redirect\\\",\\\"status\\\":303,\\\"location\\\":\\\"/pengumuman\\\"}\"",
-      "ms": 363
+      "ms": 91
     },
     {
       "id": "P-10",
@@ -1564,7 +1596,7 @@
       "expected": "Status tampil berubah",
       "status": "Pass",
       "evidence": "id=1 200 \"{\\\"type\\\":\\\"redirect\\\",\\\"status\\\":303,\\\"location\\\":\\\"/pengumuman\\\"}\"",
-      "ms": 358
+      "ms": 92
     },
     {
       "id": "P-11",
@@ -1580,22 +1612,22 @@
       "expected": "Ditolak 403, hanya pengumuman RT sendiri",
       "status": "Pass",
       "evidence": "id=2 200 \"[{\\\"error\\\":1},\\\"Anda hanya boleh mengubah pengumuman RT sendiri.\\\"]\"",
-      "ms": 764
+      "ms": 183
     },
     {
       "id": "P-12",
       "module": "Pengumuman",
-      "test": "Hapus",
+      "test": "Arsip",
       "type": "Positif",
-      "testCase": "Hapus pengumuman milik sendiri",
+      "testCase": "Arsipkan pengumuman milik sendiri (SF-PG-02)",
       "pre": "Pengumuman hasil P-07 ada",
       "steps": [
-        "Klik hapus"
+        "Klik arsipkan"
       ],
-      "expected": "Pengumuman terhapus",
+      "expected": "Pengumuman tetap tersimpan tetapi tidak ditampilkan ke warga",
       "status": "Pass",
-      "evidence": "id=1 200, remaining=0",
-      "ms": 414
+      "evidence": "id=1 200, tersimpan=1, ditampilkan=false",
+      "ms": 94
     },
     {
       "id": "P-13",
@@ -1610,7 +1642,7 @@
       "expected": "Ditolak ID tidak valid",
       "status": "Pass",
       "evidence": "200 \"[{\\\"error\\\":1},\\\"ID pengumuman tidak valid.\\\"]\"",
-      "ms": 246
+      "ms": 113
     },
     {
       "id": "S-01",
@@ -1625,7 +1657,7 @@
       "expected": "Daftar surat tampil (200)",
       "status": "Pass",
       "evidence": "HTTP 200",
-      "ms": 274
+      "ms": 193
     },
     {
       "id": "S-02",
@@ -1640,7 +1672,7 @@
       "expected": "Dialihkan ke /portal",
       "status": "Pass",
       "evidence": "HTTP 302 -> /portal",
-      "ms": 222
+      "ms": 108
     },
     {
       "id": "S-03",
@@ -1658,7 +1690,7 @@
       "expected": "Ditolak, jenis surat tidak valid",
       "status": "Pass",
       "evidence": "200 \"[{\\\"errors\\\":1},{\\\"jenis\\\":2},[3],\\\"Pilih jenis surat yang valid\\\"]\"",
-      "ms": 239
+      "ms": 113
     },
     {
       "id": "S-04",
@@ -1676,110 +1708,109 @@
       "expected": "Ditolak, minimal 5 karakter",
       "status": "Pass",
       "evidence": "200 \"[{\\\"errors\\\":1},{\\\"keperluan\\\":2},[3],\\\"Keperluan harus diisi minimal 5 karakter\\\"]\"",
-      "ms": 452
+      "ms": 95
     },
     {
       "id": "S-05",
       "module": "Surat",
       "test": "Ajukan",
-      "type": "Negatif",
-      "testCase": "Ajukan surat tanpa memilih pihak penanda tangan",
+      "type": "Positif",
+      "testCase": "Pengajuan surat selalu meminta TTD RT dan RW",
       "pre": "Login warga",
       "steps": [
         "Buka ajukan surat",
-        "jenis skck",
+        "jenis domisili",
         "keperluan valid",
-        "tidak centang RT/RW"
+        "Kirim (tanpa memilih pihak)"
       ],
-      "expected": "Ditolak, pilih minimal satu pihak",
+      "expected": "Surat tersimpan dengan butuh TTD RT dan butuh TTD RW",
       "status": "Pass",
-      "evidence": "200 \"[{\\\"errors\\\":1},{\\\"butuhTtdRt\\\":2},[3],\\\"Pilih minimal satu pihak yang perlu menandatangani surat.\\\"]\"",
-      "ms": 199
+      "evidence": "200; row={\"butuh_ttd_rt\":true,\"butuh_ttd_rw\":true}",
+      "ms": 99
     },
     {
       "id": "S-06",
       "module": "Surat",
       "test": "Ajukan",
       "type": "Positif",
-      "testCase": "Ajukan surat valid dengan TTD RT",
+      "testCase": "Ajukan surat valid",
       "pre": "Login warga",
       "steps": [
         "Buka ajukan surat",
-        "jenis skck",
+        "jenis sktm",
         "keperluan valid",
-        "centang TTD RT",
         "Kirim"
       ],
       "expected": "Surat tersimpan status diajukan",
       "status": "Pass",
-      "evidence": "200 \"{\\\"type\\\":\\\"redirect\\\",\\\"status\\\":303,\\\"location\\\":\\\"/portal#surat\\\"}\"; row={\"id\":6,\"status\":\"diajukan\"}",
-      "ms": 371
+      "evidence": "200 \"{\\\"type\\\":\\\"redirect\\\",\\\"status\\\":303,\\\"location\\\":\\\"/portal/surat\\\"}\"; row={\"id\":2,\"status\":\"diajukan\"}",
+      "ms": 96
     },
     {
       "id": "S-07",
       "module": "Surat",
       "test": "Tanda Tangan",
       "type": "Positif",
-      "testCase": "Pengurus RT menandatangani surat RT-nya",
-      "pre": "Surat S-06 butuh TTD RT",
+      "testCase": "Pengurus RT menandatangani lebih dulu: surat belum terbit",
+      "pre": "Surat S-06 diajukan",
       "steps": [
         "Login pengurus RT",
         "Buka surat",
         "Klik tandatangani"
       ],
-      "expected": "Surat terbit (jika TTD lengkap)",
+      "expected": "Status menjadi menunggu_ttd (menunggu TTD RW), belum terbit",
       "status": "Pass",
-      "evidence": "id=6 200 \"[{\\\"success\\\":1,\\\"nomorSurat\\\":2,\\\"status\\\":3},true,\\\"01/06/November/2026/00002\\\",\\\"terbit\\\"]\"; status=terbit",
-      "ms": 466
+      "evidence": "id=2 200; status=menunggu_ttd",
+      "ms": 124
     },
     {
       "id": "S-08",
       "module": "Surat",
       "test": "Tanda Tangan",
-      "type": "Negatif",
-      "testCase": "Pengurus RW menandatangani surat yang tidak meminta TTD RW",
-      "pre": "Surat id 3 hanya butuh TTD RT",
+      "type": "Positif",
+      "testCase": "Pengurus RW menandatangani setelah RT: surat terbit bernomor",
+      "pre": "Surat S-07 sudah TTD RT",
       "steps": [
-        "Login admin",
-        "POST tandatangani surat id 3"
+        "Login pengurus RW",
+        "Buka surat",
+        "Klik tandatangani"
       ],
-      "expected": "Ditolak 403, surat tidak meminta TTD RW",
+      "expected": "Status terbit dan nomor surat terisi",
       "status": "Pass",
-      "evidence": "200 \"[{\\\"error\\\":1},\\\"Surat ini tidak meminta tanda tangan RW.\\\"]\"",
-      "ms": 238
+      "evidence": "id=2 200; status=terbit; nomor=01/06/Desember/2026/00001",
+      "ms": 108
     },
     {
       "id": "S-09",
       "module": "Surat",
-      "test": "Tolak",
+      "test": "Tanda Tangan",
       "type": "Negatif",
-      "testCase": "Pengurus RW menolak surat yang tidak meminta TTD RW",
-      "pre": "Surat id 3 hanya butuh TTD RT",
+      "testCase": "Warga mencoba menandatangani surat",
+      "pre": "Login warga",
       "steps": [
-        "Login admin",
-        "POST tolak surat id 3"
+        "POST tandatangani surat S-06"
       ],
-      "expected": "Ditolak 403",
+      "expected": "Ditolak: warga tidak boleh membuka area pengurus",
       "status": "Pass",
-      "evidence": "200 \"[{\\\"error\\\":1},\\\"Surat ini tidak meminta tanda tangan RW.\\\"]\"",
-      "ms": 250
+      "evidence": "200 \"{\\\"type\\\":\\\"redirect\\\",\\\"status\\\":302,\\\"location\\\":\\\"/portal\\\"}\" -> /portal",
+      "ms": 107
     },
     {
       "id": "S-10",
       "module": "Surat",
       "test": "Tolak",
       "type": "Positif",
-      "testCase": "Pengurus RT menolak surat RT-nya",
-      "pre": "Surat id 3 diajukan, butuh TTD RT",
+      "testCase": "Pengurus RT menolak surat RT-nya yang masih diproses",
+      "pre": "Surat S-05 berstatus diajukan",
       "steps": [
         "Login pengurus RT",
-        "POST tolak surat id 3",
+        "POST tolak surat S-05",
         "isi alasan"
       ],
       "expected": "Surat berstatus ditolak",
       "status": "Pass",
-      "evidence": "200 \"[{\\\"success\\\":1},true]\"; status=ditolak",
-      "ms": 527
+      "evidence": "id=1 200 \"[{\\\"success\\\":1},true]\"; status=ditolak",
+      "ms": 124
     },
     {
       "id": "S-11",
@@ -1787,15 +1818,15 @@
       "test": "Tolak",
       "type": "Negatif",
       "testCase": "Menolak surat yang sudah terbit",
-      "pre": "Surat id 1 status terbit",
+      "pre": "Surat S-08 terbit",
       "steps": [
         "Login pengurus RT",
-        "POST tolak surat id 1"
+        "POST tolak surat S-08"
       ],
       "expected": "Ditolak, surat terbit tidak bisa diubah",
       "status": "Pass",
       "evidence": "200 \"[{\\\"error\\\":1},\\\"Surat yang sudah terbit atau ditolak tidak bisa diubah lagi.\\\"]\"",
-      "ms": 230
+      "ms": 102
     },
     {
       "id": "S-12",
@@ -1803,14 +1834,14 @@
       "test": "Cetak",
       "type": "Positif",
       "testCase": "Cetak surat yang sudah terbit",
-      "pre": "Surat id 1 terbit",
+      "pre": "Surat S-08 terbit",
       "steps": [
-        "Buka /surat/1/cetak"
+        "Buka /surat/{id}/cetak"
       ],
-      "expected": "Dialihkan ke halaman cetak portal dan halaman cetak tampil",
+      "expected": "Halaman cetak tampil (langsung atau lewat pengalihan)",
       "status": "Pass",
-      "evidence": "staff 302 -> /portal/surat/1/cetak; portal 200",
-      "ms": 459
+      "evidence": "staff 302 -> /portal/surat/2/cetak; tujuan 200",
+      "ms": 184
     },
     {
       "id": "S-13",
@@ -1827,7 +1858,7 @@
       "expected": "404, bukan pemilik surat",
       "status": "Pass",
       "evidence": "surat=404",
-      "ms": 985
+      "ms": 319
     },
     {
       "id": "R-01",
@@ -1842,7 +1873,7 @@
       "expected": "Halaman tampil (200)",
       "status": "Pass",
       "evidence": "HTTP 200",
-      "ms": 339
+      "ms": 198
     },
     {
       "id": "R-02",
@@ -1857,7 +1888,7 @@
       "expected": "Halaman tampil (200)",
       "status": "Pass",
       "evidence": "HTTP 200",
-      "ms": 211
+      "ms": 130
     },
     {
       "id": "R-03",
@@ -1872,7 +1903,7 @@
       "expected": "Halaman tampil (200)",
       "status": "Pass",
       "evidence": "HTTP 200",
-      "ms": 220
+      "ms": 146
     },
     {
       "id": "R-04",
@@ -1887,22 +1918,22 @@
       "expected": "Halaman tampil (200)",
       "status": "Pass",
       "evidence": "HTTP 200",
-      "ms": 235
+      "ms": 143
     },
     {
       "id": "R-05",
       "module": "Pengaturan",
       "test": "Akses",
       "type": "Positif",
-      "testCase": "Pengurus RW membuka /pengaturan/ttd",
+      "testCase": "Pengurus RW membuka /pengaturan/galeri",
       "pre": "Login admin",
       "steps": [
-        "Buka /pengaturan/ttd"
+        "Buka /pengaturan/galeri"
       ],
       "expected": "Halaman tampil (200)",
       "status": "Pass",
       "evidence": "HTTP 200",
-      "ms": 211
+      "ms": 163
     },
     {
       "id": "R-06",
@@ -1917,7 +1948,7 @@
       "expected": "Ditolak 403, area Pengaturan hanya admin",
       "status": "Pass",
       "evidence": "HTTP 403",
-      "ms": 179
+      "ms": 106
     },
     {
       "id": "R-07",
@@ -1932,7 +1963,7 @@
       "expected": "Ditolak 403, area Pengaturan hanya admin",
       "status": "Pass",
       "evidence": "HTTP 403",
-      "ms": 175
+      "ms": 93
     },
     {
       "id": "R-08",
@@ -1947,7 +1978,7 @@
       "expected": "Ditolak 403, area Pengaturan hanya admin",
       "status": "Pass",
       "evidence": "HTTP 403",
-      "ms": 183
+      "ms": 94
     },
     {
       "id": "R-09",
@@ -1961,8 +1992,8 @@
       ],
       "expected": "Akses ditolak (403) atau dialihkan ke /portal",
       "status": "Pass",
-      "evidence": "HTTP 403 -> null",
-      "ms": 199
+      "evidence": "HTTP 302 -> /portal",
+      "ms": 93
     },
     {
       "id": "R-10",
@@ -1976,8 +2007,8 @@
       ],
       "expected": "Akses ditolak (403) atau dialihkan ke /login",
       "status": "Pass",
-      "evidence": "HTTP 403 -> null",
-      "ms": 3
+      "evidence": "HTTP 302 -> /login",
+      "ms": 6
     },
     {
       "id": "R-11",
@@ -1996,7 +2027,7 @@
       "expected": "Ditolak, email tidak valid",
       "status": "Pass",
       "evidence": "200 \"[{\\\"error\\\":1},\\\"Email tidak valid\\\"]\"",
-      "ms": 206
+      "ms": 92
     },
     {
       "id": "R-12",
@@ -2012,7 +2043,7 @@
       "expected": "Ditolak, minimal 8 karakter",
       "status": "Pass",
       "evidence": "200 \"[{\\\"error\\\":1},\\\"Kata sandi minimal 8 karakter\\\"]\"",
-      "ms": 216
+      "ms": 92
     },
     {
       "id": "R-13",
@@ -2028,7 +2059,7 @@
       "expected": "Ditolak, nama wajib",
       "status": "Pass",
       "evidence": "200 \"[{\\\"error\\\":1},\\\"Nama wajib diisi\\\"]\"",
-      "ms": 222
+      "ms": 114
     },
     {
       "id": "R-14",
@@ -2044,7 +2075,7 @@
       "expected": "Ditolak, format role tidak valid",
       "status": "Pass",
       "evidence": "200 \"[{\\\"error\\\":1},\\\"Format role tidak valid\\\"]\"",
-      "ms": 311
+      "ms": 117
     },
     {
       "id": "R-15",
@@ -2062,8 +2093,8 @@
       ],
       "expected": "Akun berhasil dibuat",
       "status": "Pass",
-      "evidence": "200 \"[{\\\"sukses\\\":1},\\\"Akun user80116@test.id berhasil dibuat.\\\"]\"",
-      "ms": 549
+      "evidence": "200 \"[{\\\"sukses\\\":1},\\\"Akun user32206@test.id berhasil dibuat.\\\"]\"",
+      "ms": 217
     },
     {
       "id": "R-16",
@@ -2079,7 +2110,7 @@
       "expected": "Ditolak, minimal 1",
       "status": "Pass",
       "evidence": "200 \"[{\\\"error\\\":1},\\\"Nomor RT minimal 1\\\"]\"",
-      "ms": 263
+      "ms": 103
     },
     {
       "id": "R-17",
@@ -2095,7 +2126,7 @@
       "expected": "Ditolak, maksimal 99",
       "status": "Pass",
       "evidence": "200 \"[{\\\"error\\\":1},\\\"Nomor RT maksimal 99\\\"]\"",
-      "ms": 213
+      "ms": 91
     },
     {
       "id": "R-18",
@@ -2111,7 +2142,7 @@
       "expected": "Ditolak, RT sudah ada",
       "status": "Pass",
       "evidence": "200 \"[{\\\"error\\\":1},\\\"RT 01 sudah ada.\\\"]\"",
-      "ms": 216
+      "ms": 97
     },
     {
       "id": "R-19",
@@ -2127,7 +2158,7 @@
       "expected": "RT baru dibuat",
       "status": "Pass",
       "evidence": "200 \"[{\\\"sukses\\\":1},\\\"RT 88 ditambahkan.\\\"]\"",
-      "ms": 368
+      "ms": 112
     },
     {
       "id": "R-20",
@@ -2142,7 +2173,7 @@
       "expected": "Ditolak, RT masih dipakai",
       "status": "Pass",
       "evidence": "200 \"[{\\\"error\\\":1},\\\"RT ini masih punya data KK. Pindahkan atau hapus KK-nya lebih dulu.\\\"]\"",
-      "ms": 222
+      "ms": 104
     },
     {
       "id": "R-21",
@@ -2158,7 +2189,7 @@
       "expected": "Ditolak, nama wajib",
       "status": "Pass",
       "evidence": "200 \"[{\\\"error\\\":1},\\\"Nama wajib diisi\\\"]\"",
-      "ms": 208
+      "ms": 93
     },
     {
       "id": "R-22",
@@ -2175,8 +2206,8 @@
       ],
       "expected": "Pengurus tersimpan",
       "status": "Pass",
-      "evidence": "200 \"[{\\\"sukses\\\":1},\\\"Pengurus Pengurus 80116 ditambahkan.\\\"]\"",
-      "ms": 422
+      "evidence": "200 \"[{\\\"sukses\\\":1},\\\"Pengurus Pengurus 32206 ditambahkan.\\\"]\"",
+      "ms": 94
     },
     {
       "id": "R-23",
@@ -2192,7 +2223,7 @@
       "expected": "Ditolak, hanya hex/upload",
       "status": "Pass",
       "evidence": "200 \"[{\\\"error\\\":1},\\\"Gunakan warna hex (#0f172a) atau unggah gambar.\\\"]\"",
-      "ms": 186
+      "ms": 94
     },
     {
       "id": "R-24",
@@ -2208,22 +2239,22 @@
       "expected": "Pengaturan landing tersimpan",
       "status": "Pass",
       "evidence": "200 \"[{\\\"sukses\\\":1},\\\"Pengaturan landing disimpan.\\\"]\"",
-      "ms": 369
+      "ms": 97
     },
     {
       "id": "R-25",
       "module": "Pengaturan",
       "test": "Peran",
       "type": "Positif",
-      "testCase": "/pengaturan/peran dialihkan ke pengguna",
+      "testCase": "Pengurus RW membuka halaman Peran dan Izin",
       "pre": "Login admin",
       "steps": [
         "Buka /pengaturan/peran"
       ],
-      "expected": "Redirect 301 ke /pengaturan/pengguna",
+      "expected": "Halaman tampil (200)",
       "status": "Pass",
-      "evidence": "HTTP 301 -> /pengaturan/pengguna",
-      "ms": 249
+      "evidence": "HTTP 200 -> null",
+      "ms": 161
     },
     {
       "id": "R-26",
@@ -2239,7 +2270,7 @@
       "expected": "Ditolak, slug tidak valid",
       "status": "Pass",
       "evidence": "200 \"[{\\\"error\\\":1},\\\"Slug peran tidak valid.\\\"]\"",
-      "ms": 213
+      "ms": 93
     },
     {
       "id": "PT-01",
@@ -2254,7 +2285,7 @@
       "expected": "Portal tampil (200)",
       "status": "Pass",
       "evidence": "HTTP 200",
-      "ms": 255
+      "ms": 127
     },
     {
       "id": "PT-02",
@@ -2269,7 +2300,7 @@
       "expected": "Portal tampil (200), tidak dialihkan",
       "status": "Pass",
       "evidence": "HTTP 200",
-      "ms": 222
+      "ms": 123
     },
     {
       "id": "PT-03",
@@ -2284,7 +2315,7 @@
       "expected": "Ditolak 401",
       "status": "Pass",
       "evidence": "HTTP 401",
-      "ms": 8
+      "ms": 6
     },
     {
       "id": "PT-04",
@@ -2298,8 +2329,8 @@
       ],
       "expected": "Daftar notifikasi + unreadCount (200)",
       "status": "Pass",
-      "evidence": "HTTP 200 items=7",
-      "ms": 181
+      "evidence": "HTTP 200 items=5",
+      "ms": 93
     },
     {
       "id": "PT-05",
@@ -2314,7 +2345,7 @@
       "expected": "Tidak mengubah notifikasi orang lain (200, aman)",
       "status": "Pass",
       "evidence": "HTTP 200",
-      "ms": 325
+      "ms": 122
     },
     {
       "id": "PT-06",
@@ -2331,7 +2362,7 @@
       "expected": "Ditolak 422 format YYYY-MM-DD",
       "status": "Pass",
       "evidence": "200 \"[{\\\"error\\\":1},\\\"Data tidak valid: tanggalLahir: Format tanggal: YYYY-MM-DD\\\"]\"",
-      "ms": 456
+      "ms": 117
     },
     {
       "id": "PT-07",
@@ -2348,7 +2379,7 @@
       "expected": "Ditolak, tidak ada data diubah",
       "status": "Pass",
       "evidence": "200 \"[{\\\"error\\\":1},\\\"Tidak ada data yang diubah.\\\"]\"",
-      "ms": 285
+      "ms": 105
     },
     {
       "id": "PT-08",
@@ -2365,7 +2396,7 @@
       "expected": "Permintaan dibuat status diajukan",
       "status": "Pass",
       "evidence": "200 \"[{\\\"success\\\":1},true]\"",
-      "ms": 345
+      "ms": 115
     },
     {
       "id": "PT-09",
@@ -2380,7 +2411,7 @@
       "expected": "Ditolak 409, tunggu permintaan selesai",
       "status": "Pass",
       "evidence": "200 \"[{\\\"error\\\":1},\\\"Masih ada permintaan pembaruan yang sedang diproses. Tunggu hingga selesai sebelum mengajukan yang baru.\\\"]\"",
-      "ms": 238
+      "ms": 100
     },
     {
       "id": "PT-10",
@@ -2397,7 +2428,7 @@
       "expected": "Ditolak 403, bukan milik KK Anda",
       "status": "Pass",
       "evidence": "200 \"[{\\\"error\\\":1},\\\"Tagihan bukan milik KK Anda.\\\"]\"",
-      "ms": 254
+      "ms": 94
     },
     {
       "id": "PT-11",
@@ -2412,9 +2443,9 @@
         "jumlah 1000"
       ],
       "expected": "Ditolak, tagihan sudah lunas",
-      "status": "Fail",
-      "evidence": "200 \"[{\\\"sukses\\\":1},\\\"Konfirmasi terkirim. Bendahara akan memverifikasi pembayaran Anda.\\\"]\"",
-      "ms": 401
+      "status": "Pass",
+      "evidence": "200 \"[{\\\"error\\\":1},\\\"Tagihan ini sudah lunas.\\\"]\"",
+      "ms": 96
     },
     {
       "id": "PT-12",
@@ -2430,7 +2461,7 @@
       "expected": "Ditolak, melebihi sisa",
       "status": "Pass",
       "evidence": "200 \"[{\\\"error\\\":1},\\\"Jumlah melebihi sisa tagihan (Rp50.000).\\\"]\"",
-      "ms": 219
+      "ms": 95
     },
     {
       "id": "PT-13",
@@ -2446,7 +2477,7 @@
       "expected": "Ditolak, jumlah harus > 0",
       "status": "Pass",
       "evidence": "200 \"[{\\\"error\\\":1},\\\"Jumlah harus lebih dari 0\\\"]\"",
-      "ms": 207
+      "ms": 96
     },
     {
       "id": "PT-14",
@@ -2462,8 +2493,8 @@
       ],
       "expected": "Konfirmasi tersimpan status menunggu",
       "status": "Pass",
-      "evidence": "200 \"[{\\\"sukses\\\":1},\\\"Konfirmasi terkirim. Bendahara akan memverifikasi pembayaran Anda.\\\"]\"; row={\"id\":2,\"status\":\"menunggu\"}",
-      "ms": 345
+      "evidence": "200 \"[{\\\"sukses\\\":1},\\\"Konfirmasi terkirim. Pengurus akan memverifikasi pembayaran Anda.\\\"]\"; row={\"id\":1,\"status\":\"menunggu\"}",
+      "ms": 106
     },
     {
       "id": "PT-15",
@@ -2478,7 +2509,7 @@
       "expected": "Ditolak, sudah ada konfirmasi menunggu",
       "status": "Pass",
       "evidence": "200 \"[{\\\"error\\\":1},\\\"Sudah ada konfirmasi yang menunggu diproses pengurus.\\\"]\"",
-      "ms": 364
+      "ms": 104
     },
     {
       "id": "PT-16",
@@ -2493,8 +2524,8 @@
       ],
       "expected": "Konfirmasi dibatalkan",
       "status": "Pass",
-      "evidence": "id=2 200, remaining=0",
-      "ms": 384
+      "evidence": "id=1 200, remaining=0",
+      "ms": 118
     },
     {
       "id": "PT-17",
@@ -2508,8 +2539,8 @@
       ],
       "expected": "Konfirmasi baru dibuat",
       "status": "Pass",
-      "evidence": "200 \"[{\\\"sukses\\\":1},\\\"Konfirmasi terkirim. Bendahara akan memverifikasi pembayaran Anda.\\\"]\"",
-      "ms": 359
+      "evidence": "200 \"[{\\\"sukses\\\":1},\\\"Konfirmasi terkirim. Pengurus akan memverifikasi pembayaran Anda.\\\"]\"",
+      "ms": 109
     },
     {
       "id": "M-01",
@@ -2524,7 +2555,7 @@
       "expected": "Ditolak 401",
       "status": "Pass",
       "evidence": "HTTP 401",
-      "ms": 9
+      "ms": 5
     },
     {
       "id": "M-02",
@@ -2539,7 +2570,7 @@
       "expected": "Ditolak 400 tagihan tidak valid",
       "status": "Pass",
       "evidence": "HTTP 400 {}",
-      "ms": 253
+      "ms": 119
     },
     {
       "id": "M-03",
@@ -2555,7 +2586,7 @@
       "expected": "Ditolak 403",
       "status": "Pass",
       "evidence": "HTTP 403 {}",
-      "ms": 183
+      "ms": 95
     },
     {
       "id": "M-04",
@@ -2570,7 +2601,7 @@
       "expected": "Ditolak 403 hanya pengurus",
       "status": "Pass",
       "evidence": "HTTP 403",
-      "ms": 183
+      "ms": 92
     },
     {
       "id": "M-05",
@@ -2585,7 +2616,7 @@
       "expected": "Ditolak 401",
       "status": "Pass",
       "evidence": "HTTP 401",
-      "ms": 3
+      "ms": 4
     },
     {
       "id": "M-06",
@@ -2601,7 +2632,7 @@
       "expected": "Ditolak 400 order id missing",
       "status": "Pass",
       "evidence": "HTTP 400",
-      "ms": 33
+      "ms": 3
     },
     {
       "id": "M-07",
@@ -2617,7 +2648,7 @@
       "expected": "Ditolak 401/403, tidak memproses pembayaran",
       "status": "Pass",
       "evidence": "HTTP 403",
-      "ms": 4
+      "ms": 5
     },
     {
       "id": "M-08",
@@ -2632,7 +2663,7 @@
       "expected": "Ditolak 401",
       "status": "Pass",
       "evidence": "HTTP 401",
-      "ms": 7
+      "ms": 4
     },
     {
       "id": "M-09",
@@ -2647,7 +2678,7 @@
       "expected": "Ditolak 400 order id wajib",
       "status": "Pass",
       "evidence": "HTTP 400",
-      "ms": 216
+      "ms": 92
     },
     {
       "id": "M-10",
@@ -2662,7 +2693,7 @@
       "expected": "Ditolak 404 transaksi tidak ditemukan",
       "status": "Pass",
       "evidence": "HTTP 404",
-      "ms": 176
+      "ms": 96
     },
     {
       "id": "M-11",
@@ -2678,8 +2709,8 @@
       ],
       "expected": "Pembayaran tercatat, konfirmasi diterima",
       "status": "Pass",
-      "evidence": "id=3 200 \"[{\\\"sukses\\\":1},\\\"Konfirmasi pembayaran berhasil disetujui.\\\"]\"; status=diterima",
-      "ms": 725
+      "evidence": "id=2 200 \"[{\\\"sukses\\\":1},\\\"Konfirmasi pembayaran berhasil disetujui.\\\"]\"; status=diterima",
+      "ms": 102
     },
     {
       "id": "M-12",
@@ -2696,8 +2727,8 @@
       ],
       "expected": "Konfirmasi berstatus ditolak",
       "status": "Pass",
-      "evidence": "id=4 200 \"[{\\\"sukses\\\":1},\\\"Konfirmasi pembayaran ditolak.\\\"]\"; status=ditolak",
-      "ms": 670
+      "evidence": "id=3 200 \"[{\\\"sukses\\\":1},\\\"Konfirmasi pembayaran ditolak.\\\"]\"; status=ditolak",
+      "ms": 221
     }
   ]
 }

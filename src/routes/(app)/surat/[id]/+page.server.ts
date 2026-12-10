@@ -326,10 +326,13 @@ export const actions: Actions = {
     }
 
     // Semua TTD yang diminta lengkap → nomor baru terbit di langkah ini.
-    const bln = BULAN_INDO[sekarang.getMonth()];
-    const thn = sekarang.getFullYear();
-    const tanggalTerbit = waktu.slice(0, 10);
-    const prefixPeriode = `${thn}-${String(sekarang.getMonth() + 1).padStart(2, '0')}`;
+    // Tanggal terbit dan nomor surat mengikuti waktu WIB, bukan zona waktu server
+    // (Vercel berjalan dalam UTC, sehingga TTD pukul 00.00–06.59 WIB tercatat sehari lebih awal).
+    const tanggalTerbit = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(sekarang);
+    const [thnStr, blnStr] = tanggalTerbit.split('-');
+    const thn = Number(thnStr);
+    const bln = BULAN_INDO[Number(blnStr) - 1];
+    const prefixPeriode = `${thnStr}-${blnStr}`;
 
     const [hitungan] = await db
       .select({ jumlah: count() })

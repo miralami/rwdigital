@@ -20,11 +20,11 @@
 
 | Scenario ID | Case ID | Test | Type | Test Case | Pre Condition | Steps | Steps Description | Expected Result | Status |
 |---|---|---|---|---|---|---|---|---|---|
-| SC-02 | K-01 | Klaim | Negatif | Klaim tanpa mengisi kolom lengkap | Halaman klaim tersedia | 1-3 | 1) Buka /login mode klaim 2) Kosongkan NIK/No KK/tanggal lahir 3) Kirim | Server menolak dengan 400 dan pesan kolom wajib | **Fail** |
-| SC-02 | K-02 | Klaim | Negatif | Klaim dengan password kurang dari 6 karakter | Data warga valid tersedia | 1-4 | 1) Buka mode klaim 2) Isi data valid 3) Isi password 123 4) Kirim | Server menolak dengan 400, pesan minimal 6 karakter | **Fail** |
-| SC-02 | K-03 | Klaim | Negatif | Klaim dengan NIK tidak cocok dengan No KK | Data kependudukan seed ada | 1-4 | 1) Buka mode klaim 2) Isi NIK warga lain 3) Isi No KK yang tidak berpasangan 4) Kirim | Server menolak, data kependudukan tidak cocok | **Fail** |
-| SC-02 | K-04 | Klaim | Negatif | Klaim akun yang sudah pernah diklaim | Warga Bambang sudah punya user | 1-4 | 1) Buka mode klaim 2) Isi NIK/No KK/tanggal lahir Bambang 3) Isi email & password 4) Kirim | Server menolak karena akun sudah diklaim | **Fail** |
-| SC-02 | K-05 | Klaim | Positif | Klaim akun warga yang belum terhubung dengan data benar | Warga Agus Setiawan belum punya akun | 1-6 | 1) Buka mode klaim 2) Isi NIK 3276010101850002 3) Isi No KK 3276010101000002 4) Isi tanggal lahir 1985-05-15 5) Isi email & password valid 6) Kirim | Klaim berhasil, akun warga dibuat dan tertaut | **Fail** |
+| SC-02 | K-01 | Klaim | Negatif | Klaim tanpa mengisi kolom lengkap | Halaman klaim tersedia | 1-3 | 1) Buka /login mode klaim 2) Kosongkan NIK/No KK/tanggal lahir 3) Kirim | Server menolak dengan 400 dan pesan kolom wajib | Pass |
+| SC-02 | K-02 | Klaim | Negatif | Klaim dengan password kurang dari 6 karakter | Data warga valid tersedia | 1-4 | 1) Buka mode klaim 2) Isi data valid 3) Isi password 123 4) Kirim | Server menolak dengan 400, pesan minimal 6 karakter | Pass |
+| SC-02 | K-03 | Klaim | Negatif | Klaim dengan NIK tidak cocok dengan No KK | Data kependudukan seed ada | 1-4 | 1) Buka mode klaim 2) Isi NIK warga lain 3) Isi No KK yang tidak berpasangan 4) Kirim | Server menolak, data kependudukan tidak cocok | Pass |
+| SC-02 | K-04 | Klaim | Negatif | Klaim akun yang sudah pernah diklaim | Warga Bambang sudah punya user | 1-4 | 1) Buka mode klaim 2) Isi NIK/No KK/tanggal lahir Bambang 3) Isi email & password 4) Kirim | Server menolak karena akun sudah diklaim | Pass |
+| SC-02 | K-05 | Klaim | Positif | Klaim akun warga yang belum terhubung dengan data benar | Warga Agus Setiawan belum punya akun | 1-6 | 1) Buka mode klaim 2) Isi NIK 3276010101850002 3) Isi No KK 3276010101000002 4) Isi tanggal lahir 1985-05-15 5) Isi email & password valid 6) Kirim | Klaim berhasil, akun warga dibuat dan tertaut | Pass |
 
 ### Dashboard (SC-03)
 
@@ -81,7 +81,9 @@
 | SC-05 | KS-15 | Kategori | Negatif | Hapus kategori dengan ID tidak valid | Login admin | 1 | 1) POST hapusKategori id=0 | Ditolak ID tidak valid | Pass |
 | SC-05 | KS-16 | Setoran RT | Negatif | Catat setoran RT dengan periode salah format | Login admin | 1-2 | 1) POST catatSetoranRt 2) periode 2026/11 | Ditolak format YYYY-MM | Pass |
 | SC-05 | KS-17 | Setoran RT | Negatif | Catat setoran RT dengan jumlah KK 0 | Login admin | 1-2 | 1) POST catatSetoranRt 2) jumlahKkDisetor 0 | Ditolak, minimal 1 | Pass |
-| SC-05 | KS-18 | Kas RW | Negatif | Batalkan transaksi kas dengan ID tidak ada | Login admin | 1-2 | 1) POST batalkanKasRw 2) transaksiId 99999 | Ditolak, transaksi tidak ditemukan | **Fail** |
+| SC-05 | KS-18 | Kas RW | Negatif | Batalkan transaksi kas dengan ID tidak ada | Login admin | 1-2 | 1) POST batalkanKasRw 2) transaksiId 99999 | Ditolak, transaksi tidak ditemukan | Pass |
+| SC-05 | KS-19 | Otorisasi | Negatif | Pengurus RT mencatat transaksi Kas RW lewat /kas/tambah | Login pengurus RT | 1-3 | 1) POST /kas/tambah 2) jenis pemasukan 3) nominal 1234 | Ditolak 403, Kas RW hanya dibaca Pengurus RT | Pass |
+| SC-05 | KS-20 | Otorisasi | Negatif | Pengurus RT membuka halaman kategori Kas RW | Login pengurus RT | 1 | 1) Buka /kas/kategori | Ditolak 403 | Pass |
 
 ### Iuran (SC-06)
 
@@ -105,7 +107,7 @@
 | SC-06 | I-16 | Pembayaran | Negatif | Catat pembayaran melebihi sisa tagihan | Tagihan id 2 nominal 50000 | 1-3 | 1) Buka /iuran/2/bayar 2) Jumlah 999999 3) Simpan | Ditolak, jumlah melebihi sisa | Pass |
 | SC-06 | I-17 | Pembayaran | Negatif | Catat pembayaran dengan metode tidak valid | Tagihan id 2 | 1-2 | 1) POST bayar 2) metodeBayar=kripto | Ditolak, enum metode | Pass |
 | SC-06 | I-18 | Pembayaran | Positif | Catat pembayaran tagihan valid | Tagihan id 2 belum bayar | 1-4 | 1) Buka /iuran/2/bayar 2) Jumlah 50000 3) Metode tunai 4) Simpan | Pembayaran tercatat, status lunas | Pass |
-| SC-06 | I-19 | Pembayaran | Negatif | Catat pembayaran untuk tagihan tidak ada | ID 99999 tidak ada | 1 | 1) POST /iuran/99999/bayar | Ditolak 404 | **Fail** |
+| SC-06 | I-19 | Pembayaran | Negatif | Catat pembayaran untuk tagihan tidak ada | ID 99999 tidak ada | 1 | 1) POST /iuran/99999/bayar | Ditolak 404 | Pass |
 | SC-06 | I-20 | Rekap | Positif | Membuka rekap iuran | Login admin | 1 | 1) Buka /iuran/rekap | Rekap tampil (200) | Pass |
 | SC-06 | I-21 | Konfirmasi | Negatif | Tolak konfirmasi dengan alasan > 300 karakter | Konfirmasi id tidak ada tetap validasi alasan | 1-2 | 1) POST /iuran/konfirmasi?/tolak 2) alasan 301 char | Ditolak, alasan terlalu panjang | Pass |
 | SC-06 | I-22 | Konfirmasi | Negatif | Terima konfirmasi yang tidak ada | ID 99999 tidak ada | 1 | 1) POST /iuran/konfirmasi?/terima id=99999 | Ditolak, konfirmasi tidak ditemukan | Pass |
@@ -130,7 +132,7 @@
 | SC-07 | P-09 | Edit | Positif | Edit pengumuman dengan data valid | Pengumuman hasil P-07 ada | 1-3 | 1) Buka edit 2) Ubah judul 3) Simpan | Perubahan tersimpan | Pass |
 | SC-07 | P-10 | Toggle | Positif | Sembunyikan/tampilkan pengumuman | Pengumuman ada | 1 | 1) Klik toggle visibilitas | Status tampil berubah | Pass |
 | SC-07 | P-11 | Otorisasi | Negatif | Pengurus RT menghapus pengumuman milik RW | Pengumuman RW (rtId null) ada | 1-2 | 1) Login pengurus RT 2) POST hapus id pengumuman RW | Ditolak 403, hanya pengumuman RT sendiri | Pass |
-| SC-07 | P-12 | Hapus | Positif | Hapus pengumuman milik sendiri | Pengumuman hasil P-07 ada | 1 | 1) Klik hapus | Pengumuman terhapus | Pass |
+| SC-07 | P-12 | Arsip | Positif | Arsipkan pengumuman milik sendiri (SF-PG-02) | Pengumuman hasil P-07 ada | 1 | 1) Klik arsipkan | Pengumuman tetap tersimpan tetapi tidak ditampilkan ke warga | Pass |
 | SC-07 | P-13 | Hapus | Negatif | Hapus pengumuman dengan ID tidak valid | Login admin | 1 | 1) POST hapus id=0 | Ditolak ID tidak valid | Pass |
 
 ### Surat (SC-08)
@@ -141,14 +143,14 @@
 | SC-08 | S-02 | Akses | Negatif | Warga membuka modul surat staf | Login warga | 1 | 1) Buka /surat | Dialihkan ke /portal | Pass |
 | SC-08 | S-03 | Ajukan | Negatif | Ajukan surat dengan jenis tidak valid | Login warga | 1-4 | 1) Buka /portal/surat/ajukan 2) jenis=surat-sakti 3) keperluan valid 4) pilih TTD RT | Ditolak, jenis surat tidak valid | Pass |
 | SC-08 | S-04 | Ajukan | Negatif | Ajukan surat dengan keperluan kurang dari 5 karakter | Login warga | 1-4 | 1) Buka ajukan surat 2) keperluan "abc" 3) jenis skck 4) pilih TTD RT | Ditolak, minimal 5 karakter | Pass |
-| SC-08 | S-05 | Ajukan | Negatif | Ajukan surat tanpa memilih pihak penanda tangan | Login warga | 1-4 | 1) Buka ajukan surat 2) jenis skck 3) keperluan valid 4) tidak centang RT/RW | Ditolak, pilih minimal satu pihak | Pass |
-| SC-08 | S-06 | Ajukan | Positif | Ajukan surat valid dengan TTD RT | Login warga | 1-5 | 1) Buka ajukan surat 2) jenis skck 3) keperluan valid 4) centang TTD RT 5) Kirim | Surat tersimpan status diajukan | Pass |
-| SC-08 | S-07 | Tanda Tangan | Positif | Pengurus RT menandatangani surat RT-nya | Surat S-06 butuh TTD RT | 1-3 | 1) Login pengurus RT 2) Buka surat 3) Klik tandatangani | Surat terbit (jika TTD lengkap) | Pass |
-| SC-08 | S-08 | Tanda Tangan | Negatif | Pengurus RW menandatangani surat yang tidak meminta TTD RW | Surat id 3 hanya butuh TTD RT | 1-2 | 1) Login admin 2) POST tandatangani surat id 3 | Ditolak 403, surat tidak meminta TTD RW | Pass |
-| SC-08 | S-09 | Tolak | Negatif | Pengurus RW menolak surat yang tidak meminta TTD RW | Surat id 3 hanya butuh TTD RT | 1-2 | 1) Login admin 2) POST tolak surat id 3 | Ditolak 403 | Pass |
-| SC-08 | S-10 | Tolak | Positif | Pengurus RT menolak surat RT-nya | Surat id 3 diajukan, butuh TTD RT | 1-3 | 1) Login pengurus RT 2) POST tolak surat id 3 3) isi alasan | Surat berstatus ditolak | Pass |
-| SC-08 | S-11 | Tolak | Negatif | Menolak surat yang sudah terbit | Surat id 1 status terbit | 1-2 | 1) Login pengurus RT 2) POST tolak surat id 1 | Ditolak, surat terbit tidak bisa diubah | Pass |
-| SC-08 | S-12 | Cetak | Positif | Cetak surat yang sudah terbit | Surat id 1 terbit | 1 | 1) Buka /surat/1/cetak | Dialihkan ke halaman cetak portal dan halaman cetak tampil | Pass |
+| SC-08 | S-05 | Ajukan | Positif | Pengajuan surat selalu meminta TTD RT dan RW | Login warga | 1-4 | 1) Buka ajukan surat 2) jenis domisili 3) keperluan valid 4) Kirim (tanpa memilih pihak) | Surat tersimpan dengan butuh TTD RT dan butuh TTD RW | Pass |
+| SC-08 | S-06 | Ajukan | Positif | Ajukan surat valid | Login warga | 1-4 | 1) Buka ajukan surat 2) jenis sktm 3) keperluan valid 4) Kirim | Surat tersimpan status diajukan | Pass |
+| SC-08 | S-07 | Tanda Tangan | Positif | Pengurus RT menandatangani lebih dulu: surat belum terbit | Surat S-06 diajukan | 1-3 | 1) Login pengurus RT 2) Buka surat 3) Klik tandatangani | Status menjadi menunggu_ttd (menunggu TTD RW), belum terbit | Pass |
+| SC-08 | S-08 | Tanda Tangan | Positif | Pengurus RW menandatangani setelah RT: surat terbit bernomor | Surat S-07 sudah TTD RT | 1-3 | 1) Login pengurus RW 2) Buka surat 3) Klik tandatangani | Status terbit dan nomor surat terisi | Pass |
+| SC-08 | S-09 | Tanda Tangan | Negatif | Warga mencoba menandatangani surat | Login warga | 1 | 1) POST tandatangani surat S-06 | Ditolak: warga tidak boleh membuka area pengurus | Pass |
+| SC-08 | S-10 | Tolak | Positif | Pengurus RT menolak surat RT-nya yang masih diproses | Surat S-05 berstatus diajukan | 1-3 | 1) Login pengurus RT 2) POST tolak surat S-05 3) isi alasan | Surat berstatus ditolak | Pass |
+| SC-08 | S-11 | Tolak | Negatif | Menolak surat yang sudah terbit | Surat S-08 terbit | 1-2 | 1) Login pengurus RT 2) POST tolak surat S-08 | Ditolak, surat terbit tidak bisa diubah | Pass |
+| SC-08 | S-12 | Cetak | Positif | Cetak surat yang sudah terbit | Surat S-08 terbit | 1 | 1) Buka /surat/{id}/cetak | Halaman cetak tampil (langsung atau lewat pengalihan) | Pass |
 | SC-08 | S-13 | Detail | Negatif | Warga membuka surat milik warga lain lewat portal | Surat id 3 milik warga 1; akun warga baru tertaut warga 3 | 1-3 | 1) Buat akun warga tertaut warga 3 2) Login akun itu 3) Buka /portal/surat/3 | 404, bukan pemilik surat | Pass |
 
 ### Pengaturan (SC-09)
@@ -159,7 +161,7 @@
 | SC-09 | R-02 | Akses | Positif | Pengurus RW membuka /pengaturan/rt | Login admin | 1 | 1) Buka /pengaturan/rt | Halaman tampil (200) | Pass |
 | SC-09 | R-03 | Akses | Positif | Pengurus RW membuka /pengaturan/pengurus | Login admin | 1 | 1) Buka /pengaturan/pengurus | Halaman tampil (200) | Pass |
 | SC-09 | R-04 | Akses | Positif | Pengurus RW membuka /pengaturan/landing | Login admin | 1 | 1) Buka /pengaturan/landing | Halaman tampil (200) | Pass |
-| SC-09 | R-05 | Akses | Positif | Pengurus RW membuka /pengaturan/ttd | Login admin | 1 | 1) Buka /pengaturan/ttd | Halaman tampil (200) | Pass |
+| SC-09 | R-05 | Akses | Positif | Pengurus RW membuka /pengaturan/galeri | Login admin | 1 | 1) Buka /pengaturan/galeri | Halaman tampil (200) | Pass |
 | SC-09 | R-06 | Otorisasi | Negatif | Pengurus RT membuka /pengaturan/pengguna | Login pengurus RT | 1 | 1) Buka /pengaturan/pengguna | Ditolak 403, area Pengaturan hanya admin | Pass |
 | SC-09 | R-07 | Otorisasi | Negatif | Pengurus RT membuka /pengaturan/rt | Login pengurus RT | 1 | 1) Buka /pengaturan/rt | Ditolak 403, area Pengaturan hanya admin | Pass |
 | SC-09 | R-08 | Otorisasi | Negatif | Pengurus RT membuka /pengaturan/pengurus | Login pengurus RT | 1 | 1) Buka /pengaturan/pengurus | Ditolak 403, area Pengaturan hanya admin | Pass |
@@ -179,7 +181,7 @@
 | SC-09 | R-22 | Pengurus | Positif | Tambah pengurus valid | Login admin | 1-4 | 1) POST tambah pengurus 2) jabatan Ketua 3) nama valid 4) RT 01 | Pengurus tersimpan | Pass |
 | SC-09 | R-23 | Landing | Negatif | Simpan landing dengan background berbahaya | Login admin | 1-2 | 1) POST /pengaturan/landing?/simpan 2) heroBackground javascript:alert(1) | Ditolak, hanya hex/upload | Pass |
 | SC-09 | R-24 | Landing | Positif | Simpan landing dengan warna hex valid | Login admin | 1-2 | 1) POST simpan 2) heroBackground #0f172a | Pengaturan landing tersimpan | Pass |
-| SC-09 | R-25 | Peran | Positif | /pengaturan/peran dialihkan ke pengguna | Login admin | 1 | 1) Buka /pengaturan/peran | Redirect 301 ke /pengaturan/pengguna | Pass |
+| SC-09 | R-25 | Peran | Positif | Pengurus RW membuka halaman Peran dan Izin | Login admin | 1 | 1) Buka /pengaturan/peran | Halaman tampil (200) | Pass |
 | SC-09 | R-26 | Peran | Negatif | Tambah peran dengan slug tidak valid | Login admin | 1-2 | 1) POST tambahPeran 2) nama "Peran Baru!" | Ditolak, slug tidak valid | Pass |
 
 ### Portal Warga (SC-10)
@@ -196,7 +198,7 @@
 | SC-10 | PT-08 | Pembaruan Data | Positif | Ajukan pembaruan data warga valid | Login warga, tidak ada permintaan aktif | 1-3 | 1) Buka /portal/perbaruan 2) Ubah pekerjaan 3) Kirim | Permintaan dibuat status diajukan | Pass |
 | SC-10 | PT-09 | Pembaruan Data | Negatif | Ajukan pembaruan kedua saat masih ada yang aktif | Sudah ada permintaan aktif dari PT-08 | 1 | 1) Kirim permintaan baru | Ditolak 409, tunggu permintaan selesai | Pass |
 | SC-10 | PT-10 | Konfirmasi Bayar | Negatif | Konfirmasi tagihan milik KK lain | Tagihan id 2 milik KK 2 | 1-3 | 1) POST /portal/iuran?/ajukan 2) tagihanId 2 3) jumlah 1000 | Ditolak 403, bukan milik KK Anda | Pass |
-| SC-10 | PT-11 | Konfirmasi Bayar | Negatif | Konfirmasi tagihan yang sudah lunas | Tagihan id 1 lunas | 1-3 | 1) POST ajukan 2) tagihanId 1 3) jumlah 1000 | Ditolak, tagihan sudah lunas | **Fail** |
+| SC-10 | PT-11 | Konfirmasi Bayar | Negatif | Konfirmasi tagihan yang sudah lunas | Tagihan id 1 lunas | 1-3 | 1) POST ajukan 2) tagihanId 1 3) jumlah 1000 | Ditolak, tagihan sudah lunas | Pass |
 | SC-10 | PT-12 | Konfirmasi Bayar | Negatif | Konfirmasi jumlah melebihi sisa tagihan | Tagihan id 9 nominal 50000 | 1-2 | 1) POST ajukan 2) jumlah 999999 | Ditolak, melebihi sisa | Pass |
 | SC-10 | PT-13 | Konfirmasi Bayar | Negatif | Konfirmasi dengan jumlah 0 | Tagihan id 9 | 1-2 | 1) POST ajukan 2) jumlah 0 | Ditolak, jumlah harus > 0 | Pass |
 | SC-10 | PT-14 | Konfirmasi Bayar | Positif | Ajukan konfirmasi pembayaran valid | Tagihan id 9 milik KK 1 | 1-3 | 1) POST ajukan 2) jumlah 1000 3) metode tunai | Konfirmasi tersimpan status menunggu | Pass |
@@ -221,19 +223,6 @@
 
 ## Summary
 
-- Total: **165**
-- Pass: **157**
-- Fail: **8**
-
-## Failed Cases
-
-| Case ID | Module | Failure Evidence |
-|---|---|---|
-| K-01 | Klaim Akun | HTTP 404 |
-| K-02 | Klaim Akun | HTTP 404 {} |
-| K-03 | Klaim Akun | HTTP 404 {} |
-| K-04 | Klaim Akun | HTTP 404 {} |
-| K-05 | Klaim Akun | HTTP 404 {} |
-| KS-18 | Kas | 200 "[{\"successBatalRw\":1},true]" |
-| I-19 | Iuran | 500 "{\"type\":\"error\",\"error\":{\"message\":\"Internal Error\"}}" |
-| PT-11 | Portal Warga | 200 "[{\"sukses\":1},\"Konfirmasi terkirim. Bendahara akan memverifikasi pembayaran Anda.\"]" |
+- Total: **167**
+- Pass: **167**
+- Fail: **0**

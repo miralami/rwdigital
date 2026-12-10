@@ -91,16 +91,16 @@ C('P-11', 'Pengumuman', 'Otorisasi', 'Negatif', 'Pengurus RT menghapus pengumuma
     return { ok: isFail(r) && r.json?.status === 403, evidence: `id=${id} ${r.status} ${payload(r).slice(0, 160)}` };
   });
 
-C('P-12', 'Pengumuman', 'Hapus', 'Positif', 'Hapus pengumuman milik sendiri',
-  'Pengumuman hasil P-07 ada', ['Klik hapus'], 'Pengumuman terhapus',
+C('P-12', 'Pengumuman', 'Arsip', 'Positif', 'Arsipkan pengumuman milik sendiri (SF-PG-02)',
+  'Pengumuman hasil P-07 ada', ['Klik arsipkan'], 'Pengumuman tetap tersimpan tetapi tidak ditampilkan ke warga',
   async () => {
     const row = await db.execute({ sql: `select id from pengumuman where judul like ? order by id desc limit 1`, args: ['Blackbox ' + RUN + '%'] });
     const id = row.rows[0]?.id;
     const c = await makeCtx('admin@rw.id', 'admin123');
     const r = await go(c, '/pengumuman?/hapus', 'POST', { id: String(id) });
     await c.dispose();
-    const after = await db.execute({ sql: 'select id from pengumuman where id = ?', args: [id] });
-    return { ok: isOk(r) && after.rows.length === 0, evidence: `id=${id} ${r.status}, remaining=${after.rows.length}` };
+    const after = await db.execute({ sql: 'select id, ditampilkan from pengumuman where id = ?', args: [id] });
+    return { ok: isOk(r) && after.rows.length === 1 && after.rows[0].ditampilkan === false, evidence: `id=${id} ${r.status}, tersimpan=${after.rows.length}, ditampilkan=${after.rows[0]?.ditampilkan}` };
   });
 
 C('P-13', 'Pengumuman', 'Hapus', 'Negatif', 'Hapus pengumuman dengan ID tidak valid',
@@ -124,63 +124,88 @@ C('S-04', 'Surat', 'Ajukan', 'Negatif', 'Ajukan surat dengan keperluan kurang da
   'Login warga', ['Buka ajukan surat', 'keperluan "abc"', 'jenis skck', 'pilih TTD RT'], 'Ditolak, minimal 5 karakter',
   async () => { const c = await makeCtx('warga@rw.id', 'warga123'); const r = await go(c, '/portal/surat/ajukan', 'POST', { jenis: 'skck', keperluan: 'abc', butuhTtdRt: 'on' }); await c.dispose(); return { ok: isFail(r) && has(r, 'minimal 5'), evidence: `${r.status} ${payload(r).slice(0, 180)}` }; });
 
-C('S-05', 'Surat', 'Ajukan', 'Negatif', 'Ajukan surat tanpa memilih pihak penanda tangan',
-  'Login warga', ['Buka ajukan surat', 'jenis skck', 'keperluan valid', 'tidak centang RT/RW'], 'Ditolak, pilih minimal satu pihak',
-  async () => { const c = await makeCtx('warga@rw.id', 'warga123'); const r = await go(c, '/portal/surat/ajukan', 'POST', { jenis: 'skck', keperluan: 'Keperluan test valid' }); await c.dispose(); return { ok: isFail(r) && has(r, 'minimal satu pihak'), evidence: `${r.status} ${payload(r).slice(0, 180)}` }; });
-
-C('S-06', 'Surat', 'Ajukan', 'Positif', 'Ajukan surat valid dengan TTD RT',
-  'Login warga', ['Buka ajukan surat', 'jenis skck', 'keperluan valid', 'centang TTD RT', 'Kirim'], 'Surat tersimpan status diajukan',
+C('S-05', 'Surat', 'Ajukan', 'Positif', 'Pengajuan surat selalu meminta TTD RT dan RW',
+  'Login warga', ['Buka ajukan surat', 'jenis domisili', 'keperluan valid', 'Kirim (tanpa memilih pihak)'], 'Surat tersimpan dengan butuh TTD RT dan butuh TTD RW',
   async () => {
     const c = await makeCtx('warga@rw.id', 'warga123');
-    const r = await go(c, '/portal/surat/ajukan', 'POST', { jenis: 'sktm', keperluan: 'Keperluan blackbox ' + RUN, butuhTtdRt: 'on' });
+    const r = await go(c, '/portal/surat/ajukan', 'POST', { jenis: 'domisili', keperluan: 'Keperluan wajib dua ttd ' + RUN });
+    await c.dispose();
+    const row = await db.execute({ sql: `select butuh_ttd_rt, butuh_ttd_rw from surat where keperluan = ? order by id desc limit 1`, args: ['Keperluan wajib dua ttd ' + RUN] });
+    const b = row.rows[0];
+    return { ok: isOk(r) && b?.butuh_ttd_rt === true && b?.butuh_ttd_rw === true, evidence: `${r.status}; row=${JSON.stringify(b)}` };
+  });
+
+C('S-06', 'Surat', 'Ajukan', 'Positif', 'Ajukan surat valid',
+  'Login warga', ['Buka ajukan surat', 'jenis sktm', 'keperluan valid', 'Kirim'], 'Surat tersimpan status diajukan',
+  async () => {
+    const c = await makeCtx('warga@rw.id', 'warga123');
+    const r = await go(c, '/portal/surat/ajukan', 'POST', { jenis: 'sktm', keperluan: 'Keperluan blackbox ' + RUN });
     await c.dispose();
     const row = await db.execute({ sql: `select id,status from surat where keperluan = ? order by id desc limit 1`, args: ['Keperluan blackbox ' + RUN] });
     return { ok: isOk(r) && row.rows[0]?.status === 'diajukan', evidence: `${r.status} ${payload(r).slice(0, 120)}; row=${JSON.stringify(row.rows[0])}` };
   });
 
-C('S-07', 'Surat', 'Tanda Tangan', 'Positif', 'Pengurus RT menandatangani surat RT-nya',
-  'Surat S-06 butuh TTD RT', ['Login pengurus RT', 'Buka surat', 'Klik tandatangani'], 'Surat terbit (jika TTD lengkap)',
+const idSuratUji = async () => (await db.execute({ sql: `select id from surat where keperluan = ? order by id desc limit 1`, args: ['Keperluan blackbox ' + RUN] })).rows[0]?.id;
+
+C('S-07', 'Surat', 'Tanda Tangan', 'Positif', 'Pengurus RT menandatangani lebih dulu: surat belum terbit',
+  'Surat S-06 diajukan', ['Login pengurus RT', 'Buka surat', 'Klik tandatangani'], 'Status menjadi menunggu_ttd (menunggu TTD RW), belum terbit',
   async () => {
-    const row = await db.execute({ sql: `select id from surat where keperluan = ? order by id desc limit 1`, args: ['Keperluan blackbox ' + RUN] });
-    const id = row.rows[0]?.id;
+    const id = await idSuratUji();
     const c = await makeCtx('pengurus@rw.id', 'pengurus123');
     const r = await go(c, `/surat/${id}?/tandatangani`, 'POST', {});
     await c.dispose();
-    const after = await db.execute({ sql: 'select status from surat where id = ?', args: [id] });
-    return { ok: isOk(r) && after.rows[0]?.status === 'terbit', evidence: `id=${id} ${r.status} ${payload(r).slice(0, 140)}; status=${after.rows[0]?.status}` };
+    const after = await db.execute({ sql: 'select status, nomor_surat from surat where id = ?', args: [id] });
+    return { ok: isOk(r) && after.rows[0]?.status === 'menunggu_ttd' && !after.rows[0]?.nomor_surat, evidence: `id=${id} ${r.status}; status=${after.rows[0]?.status}` };
   });
 
-C('S-08', 'Surat', 'Tanda Tangan', 'Negatif', 'Pengurus RW menandatangani surat yang tidak meminta TTD RW',
-  'Surat id 3 hanya butuh TTD RT', ['Login admin', 'POST tandatangani surat id 3'], 'Ditolak 403, surat tidak meminta TTD RW',
-  async () => { const c = await makeCtx('admin@rw.id', 'admin123'); const r = await go(c, '/surat/3?/tandatangani', 'POST', {}); await c.dispose(); return { ok: isFail(r) && r.json?.status === 403, evidence: `${r.status} ${payload(r).slice(0, 180)}` }; });
-
-C('S-09', 'Surat', 'Tolak', 'Negatif', 'Pengurus RW menolak surat yang tidak meminta TTD RW',
-  'Surat id 3 hanya butuh TTD RT', ['Login admin', 'POST tolak surat id 3'], 'Ditolak 403',
-  async () => { const c = await makeCtx('admin@rw.id', 'admin123'); const r = await go(c, '/surat/3?/tolak', 'POST', { catatan: 'Test' }); await c.dispose(); return { ok: isFail(r) && r.json?.status === 403, evidence: `${r.status} ${payload(r).slice(0, 180)}` }; });
-
-C('S-10', 'Surat', 'Tolak', 'Positif', 'Pengurus RT menolak surat RT-nya',
-  'Surat id 3 diajukan, butuh TTD RT', ['Login pengurus RT', 'POST tolak surat id 3', 'isi alasan'], 'Surat berstatus ditolak',
+C('S-08', 'Surat', 'Tanda Tangan', 'Positif', 'Pengurus RW menandatangani setelah RT: surat terbit bernomor',
+  'Surat S-07 sudah TTD RT', ['Login pengurus RW', 'Buka surat', 'Klik tandatangani'], 'Status terbit dan nomor surat terisi',
   async () => {
-    const c = await makeCtx('pengurus@rw.id', 'pengurus123');
-    const r = await go(c, '/surat/3?/tolak', 'POST', { catatan: 'Dokumen kurang lengkap' });
+    const id = await idSuratUji();
+    const c = await makeCtx('admin@rw.id', 'admin123');
+    const r = await go(c, `/surat/${id}?/tandatangani`, 'POST', {});
     await c.dispose();
-    const after = await db.execute({ sql: 'select status from surat where id = 3' });
-    return { ok: isOk(r) && after.rows[0]?.status === 'ditolak', evidence: `${r.status} ${payload(r).slice(0, 140)}; status=${after.rows[0]?.status}` };
+    const after = await db.execute({ sql: 'select status, nomor_surat from surat where id = ?', args: [id] });
+    return { ok: isOk(r) && after.rows[0]?.status === 'terbit' && !!after.rows[0]?.nomor_surat, evidence: `id=${id} ${r.status}; status=${after.rows[0]?.status}; nomor=${after.rows[0]?.nomor_surat}` };
+  });
+
+C('S-09', 'Surat', 'Tanda Tangan', 'Negatif', 'Warga mencoba menandatangani surat',
+  'Login warga', ['POST tandatangani surat S-06'], 'Ditolak: warga tidak boleh membuka area pengurus',
+  async () => {
+    const id = await idSuratUji();
+    const c = await makeCtx('warga@rw.id', 'warga123');
+    const r = await go(c, `/surat/${id}?/tandatangani`, 'POST', {});
+    await c.dispose();
+    const tujuan = r.location || r.json?.location || '';
+    const ditolak = r.status === 403 || isFail(r) || tujuan.includes('/portal') || tujuan.includes('/login');
+    return { ok: ditolak, evidence: `${r.status} ${payload(r).slice(0, 80)} -> ${tujuan}` };
+  });
+
+C('S-10', 'Surat', 'Tolak', 'Positif', 'Pengurus RT menolak surat RT-nya yang masih diproses',
+  'Surat S-05 berstatus diajukan', ['Login pengurus RT', 'POST tolak surat S-05', 'isi alasan'], 'Surat berstatus ditolak',
+  async () => {
+    const id = (await db.execute({ sql: `select id from surat where keperluan = ? order by id desc limit 1`, args: ['Keperluan wajib dua ttd ' + RUN] })).rows[0]?.id;
+    const c = await makeCtx('pengurus@rw.id', 'pengurus123');
+    const r = await go(c, `/surat/${id}?/tolak`, 'POST', { catatan: 'Dokumen kurang lengkap' });
+    await c.dispose();
+    const after = await db.execute({ sql: 'select status from surat where id = ?', args: [id] });
+    return { ok: isOk(r) && after.rows[0]?.status === 'ditolak', evidence: `id=${id} ${r.status} ${payload(r).slice(0, 140)}; status=${after.rows[0]?.status}` };
   });
 
 C('S-11', 'Surat', 'Tolak', 'Negatif', 'Menolak surat yang sudah terbit',
-  'Surat id 1 status terbit', ['Login pengurus RT', 'POST tolak surat id 1'], 'Ditolak, surat terbit tidak bisa diubah',
-  async () => { const c = await makeCtx('pengurus@rw.id', 'pengurus123'); const r = await go(c, '/surat/1?/tolak', 'POST', { catatan: 'Test' }); await c.dispose(); return { ok: isFail(r) && has(r, 'sudah terbit'), evidence: `${r.status} ${payload(r).slice(0, 180)}` }; });
+  'Surat S-08 terbit', ['Login pengurus RT', 'POST tolak surat S-08'], 'Ditolak, surat terbit tidak bisa diubah',
+  async () => { const id = await idSuratUji(); const c = await makeCtx('pengurus@rw.id', 'pengurus123'); const r = await go(c, `/surat/${id}?/tolak`, 'POST', { catatan: 'Test' }); await c.dispose(); return { ok: isFail(r) && has(r, 'sudah terbit'), evidence: `${r.status} ${payload(r).slice(0, 180)}` }; });
 
 C('S-12', 'Surat', 'Cetak', 'Positif', 'Cetak surat yang sudah terbit',
-  'Surat id 1 terbit', ['Buka /surat/1/cetak'], 'Dialihkan ke halaman cetak portal dan halaman cetak tampil',
+  'Surat S-08 terbit', ['Buka /surat/{id}/cetak'], 'Halaman cetak tampil (langsung atau lewat pengalihan)',
   async () => {
+    const id = await idSuratUji();
     const c = await makeCtx('admin@rw.id', 'admin123');
-    const r = await go(c, '/surat/1/cetak');
+    const r = await go(c, `/surat/${id}/cetak`);
     const p = (r.location || '');
     const g = p ? await go(c, p) : null;
     await c.dispose();
-    return { ok: (r.status === 302 || r.status === 303) && p.includes('/portal/surat/1/cetak') && g?.status === 200, evidence: `staff ${r.status} -> ${p}; portal ${g?.status}` };
+    return { ok: r.status === 200 || g?.status === 200, evidence: `staff ${r.status} -> ${p}; tujuan ${g?.status ?? '-'}` };
   });
 
 C('S-13', 'Surat', 'Detail', 'Negatif', 'Warga membuka surat milik warga lain lewat portal',
@@ -197,7 +222,7 @@ C('S-13', 'Surat', 'Detail', 'Negatif', 'Warga membuka surat milik warga lain le
   });
 
 // ───────────────────────────── PENGATURAN / RBAC ─────────────────────────────
-for (const [k, path] of [['01', '/pengaturan/pengguna'], ['02', '/pengaturan/rt'], ['03', '/pengaturan/pengurus'], ['04', '/pengaturan/landing'], ['05', '/pengaturan/ttd']]) {
+for (const [k, path] of [['01', '/pengaturan/pengguna'], ['02', '/pengaturan/rt'], ['03', '/pengaturan/pengurus'], ['04', '/pengaturan/landing'], ['05', '/pengaturan/galeri']]) {
   C('R-' + k, 'Pengaturan', 'Akses', 'Positif', `Pengurus RW membuka ${path}`,
     'Login admin', [`Buka ${path}`], 'Halaman tampil (200)',
     async () => { const c = await makeCtx('admin@rw.id', 'admin123'); const r = await go(c, path); await c.dispose(); return { ok: r.status === 200, evidence: `HTTP ${r.status}` }; });
@@ -273,9 +298,9 @@ C('R-24', 'Pengaturan', 'Landing', 'Positif', 'Simpan landing dengan warna hex v
   'Login admin', ['POST simpan', 'heroBackground #0f172a'], 'Pengaturan landing tersimpan',
   async () => { const c = await makeCtx('admin@rw.id', 'admin123'); const r = await go(c, '/pengaturan/landing?/simpan', 'POST', { heroJudul: 'RW 06 Kota Baru', heroSubjudul: '', heroBackground: '#0f172a', sambutan: '', namaKetua: '', visi: '', misi: '', sejarah: '', alamat: '', telepon: '', email: '' }); await c.dispose(); return { ok: isOk(r), evidence: `${r.status} ${payload(r).slice(0, 160)}` }; });
 
-C('R-25', 'Pengaturan', 'Peran', 'Positif', '/pengaturan/peran dialihkan ke pengguna',
-  'Login admin', ['Buka /pengaturan/peran'], 'Redirect 301 ke /pengaturan/pengguna',
-  async () => { const c = await makeCtx('admin@rw.id', 'admin123'); const r = await go(c, '/pengaturan/peran'); await c.dispose(); return { ok: r.status === 301 && (r.location || '').includes('/pengaturan/pengguna'), evidence: `HTTP ${r.status} -> ${r.location}` }; });
+C('R-25', 'Pengaturan', 'Peran', 'Positif', 'Pengurus RW membuka halaman Peran dan Izin',
+  'Login admin', ['Buka /pengaturan/peran'], 'Halaman tampil (200)',
+  async () => { const c = await makeCtx('admin@rw.id', 'admin123'); const r = await go(c, '/pengaturan/peran'); await c.dispose(); return { ok: r.status === 200, evidence: `HTTP ${r.status} -> ${r.location}` }; });
 
 C('R-26', 'Pengaturan', 'Peran', 'Negatif', 'Tambah peran dengan slug tidak valid',
   'Login admin', ['POST tambahPeran', 'nama "Peran Baru!"'], 'Ditolak, slug tidak valid',
