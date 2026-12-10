@@ -2,7 +2,7 @@
 
 # PROPOSAL CAPSTONE PROJECT
 
-# RANCANG BANGUN RW DIGITAL: SISTEM INFORMASI ADMINISTRASI RUKUN WARGA BERBASIS WEB MENGGUNAKAN METODE KANBAN (STUDI KASUS: RW 06 KELURAHAN KOTA BARU, KOTA BEKASI)
+# RANCANG BANGUN SISTEM INFORMASI ADMINISTRASI RUKUN WARGA BERBASIS WEB MENGGUNAKAN METODE KANBAN PADA RW 06 KELURAHAN KOTA BARU
 
 Disusun Oleh
 
@@ -254,6 +254,8 @@ Metode MoSCoW adalah teknik analisis untuk mengklasifikasikan kebutuhan sistem k
 
 Pemodelan digunakan untuk menggambarkan sistem sebelum dan selama dibangun, sehingga kebutuhan, perilaku, dan struktur sistem dapat diperiksa oleh tim maupun mitra. Proses bisnis dimodelkan dengan *Business Process Model and Notation* (BPMN), notasi standar yang menggambarkan urutan aktivitas, keputusan, dan pelaku proses dalam *pool* dan *lane* (Object Management Group, 2014). BPMN dipakai untuk membandingkan proses saat ini (*as-is*) dengan proses usulan (*to-be*).
 
+Hubungan antara tujuan organisasi, proses bisnis, aplikasi, dan infrastruktur teknologi dimodelkan dengan ArchiMate, bahasa pemodelan arsitektur enterprise yang menyusun elemen ke dalam lapisan motivasi, bisnis, aplikasi, dan teknologi serta menghubungkannya dengan relasi seperti realisasi, penugasan, pelayanan, dan aliran (The Open Group, 2022). Pandangan ArchiMate membantu menunjukkan bagaimana kebutuhan pemangku kepentingan terpenuhi oleh layanan aplikasi dan teknologi yang mendukungnya.
+
 Perilaku dan struktur perangkat lunak dimodelkan dengan *Unified Modeling Language* (UML). Diagram *use case* menggambarkan fungsi sistem dari sudut pandang aktor, diagram aktivitas menggambarkan alur kerja, diagram *sequence* menggambarkan urutan pesan antarkomponen, dan diagram kelas menggambarkan struktur objek (Booch et al., 2005; Dennis et al., 2020). Struktur data dimodelkan dengan *Entity Relationship Diagram* (ERD) yang menggambarkan entitas, atribut, dan relasi antarentitas sebagai dasar perancangan basis data relasional (Chen, 1976).
 
 ### 2.2.6 Pengujian dan Evaluasi Perangkat Lunak
@@ -447,8 +449,8 @@ Perancangan RW Digital dikelola dengan metode Kanban pada GitHub Projects (subba
 1. **Analisis kebutuhan (Backlog).** Kebutuhan diturunkan dari regulasi (subbab 3.2), hasil pengumpulan data (subbab 3.5.2), dan umpan balik mitra. Proses bisnis saat ini dimodelkan dengan BPMN *as-is*, kebutuhan dirumuskan menjadi kebutuhan fungsional dan non-fungsional, diberi prioritas MoSCoW, dan dicatat sebagai kartu di kolom **Backlog** beserta Epic dan kriteria penerimaannya. Keluaran: *product backlog*.
 2. **Perancangan (Todo/Ready).** Kartu yang memenuhi *Definition of Ready* (kriteria penerimaan dapat diuji, ada PIC dan prioritas, dependensi teridentifikasi) dipindahkan ke kolom **Todo/Ready**. Rancangan yang dibutuhkan kartu disusun dalam bentuk BPMN *to-be*, diagram UML, ERD, rancangan antarmuka, atau matriks hak akses. Keluaran: artefak rancangan.
 3. **Pengembangan (In Progress).** PIC mengerjakan kartu di kolom **In Progress** pada cabang fitur (*feature branch*) terpisah. Batas WIP adalah 1–2 kartu per orang dan paling banyak 10 kartu pada seluruh papan. Keluaran: fitur pada cabang fitur.
-4. **Verifikasi (Review/Verification).** Pembukaan *pull request* memindahkan kartu ke kolom **Review/Verification**. *Pull request* menjalani *continuous integration* (pemeriksaan tipe, *unit test*, *build*, dan *end-to-end test*) serta pengujian *black box* terhadap spesifikasi pada subbab 3.3. Keluaran: hasil uji.
-5. **Penggabungan (Done).** Kartu yang lolos verifikasi dan memenuhi *Definition of Done* digabungkan ke cabang utama, lalu otomatis berpindah ke kolom **Done**. Kartu *Done* tidak dibuka kembali. Keluaran: sistem terintegrasi yang tetap berfungsi.
+4. **Verifikasi (Review/Verification).** Saat *pull request* dibuka, pemegang kartu memindahkan kartu ke kolom **Review/Verification**. *Pull request* menjalani *continuous integration* (pemeriksaan tipe, *unit test*, *build*, dan *end-to-end test*) serta pengujian *black box* terhadap spesifikasi pada subbab 3.3. Keluaran: hasil uji.
+5. **Penggabungan (Done).** Kartu yang lolos verifikasi dan memenuhi *Definition of Done* digabungkan ke cabang utama, lalu dipindahkan ke kolom **Done** oleh pemegang kartu. Kartu *Done* tidak dibuka kembali. Keluaran: sistem terintegrasi yang tetap berfungsi.
 6. **Validasi dan umpan balik.** Kumpulan kartu yang selesai diperagakan kepada pengurus RW 06 dan dievaluasi oleh tim. Temuan dicatat sebagai kartu baru di Backlog yang merujuk kartu asalnya, termasuk revisi yang menyentuh basis data, logika bisnis, atau arsitektur. Validasi akhir dilakukan melalui UAT dan SUS (subbab 3.5.3).
 
 Selama pengembangan, kartu yang selesai diperagakan kepada mitra pada tiga titik rilis: Rilis 1 (MVP seluruh modul), Rilis 2 (penyempurnaan keuangan dan portal warga), dan Rilis 3 (kontrol akses, notifikasi, dan konsolidasi kependudukan). Seluruh aktivitas tercatat pada GitHub Projects sehingga papan, *issue*, dan *pull request* menjadi bukti pelaksanaan setiap tahap. Pelaksanaannya dijabarkan pada subbab 4.1 dengan urutan yang sama.
@@ -572,7 +574,23 @@ Objek permasalahan (administrasi manual RW 06) dan rancangan solusi (RW Digital)
 
 ### 4.1.2 Perancangan Sistem
 
-<!-- Butir a) BPMN to-be, b) ArchiMate, c) use case, d) use case description, f) class, g) ERD, h) sequence: belum ditulis. -->
+<!-- Butir a) BPMN to-be, c) use case, d) use case description, h) sequence: belum ditulis (PIC lain). -->
+
+#### b) Arsitektur Enterprise (ArchiMate)
+
+Arsitektur enterprise sistem digambarkan dengan ArchiMate dalam dua pandangan agar setiap diagram tetap terbaca: pandangan pertama memuat lapisan motivasi dan bisnis, pandangan kedua memuat lapisan aplikasi dan teknologi.
+
+Pandangan lapisan motivasi dan bisnis ditunjukkan pada Gambar 4.n. Pemangku kepentingan, yaitu Pengurus RW 06 dan warga RW 06, menghadapi pendorong berupa administrasi yang masih manual (buku, *spreadsheet*, dan grup obrolan). Pendorong ini melahirkan tujuan administrasi RW yang terstruktur dan terintegrasi, yang diwujudkan oleh kebutuhan kontrol akses berbasis peran dan pelindungan data pribadi. Tujuan tersebut direalisasikan oleh lima proses bisnis: pendataan kependudukan, pengajuan dan penerbitan surat, penagihan dan pembayaran iuran, pengelolaan kas RW, dan penyampaian pengumuman, dengan aktor bisnis warga, pengurus RT, dan pengurus RW.
+
+![Arsitektur Enterprise Lapisan Motivasi dan Bisnis](gambar/412b-archimate-bisnis.png)
+
+**Gambar 4.n** Arsitektur Enterprise Lapisan Motivasi dan Bisnis
+
+Pandangan lapisan aplikasi dan teknologi ditunjukkan pada Gambar 4.n. Aplikasi RW Digital (SvelteKit 2 dan Svelte 5) merealisasikan enam layanan aplikasi, yaitu kependudukan, surat-menyurat, iuran, kas RW, pengumuman, serta autentikasi dan kontrol akses, dan menyediakan tiga antarmuka: portal warga, dasbor pengurus, dan halaman publik yang diakses melalui peramban (PWA). Aplikasi bertukar data dengan Midtrans sebagai *payment gateway* QRIS (tagihan dan *webhook* status). Pada lapisan teknologi, aplikasi berjalan pada server Node.js dengan Better Auth, Drizzle ORM, basis data SQLite (Turso/libSQL), dan direktori berkas unggahan. GitHub Actions menjalankan verifikasi otomatis. Hosting produksi (rencana: Vercel) masih berupa rencana dan belum digunakan.
+
+![Arsitektur Enterprise Lapisan Aplikasi dan Teknologi](gambar/412b-archimate-aplikasi.png)
+
+**Gambar 4.n** Arsitektur Enterprise Lapisan Aplikasi dan Teknologi
 
 #### e) Activity Diagram
 
@@ -616,6 +634,24 @@ Setelah data dimasukkan, sistem secara otomatis melakukan validasi terhadap data
 
 Sebaliknya, jika data dinyatakan valid, sistem akan langsung menyimpan catatan transaksi tersebut ke dalam database, menghitung ulang akumulasi total saldo kas RW, dan merekam aktivitas pencatatan ke dalam audit trail. Setelah seluruh proses pencatatan selesai dilakukan oleh sistem, Bendahara dapat melihat pembaruan saldo beserta laporan kas RW terbaru.
 
+#### f) Class Diagram
+
+Struktur objek domain sistem ditunjukkan pada Gambar 4.n. Diagram memuat 21 kelas yang diturunkan dari skema basis data (`src/lib/server/db/schema.ts`) dan operasi pada lapisan domain (`src/lib/server/*.ts`). Kelas dikelompokkan menjadi wilayah dan organisasi (Rw, Rt, Pengurus, PetugasRt), kependudukan (Kk, Warga, PermintaanPembaruan), akses (User milik Better Auth dan Peran), informasi (Notifikasi, Pengumuman), surat (Surat), iuran (JenisIuran, Tagihan, Pembayaran, PembayaranOnline, KonfirmasiBayar), dan kas (KategoriKas, TransaksiKas, TransaksiKasRt, SetoranRt). Relasi menunjukkan bahwa satu RW memiliki banyak RT, satu RT memiliki banyak KK, dan satu KK memiliki banyak warga. Tagihan diterbitkan per KK dari jenis iuran dan dilunasi melalui pembayaran (QRIS, tunai, atau transfer); pesanan pembayaran daring melalui Midtrans dicatat terpisah pada PembayaranOnline dan baru menjadi pembayaran setelah berhasil.
+
+![Class Diagram RW Digital](gambar/412f-class-domain.png)
+
+**Gambar 4.n** Class Diagram RW Digital
+
+<!-- Diagram per modul tersedia untuk lampiran: gambar/412f-class-kependudukan|akses|iuran|kas|surat.png -->
+
+#### g) Entity Relationship Diagram
+
+Struktur penyimpanan data ditunjukkan pada Gambar 4.n. Basis data relasional terdiri atas 26 tabel domain ditambah tabel pengguna milik Better Auth. Diagram menampilkan kunci utama, kunci asing, kolom unik, dan kolom penentu; kardinalitas memakai notasi *crow's foot*. Kolom `user_id` pada beberapa tabel merujuk ke tabel Better Auth tanpa *foreign key* sehingga digambarkan dengan garis putus-putus. Atribut lengkap tiap tabel dijabarkan pada kamus data.
+
+![Entity Relationship Diagram RW Digital](gambar/412g-erd.png)
+
+**Gambar 4.n** Entity Relationship Diagram RW Digital
+
 #### i) Perancangan Antarmuka (UI/UX)
 
 <!-- Dipindah dari Bab III §3.3.2 A–B (versi docx). Rencana: dilengkapi design token, wireframe, dan mockup dari docs/design-preview/. -->
@@ -634,33 +670,108 @@ Sebaliknya, jika data dinyatakan valid, sistem akan langsung menyimpan catatan t
 
 #### j) Arsitektur Perangkat Lunak dan Kontrol Akses
 
-<!-- Dipindah dari Bab III §3.3.3 c (versi docx). Rencana: dicocokkan ulang dengan matriks final di kode sebelum ditempel; baris Surat dan RT & RW pada versi lama memuat duplikasi "R, R". -->
+<!-- Matriks disesuaikan ke kode (src/lib/akses.ts PERAN_DEFAULT) per K-14: admin_rw = Pengurus RW, bendahara bukan peran, superadmin tidak digambar. -->
 
-**Tabel 4.x Matriks Hak Akses Peran Sistem (RBAC)**
+Arsitektur perangkat lunak ditunjukkan pada Gambar 4.n. Peramban (PWA) mengirim permintaan HTTP ke server SvelteKit. Di server, `hooks.server.ts` membaca sesi dari Better Auth dan memuat izin peran, lalu `guard.ts` mengklasifikasikan rute dan modul yang diminta. Permintaan yang lolos diteruskan ke rute server (`+page.server.ts`) yang memvalidasi masukan dengan Zod, memeriksa izin per aksi melalui `rbac.ts` dan batas wilayah RT melalui `scope.ts`, kemudian memanggil lapisan domain (kas, iuran, pembayaran, setoran, surat, penyimpanan berkas, dan integrasi Midtrans). Seluruh akses data melalui Drizzle ORM ke basis data SQLite (Turso/libSQL), berkas unggahan disimpan di direktori lokal server, dan Midtrans mengirim status pembayaran melalui *webhook* ke rute server. Hosting produksi masih berupa rencana.
 
-| Modul / Sumber Daya | admin_rw | pengurus_rt | bendahara | warga |
-| --- | --- | --- | --- | --- |
-| Warga & KK | C, R, U, D | C, R, U, R* | R | N/A |
-| RT & RW | R, U | R | R | N/A |
-| Pengumuman | C, R, U, D | R | R | R |
-| Iuran | C, R, U, D | R | C, R, U, D | R* |
-| Kas | C, R, U, D | R | C, R, U, D | N/A |
-| Pengurus | C, R, U, D | R | R | N/A |
-| Surat | C, R, U, D | C, R, U* | R | C, R* |
+![Arsitektur Perangkat Lunak RW Digital](gambar/412j-arsitektur-perangkat-lunak.png)
 
-Keterangan: C = Create, R = Read, U = Update, D = Delete, N/A = No Access. R* / C* / U* = akses terbatas pada wilayah RT bersangkutan atau data milik pengguna sendiri.
+**Gambar 4.n** Arsitektur Perangkat Lunak RW Digital
+
+Kontrol akses bekerja pada dua lapis. Lapis pertama adalah izin per aksi (modul dan aksi) yang disimpan pada tabel `peran` dan dapat diubah melalui pengaturan peran dan izin. Lapis kedua adalah batas data (*row-level scope*): peran bercakupan `rt` hanya dapat menyentuh data RT yang ditugaskan kepadanya, dan akun tanpa penugasan RT tidak dapat melihat data RT mana pun (*fail-closed*). Izin bawaan keempat peran ditunjukkan pada Tabel 4.n. Peran Bendahara tidak disediakan sebagai peran tersendiri; tugas bendahara dijalankan dengan akun Pengurus RW atau peran kustom yang dibuat melalui pengaturan peran dan izin.
+
+**Tabel 4.n Matriks Hak Akses Peran Sistem (RBAC)**
+
+| Modul / Sumber Daya | Pengurus RW | Pengurus RT | Warga |
+| --- | --- | --- | --- |
+| Data Warga | C, R, U, D | C, R*, U*, D* | N/A |
+| Kartu Keluarga | C, R, U, D | C, R*, U*, D* | N/A |
+| Data RT | R, U | R | N/A |
+| Profil RW | R, U | R | N/A |
+| Pengumuman | C, R, U, D | C, R, U, D | R |
+| Surat-Menyurat | C, R, U, D | C, R*, U* | C*, R* |
+| Iuran | C, R, U, D | C, R*, U*, D* | R* |
+| Kas | C, R, U, D | C, R*, U*, D* | N/A |
+| Pengurus | C, R, U, D | R | N/A |
+| Landing Page | C, R, U, D | R | R |
+| Akun Pengguna | List, C, U, D, Set-role | C | N/A |
+| Peran dan Izin | C, R, U, D | N/A | N/A |
+
+Keterangan: C = Create, R = Read, U = Update, D = Delete, N/A = tanpa akses. Tanda * = dibatasi pada data RT yang ditugaskan (Pengurus RT) atau data milik pengguna sendiri (Warga). Akun Pengurus RT hanya dapat membuat akun portal warga dari halaman detail KK. Peran Superadmin (akses penuh permanen) tidak ditampilkan karena akunnya belum dibuat.
 
 ### 4.1.3 Pelaksanaan Alur Kerja Kanban
 
-<!-- Belum ditulis (lihat bab4-plan.md §4, keputusan K-04, K-06). -->
+<!-- Draf Afif 9 Nov. Gambar 4.1.3–4.1.5 (G1–G3, G5, G6, G8, G9) dari GitHub Projects; G4 dan G7 dibuang (tidak ada otomasi aktif; Insights live). Nomor akhir diisi Word. -->
+
+Perancangan dikelola dengan metode Kanban pada GitHub Projects (project "Capstone - Gr30"). Setiap kebutuhan dicatat sebagai *Issue* yang menjadi satu kartu, dan kartu mengalir melalui lima kolom: Backlog, Todo/Ready, In Progress, Review/Verification, dan Done. Tahap analisis, desain, implementasi, verifikasi, integrasi, dan validasi dipetakan ke kolom-kolom tersebut, bukan ke fase yang berurutan. Papan Kanban baru diadopsi pada minggu ketiga (12 Oktober 2026); pekerjaan sebelumnya direkonstruksi sebagai kartu Done (*back-fill*) berdasarkan riwayat *commit*, sehingga 21 kartu pada Rilis 1 merupakan rekonstruksi kondisi yang sudah ada.
+
+**a) Papan dan kebijakan eksplisit.** Papan memuat 63 item: 6 Epic, kartu fungsional, kartu *grey-out* (fitur yang sengaja dikecualikan, berstatus Won't), dan kartu hasil umpan balik. Sesuai prinsip kebijakan eksplisit pada Kanban, setiap kartu wajib memuat status kolom, Epic induk, prioritas MoSCoW (ditulis sebagai awalan judul, mis. `[must]`), *assignee*, dan tautan ke *Pull Request* yang menyelesaikannya. Perpindahan kartu antarkolom dilakukan manual oleh pemegang kartu; satu-satunya otomasi papan yang aktif adalah penambahan *sub-issue* ke proyek. Tampilan papan ditunjukkan pada Gambar 4.n, sedangkan tampilan tabel beserta label dan hierarki *sub-issue* ditunjukkan pada Gambar 4.n.
+
+![Tampilan tabel papan](gambar/413-gh-table.png)
+
+**Gambar 4.n** Tampilan tabel papan Kanban dengan kolom *Assignees*, Status, *Labels*, dan progres *sub-issue* per Epic
+
+![Papan Kanban RW Digital pada GitHub Projects](gambar/413-gh-board.png)
+
+**Gambar 4.n** Papan Kanban RW Digital pada GitHub Projects (rekonstruksi posisi kartu 28 Oktober 2026 berdasarkan riwayat *commit*)
+
+**b) Tiga rilis.** Pekerjaan dikirim dalam tiga titik rilis, yaitu kumpulan kartu yang selesai lalu diperagakan kepada pengurus RW 06. Rilis bukan iterasi berjangka tetap. Rincian ditunjukkan pada Tabel 4.n.
+
+**Tabel 4.n Rilis Pengembangan RW Digital**
+
+| Rilis | Periode | Fokus | Kartu utama |
+| --- | --- | --- | --- |
+| 1 | 25 Sep – 20 Okt 2026 | Kependudukan, kas, iuran, surat, pengumuman, landing page, dan portal warga (MVP) | `KP-A..D`, `KU-A..D`, `SR-A..E`, `EV-A`, `LP-01`, `LP-02`, `FND-06` |
+| 2 | 27 – 28 Okt 2026 | Penyempurnaan keuangan dan portal | `KU-01b`, `KU-02b`, `KP-06`, `KP-07`, `SR-02b`, `LP-03`, `FND-07` |
+| 3 | 2 – 3 Nov 2026 | RBAC, notifikasi, input KK-first, iuran dua tingkat, tanda tangan RT | `FND-08`, `FND-09`, `KP-08`, `KU-05`, `SR-06`, `EV-04` |
+
+**c) Umpan balik menjadi kartu baru.** Perubahan kebutuhan masuk melalui umpan balik: temuan dicatat sebagai kartu baru di Backlog, dan kartu yang sudah Done tidak dibuka kembali. Dua pemicu utama adalah revisi dari mitra RW 06 (alur iuran dua tingkat, input KK-first, dan tanda tangan RT) serta evaluasi tim terhadap modul Kas yang implementasi awalnya belum berfungsi dan tidak sesuai alur kas yang dibutuhkan.
+
+![Daftar Issue umpan balik](gambar/413-gh-umpan-balik.png)
+
+**Gambar 4.n** Daftar Issue berlabel `req-stakeholder` yang berasal dari umpan balik mitra RW 06
+
+**d) Perbaikan bertahap pada modul Kas.** Rombakan Kas berlangsung melalui tiga versi pada kartu yang berbeda. Versi A (28 Okt, PR #62) membuat kas RT mandiri dengan rekap iuran RT dan Midtrans; versi B (PR #64 dan #65) memindahkan alurnya menjadi setoran porsi RW dari RT ke Kas RW dengan rekonsiliasi; versi C (2 Nov, `2a1a30c`) menggunakan satu *payment gateway* ke RW, dengan antarmuka Kas RT disembunyikan dan pembagian ke RT dilakukan manual. Alasannya, ruang lingkup kas semula ambigu dan *payment gateway* terpisah per RT tidak layak.
+
+![Riwayat Issue revisi Kas](gambar/413-gh-revisi-kas.png)
+
+**Gambar 4.n** Riwayat (*timeline*) Issue #65 (KU-01b) yang menautkan *commit* dan *Pull Request* terkait, dengan kartu awal KU-01 tidak dibuka kembali
+
+**e) Batas WIP dan cabang fitur.** Aturan yang dipakai adalah 1–2 kartu In Progress per orang dan paling banyak 10 kartu pada papan. Audit pada kondisi awal menemukan satu pelanggaran: satu anggota memegang tiga kartu (KP-01, KP-03, KP-04). Dua kartu dikembalikan ke Todo/Ready sehingga total kartu In Progress turun dari 8 menjadi 6. Dengan demikian aturan WIP tercatat sebagai aturan beserta temuan audit, bukan klaim bahwa batas tidak pernah terlampaui. Setiap kartu dikerjakan pada cabang fitur tersendiri dan digabungkan ke `main` melalui *Pull Request* yang menautkan Issue.
+
+![Papan per assignee](gambar/413-gh-wip-assignee.png)
+
+**Gambar 4.n** Kartu In Progress dikelompokkan per *assignee* (rekonstruksi kondisi setelah audit WIP: 6 kartu, paling banyak 2 per orang)
 
 ### 4.1.4 Verifikasi Kode
 
-<!-- Belum ditulis (keputusan K-07). -->
+Verifikasi kode dilakukan dengan *continuous integration* (CI) menggunakan GitHub Actions (`.github/workflows/ci.yml`) yang berjalan pada setiap *Pull Request* dan setiap *push* ke `main`. Alur CI terdiri atas dua *job*. *Job* pertama (Check, test & build) menjalankan `npm run check` (pemeriksaan tipe Svelte/TypeScript), `npm test` (pengujian unit), dan `npm run build`. *Job* kedua (E2E) menyiapkan basis data lokal beserta data demo untuk tiap peran, lalu menjalankan pengujian *end-to-end* dengan Playwright; laporan kegagalan disimpan sebagai artefak selama tujuh hari. Pada GitHub, hasil CI muncul pada tab *Checks* tiap *Pull Request* sebagai indikator kelayakan penggabungan.
+
+![Pull Request dengan CI](gambar/414-gh-pr-checks.png)
+
+**Gambar 4.n** *Pull Request* #85 yang menyelesaikan KU-01b: status Merged, dua pemeriksaan pada tab *Checks* (*Check, test & build* dan *E2E*), dan bukti `npm run check`, `npm test`, `npm run build`, serta `npm run test:e2e` lulus pada deskripsi
+
+Kolom Review/Verification pada papan tercatat kosong selama pengembangan awal, sehingga tidak ada bukti tinjauan kode manual yang terekam. Oleh karena itu laporan ini tidak mengklaim adanya *peer code review*; verifikasi perubahan bersandar pada CI dan pada pengujian *black box* per modul pada subbab 4.3. Bukti hasil eksekusi CI dilampirkan pada Lampiran. [Lampiran — bukti run CI]
 
 ### 4.1.5 Penggabungan Fitur dan Metrik Aliran
 
-<!-- Belum ditulis. -->
+Kartu dinyatakan Done apabila kriteria penerimaannya terpenuhi, pengujian fungsional dan validasi masukan lulus, kontrol akses diperiksa terhadap matriks RBAC, kode tergabung ke `main` melalui *Pull Request*, kartu merujuk Issue dan PR beserta bukti (berkas, rute, atau tangkapan layar), dan dokumentasi terkait diperbarui bila menyentuh ruang lingkup. Contoh penerapannya adalah kartu KU-01b (Issue #65) yang diselesaikan melalui PR #85 dengan seluruh pemeriksaan CI lulus, ditunjukkan pada Gambar 4.n; hasil CI PR tersebut ditunjukkan pada Gambar 4.n.
+
+![Issue kartu Done](gambar/415-gh-issue-done.png)
+
+**Gambar 4.n** Issue #65 (KU-01b) berstatus Done beserta label, kriteria penerimaan, dan *commit*/PR yang merujuknya
+
+Metrik aliran dihitung dari distribusi kartu pada papan. Jumlah kartu Done bertambah dari 21 (12 Oktober 2026) menjadi 32 (19 Oktober 2026) dan 56 (9 November 2026). Pada 9 November 2026 distribusi papan adalah 56 Done, 2 In Progress, 2 Todo, dan 3 Won't dari 63 item. Rincian ditunjukkan pada Tabel 4.n.
+
+**Tabel 4.n Distribusi Kartu pada Papan Kanban**
+
+| Tanggal | Done | In Progress | Todo | Won't | Total |
+| --- | --- | --- | --- | --- | --- |
+| 12 Okt 2026 | 21 | 8 | 15 | 6 | 50 |
+| 19 Okt 2026 | 32 | 3 | 9 | 6 | 50 |
+| 9 Nov 2026 | 56 | 2 | 2 | 3 | 63 |
+
+Waktu siklus (*cycle time*) tidak dilaporkan karena tanggal pengerjaan kartu hasil rekonstruksi tidak dapat dipulihkan secara jujur; yang tersedia hanya riwayat *commit*. Metrik tersebut hanya bermakna untuk kartu yang dibuat setelah papan diadopsi.
 
 ### 4.1.6 Validasi Akhir
 
@@ -725,6 +836,8 @@ GitHub. (n.d.). About projects. GitHub Docs. Retrieved October 5, 2026, from htt
 Ilie, G., & Ciocoiu, C. N. (2010). Application of fishbone diagram to determine the risk of an event with multiple causes. *Management Research and Practice, 2*(1), 65–80.
 
 Object Management Group. (2014). *Business Process Model and Notation (BPMN) version 2.0.2*. https://www.omg.org/spec/BPMN/2.0.2/
+
+The Open Group. (2022). *ArchiMate 3.2 specification*. https://pubs.opengroup.org/architecture/archimate32-doc/
 
 Permatasari, A., Aknuranda, I., & Setiawan, B. D. (2025). Root cause analysis of government readiness in realizing the concept of e-government system: A case study of Palu City Government. *Journal of Information Technology and Computer Science, 10*(3), 112–124. https://doi.org/10.25126/jitecs.2025103789
 

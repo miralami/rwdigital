@@ -1,0 +1,46 @@
+@startuml 412h-sequence-surat
+' Sequence Diagram Pengajuan dan Pengelolaan Surat. Sumber: src/routes/portal/surat/ajukan, src/routes/(app)/surat/[id]
+skinparam dpi 200
+skinparam shadowing false
+skinparam defaultFontName "Times New Roman"
+skinparam defaultFontSize 12
+skinparam ArrowColor #333333
+skinparam ParticipantBackgroundColor #FFFFFF
+skinparam ParticipantBorderColor #333333
+skinparam SequenceLifeLineBorderColor #888888
+actor Warga
+actor "Pengurus RT" as RT
+actor "Pengurus RW" as RW
+participant "Halaman Surat" as UI
+participant "Server SvelteKit\n(actions surat)" as SRV
+database "PostgreSQL" as DB
+
+Warga -> UI : Isi jenis surat, keperluan, dokumen
+UI -> SRV : POST /portal/surat/ajukan
+SRV -> SRV : Validasi (Zod), cek akun tertaut warga
+SRV -> DB : INSERT surat (status Diajukan,\nbutuh TTD RT dan RW)
+SRV --> UI : Pengajuan tersimpan
+RT -> UI : Buka /surat/[id]
+UI -> SRV : load detail
+SRV -> DB : SELECT surat + data pemohon
+SRV -> SRV : Cek izin dan wilayah RT
+alt Data lengkap
+  RT -> UI : Verifikasi & Tanda Tangani
+  UI -> SRV : POST ?/tandatangani
+  SRV -> DB : UPDATE ttd_rt_*, status Menunggu TTD
+  SRV -> DB : INSERT notifikasi pemohon
+  RW -> UI : Verifikasi & Tanda Tangani
+  UI -> SRV : POST ?/tandatangani
+  SRV -> DB : Hitung urutan nomor bulan berjalan (WIB)
+  SRV -> DB : UPDATE ttd_rw_*, nomor_surat,\ntanggal_terbit, status Terbit
+  SRV -> DB : INSERT notifikasi pemohon
+else Data tidak lengkap
+  RT -> UI : Tolak dengan alasan
+  UI -> SRV : POST ?/tolak
+  SRV -> DB : UPDATE status Ditolak, catatan
+  SRV -> DB : INSERT notifikasi pemohon
+end
+Warga -> UI : Buka /portal/surat/[id]/cetak
+UI -> SRV : load (hanya bila Terbit)
+SRV --> UI : Surat bertanda tangan RT dan RW
+@enduml

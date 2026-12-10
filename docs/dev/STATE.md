@@ -18,34 +18,33 @@
 ## ON PROGRESS
 
 - Deploy live di Vercel + Supabase (K-15): https://rwdigital-navy.vercel.app — tinggal uji unggah berkas + PDF surat di produksi, ganti password akun demo, arahkan notifikasi Midtrans
-- Dev-state aktif: `STATE.md` + `npm run state` dipakai mulai sesi berikutnya
-- Metodologi kembali ke Kanban (K-03/K-04, 6 Nov); Gambar 3.1 `gambar/351-kanban-sistematika.png` siap
-- Draf `laporan.md` 9 Nov: Bab IV 4.1.2 b (ArchiMate), f (class), g (ERD), j (arsitektur + RBAC 3 peran sesuai `akses.ts`), 4.1.3–4.1.5 (Kanban, CI, metrik) — gambar G1–G9 masih penanda
-- `laporan.md` = cermin Capstone.docx (`npm run laporan:pull`); draf repo yang belum di Word → `keputusan.md` sisa tindakan #5 — branch `docs/metodologi-rw-digital`
+- Penyelesaian laporan akhir: rencana `docs/laporan/rencana-penyelesaian.md`; Word aktif = salinan OneDrive `Capstone_Kelompok_30.docx` (SharePoint basi sejak 9 Nov)
+- 9 Des: Word sudah diedit (istilah 3 peran, PostgreSQL/Supabase, FR/NFR, UC-07/08, heading maks 3 tingkat, Rilis 4, 4.1.6, 4.3 dibangun ulang 167/167); Bab V (Vercel+Supabase) sedang diterapkan
+- Draf Abstrak + Bab VI + Bab VII: `docs/laporan/draf-bab6-7-abstrak.md` (bagian `[...]` menunggu data UAT); poster A2: `docs/poster/`
 
 ## TODO
 
-- [ ] P0 Word ← `laporan.md` judul, §2.2.1, §2.2.3, §3.5 (Gambar 3.1 Kanban `351-kanban-sistematika.png`), rujukan FR, nomor tabel/gambar, + Bab IV 4.1.2 b/f/g/j, 4.1.3–4.1.5 (draf 9 Nov) — Afif, lewat skill capstone-word
-- [ ] Teori Bab II: ArchiMate sudah ditambah di §2.2.5 (9 Nov); cek BPMN/IxD/UML/Black Box dengan Alizha
-- [ ] Screenshot GitHub Projects G2–G9 (G1 sudah; G4 dan G7 dibuang; sisa G2,G3,G5,G6,G8,G9 menunggu file Afif) (`bab4-plan.md` §4 3a) → `gambar/413-gh-*.png`, `415-gh-*.png` — Afif, 6–8 Nov
-- [ ] BPMN as-is/to-be — Josua, 7–10 Nov
-- [ ] FR + NFR + MoSCoW — Zidan + Alizha, 7–11 Nov
-- [ ] Screenshot 4.2 + tabel Black Box 4.3 — PIC modul, 16–22 Nov
-- [ ] UAT pengurus RW 06 — Zidan + Afif, 23–24 Nov
-- [ ] Batas akhir Bab IV — 26 Nov
+- [ ] Jawab Q1–Q14 di `rencana-penyelesaian.md` §1 (UAT: peserta, bentuk, bukti, SUS; dosen pembimbing; judul) — tim
+- [ ] Pindahkan draf Bab VI/VII/abstrak ke Word setelah data UAT ada
+- [ ] Gambar ulang BPMN to-be surat (Gambar 4.6) dan use case 4.9–4.13 bila memuat Bendahara/Admin RW (activity dan sequence surat sudah diganti)
+- [ ] Render ulang ArchiMate `412b-archimate-aplikasi.puml` (butuh PlantUML ≥ 2020 dengan stdlib archimate) lalu ganti Gambar 4.15 dan 4.46 di Word
+- [ ] Commit perubahan (kode deploy + perbaikan D-01..D-07 + dokumen) — belum di-commit
 
 ## NOTES
 
-- Papan GitHub live (9 Nov): 56 Done · 2 In Progress · 2 Todo · 3 Won't = 63 item; angka di K-04, board.md, README, laporan sudah disamakan. `backlog.md` masih 68 baris (5 kartu jejak lama #95–99 tidak ada di papan).
+- Black box: `scripts/bb-run.mjs` sekarang memakai Postgres lokal (`BB_DATABASE_URL`, wajib localhost); hasil 167/167 lulus (9 Des), defect di `docs/laporan/defect-log.md`.
+- `.env` lokal menunjuk Supabase PRODUKSI. Untuk uji/screenshot pakai Postgres lokal (PGlite di port 5433 atau docker) dan override `DATABASE_URL`.
+- Seed memakai nama realistis (mis. "Bambang Supriyanto"), bertentangan dengan aturan "Contoh Warga n" di CLAUDE.md; screenshot laporan ikut memuat nama itu.
 ## BLOCKED
 
 - Judul baru menunggu persetujuan pembimbing (fallback: judul proposal "... Menggunakan Metodologi Kanban") — tim
+- Bab VI 6.1 dan 6.3 menunggu data UAT dan penilaian rekan — tim
 
 ## ACTIVE FILES
 
-- `docs/dev/STATE.md`
+- `docs/laporan/rencana-penyelesaian.md`
+- `docs/laporan/draf-bab6-7-abstrak.md`
+- `docs/laporan/defect-log.md`
 - `docs/keputusan.md`
-- `docs/laporan/laporan.md`
-- `docs/laporan/bab4-plan.md`
-- `PROJECT.md`
-- `scripts/laporan-pull.ps1`
+- `scripts/bb-cases.mjs`, `scripts/bb-cases2.mjs`, `scripts/bb-db.mjs`, `scripts/screenshot-42.mjs`
+- `docs/poster/poster.html`

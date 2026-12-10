@@ -7,7 +7,7 @@ Titik masuk penerapan Kanban untuk proyek SI-RW.
 | Dokumen | Isi |
 |---|---|
 | `workflow.md` | Aturan operasional: kolom, kriteria transisi, WIP limit, DoR/DoD, MoSCoW, konvensi Git, grey-out, prosedur back-fill |
-| `backlog.md` | Status kartu aktual: 68 item (61 Done · 4 Todo · 3 Won't) + Epic + PIC + bukti kode |
+| `backlog.md` | Status kartu aktual: 63 item (56 Done · 2 In Progress · 2 Todo · 3 Won't) + Epic + PIC + bukti kode |
 | `board.md` | Snapshot papan, audit WIP, metrik awal, kondisi papan terpasang + peta kartu ↔ issue |
 | `permintaan-stakeholder.md` | Ledger permintaan customer/mitra & dosen per iterasi + peta ke issue (label `req-stakeholder`, `iterasi-2`) |
 | `temuan-inkonsistensi.md` | Temuan F1–F7 & arah penyelesaian |
@@ -31,7 +31,7 @@ Revisi laporan yang sudah tidak dipakai: `docs/laporan/arsip/laporanRevisi.md`.
 
 ## Status papan (terpasang, per 3 Nov 2026)
 
-`Done` 61 · `In Progress` 0 · `Todo` 4 · `Won't` 3 (**total 68 item**)
+`Done` 56 · `In Progress` 2 · `Todo` 2 · `Won't` 3 (**total 63 item**)
 
 > Snapshot saat papan dipasang (12 Okt): `Done` 21 · `In Progress` 8 · `Todo` 15 · `Won't` 6 (**50 item**).
 > Riwayat perpindahan ada di `board.md` §5.1. Angka di laporan harus memakai baris pertama.

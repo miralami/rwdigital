@@ -113,7 +113,7 @@ Papan **sudah dibuat dan terisi** (bukan lagi panduan manual).
 | Opsi Status | `Todo`=`b3059e5f` · `In Progress`=`df686dea` · `Done`=`cd8eab33` · `Won't`=`31d91e7d` |
 | Total item | **68** (6 Epic + 43 kartu fungsional + 6 grey-out + 9 kartu iterasi 2 + 4 kartu iterasi 3); 5 kartu fungsional berasal dari audit commit lama |
 
-Distribusi aktual: **Done 61 · In Progress 0 · Todo 4 · Won't 3** (per 3 Nov 2026).
+Distribusi aktual: **Done 56 · In Progress 2 · Todo 2 · Won't 3** (per 9 Nov 2026; backlog.md memuat 68 baris karena 5 kartu jejak lama #95–99 belum ada di papan).
 
 > Verifikasi 28 Okt 2026 menemukan papan sudah bergerak sejak catatan 19 Okt: **SR-03b #48** dan
 > **SR-BUG-01 #50** pindah `Todo` → `In Progress` (Track Surat). Karena itu angka awal sebelum
@@ -271,7 +271,7 @@ EV-03 #24 (filter & cari pengumuman), EV-BUG-01 #28 (masih hard-delete).
 
 Sisa `Won't` (3 item): W-01 #54, W-04 #58, W-05 #57.
 
-Distribusi akhir: **Done 61 · In Progress 0 · Todo 4 · Won't 3** (total 68 item).
+Distribusi akhir: **Done 56 · In Progress 2 · Todo 2 · Won't 3** (total 63 item).
 
 ---
 

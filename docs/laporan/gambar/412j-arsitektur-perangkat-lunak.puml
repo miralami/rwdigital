@@ -1,6 +1,6 @@
 @startuml 412j-arsitektur-perangkat-lunak
 ' Gambar 4.n Arsitektur Perangkat Lunak RW Digital
-' Sumber: src/hooks.server.ts, src/lib/server/*, src/routes/*. Hosting produksi masih rencana.
+' Sumber: src/hooks.server.ts, src/lib/server/*, src/routes/*. Produksi: Vercel + Supabase (K-15).
 skinparam dpi 200
 skinparam shadowing false
 skinparam defaultFontName "Times New Roman"
@@ -19,22 +19,22 @@ node "Peramban (PWA)" as B {
   component "Halaman Svelte 5\nsrc/routes/**/+page.svelte" as UI
 }
 
-node "Server SvelteKit (Node.js)" as S {
+node "Server SvelteKit\n(fungsi Node.js di Vercel)" as S {
   component "hooks.server.ts\nhidrasi sesi dan penjaga rute" as H
   component "guard.ts\nklasifikasi rute dan modul" as G
   component "Rute server\n+page.server.ts\n(load, actions, validasi Zod)" as R
   package "Lapisan domain (src/lib/server)" as D {
     component "rbac.ts, scope.ts\nizin per aksi, batas RT" as RB
     component "kas.ts, iuran.ts,\npembayaran.ts, setoran.ts,\nsurat-ttd.ts" as DOM
-    component "storage.ts\nunggah berkas" as STO
+    component "storage.ts\nunggah berkas (maks. 4 MB)" as STO
     component "midtrans.ts\nintegrasi pembayaran" as MT
   }
   component "auth.ts\nBetter Auth" as A
   component "Drizzle ORM\ndb/schema.ts" as ORM
 }
 
-database "SQLite\n(Turso / libSQL)" as DB
-folder "static/uploads" as F
+database "PostgreSQL\n(Supabase)" as DB
+folder "Supabase Storage\n(bucket publik dan privat)" as F
 cloud "Midtrans\n(Snap, webhook)" as MID
 
 U --> UI

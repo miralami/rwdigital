@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Poster RW Digital (A2)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* A2 portrait: 420 x 594 mm. Warna dan huruf mengikuti design token aplikasi (src/app.css). */
+  @page { size: 420mm 594mm; margin: 0; }
+  :root {
+    --navy: oklch(0.33 0.09 262);
+    --navy-dark: oklch(0.24 0.06 262);
+    --ink: oklch(0.24 0.03 262);
+    --muted: oklch(0.44 0.02 262);
+    --surface: oklch(1 0 0);
+    --soft: oklch(0.958 0.005 250);
+    --line: oklch(0.905 0.006 250);
+    --ok: oklch(0.47 0.13 152);
+    --ok-bg: oklch(0.95 0.05 152);
+    --warm: oklch(0.80 0.13 80);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 420mm; height: 594mm; }
+  body { font-family: "Plus Jakarta Sans", system-ui, sans-serif; color: var(--ink); background: var(--soft);
+         -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .poster { width: 420mm; height: 594mm; display: flex; flex-direction: column; overflow: hidden; }
+
+  .top { background: var(--navy); color: #fff; padding: 16mm 24mm 42mm; position: relative; flex-shrink: 0; }
+  .kepala { display: flex; align-items: center; gap: 8mm; }
+  .logo { width: 30mm; height: 30mm; border-radius: 4mm; background: #fff; color: var(--navy);
+          display: grid; place-items: center; font-size: 9pt; font-weight: 700; text-align: center; padding: 2mm; }
+  .kepala p { font-size: 17pt; line-height: 1.35; opacity: .92; }
+  .kepala p b { font-size: 20pt; letter-spacing: .06em; color: var(--warm); opacity: 1; }
+  .label { display: inline-block; margin-top: 12mm; background: var(--warm); color: var(--navy-dark);
+           font-weight: 700; font-size: 20pt; padding: 3mm 7mm; border-radius: 40mm; }
+  h1 { font-size: 96pt; line-height: .92; font-weight: 800; letter-spacing: -.02em; margin-top: 6mm; }
+  h1 span { color: var(--warm); }
+  .sub { font-size: 24pt; margin-top: 6mm; opacity: .9; }
+
+  .mockup { position: relative; height: 122mm; margin: -40mm 24mm 0; flex-shrink: 0; }
+  .laptop { position: absolute; left: 0; top: 0; width: 290mm; background: #fff; border-radius: 4mm;
+            box-shadow: 0 6mm 16mm rgba(0,0,0,.22); overflow: hidden; border: 1.2mm solid #1c2436; }
+  .laptop .bar { height: 7mm; background: #1c2436; display: flex; gap: 2mm; align-items: center; padding-left: 4mm; }
+  .laptop .bar i { width: 2.4mm; height: 2.4mm; border-radius: 50%; background: #5b6478; display: block; }
+  .laptop img { display: block; width: 100%; height: 106mm; object-fit: cover; object-position: top; }
+  .phone { position: absolute; right: 6mm; top: -4mm; width: 64mm; height: 126mm; border-radius: 10mm; background: #111827;
+           padding: 3mm; box-shadow: 0 6mm 16mm rgba(0,0,0,.25); }
+  .phone img { width: 100%; height: 100%; object-fit: cover; object-position: top; border-radius: 7.5mm; display: block; }
+
+  main { padding: 10mm 24mm 8mm; flex: 1; display: flex; flex-direction: column; gap: 5.5mm; }
+  h2 { font-size: 30pt; font-weight: 800; letter-spacing: -.01em; }
+  h2 span { color: var(--navy); }
+  .masalah { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6mm; }
+  .masalah div { background: #fff; border: .5mm solid var(--line); border-radius: 4mm; padding: 5mm 6mm; font-size: 14pt; line-height: 1.4; color: var(--muted); }
+  .masalah b { display: block; color: var(--ink); font-size: 17pt; margin-bottom: 1.5mm; }
+
+  .fitur { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6mm; }
+  .kartu { background: var(--navy); color: #fff; border-radius: 5mm; padding: 4.5mm 6mm; }
+  .kartu .ik { width: 12mm; height: 12mm; border-radius: 3.5mm; background: var(--warm); color: var(--navy-dark);
+               display: grid; place-items: center; font-size: 20pt; font-weight: 800; margin-bottom: 4mm; }
+  .kartu h3 { font-size: 18pt; margin-bottom: 1.5mm; }
+  .kartu p { font-size: 13pt; line-height: 1.4; opacity: .88; }
+
+  .peran { display: flex; gap: 5mm; }
+  .peran span { flex: 1; text-align: center; border: .8mm solid var(--navy); color: var(--navy); border-radius: 40mm;
+                font-weight: 700; font-size: 17pt; padding: 3mm; background: #fff; }
+
+  .angka { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6mm; }
+  .angka div { background: #fff; border-radius: 4mm; border: .5mm solid var(--line); padding: 5mm 6mm; }
+  .angka b { display: block; font-size: 32pt; color: var(--navy); line-height: 1; }
+  .angka span { font-size: 13.5pt; color: var(--muted); line-height: 1.35; display: block; margin-top: 2mm; }
+
+  .qr { display: grid; grid-template-columns: 1.4fr 1fr; gap: 6mm; }
+  .qr > div { background: var(--navy); color: #fff; border-radius: 5mm; padding: 6mm; display: flex; gap: 7mm; align-items: center; }
+  .qr .alt { background: #fff; color: var(--ink); border: .5mm solid var(--line); }
+  .qr img { width: 40mm; height: 40mm; background: #fff; padding: 2.5mm; border-radius: 3mm; border: 1.2mm solid var(--warm); }
+  .qr .alt img { width: 34mm; height: 34mm; border-color: var(--line); }
+  .qr small { font-size: 12pt; letter-spacing: .08em; font-weight: 700; color: var(--warm); }
+  .qr .alt small { color: var(--navy); }
+  .qr h3 { font-size: 26pt; margin: 1mm 0 2mm; }
+  .qr p { font-size: 13.5pt; line-height: 1.4; opacity: .9; }
+  .qr .url { font-weight: 700; font-size: 16pt; color: var(--warm); margin-top: 2mm; opacity: 1; }
+  .qr .alt .url { color: var(--navy); }
+
+  footer { margin-top: auto; flex-shrink: 0; background: #fff; border-top: .5mm solid var(--line); padding: 7mm 24mm 9mm;
+           display: grid; grid-template-columns: repeat(3, 1fr) 1.2fr; gap: 4mm 8mm; font-size: 13pt; }
+  footer b { display: block; font-size: 14.5pt; }
+  footer span { color: var(--muted); }
+  footer .dosen { grid-column: 4; grid-row: 1 / span 2; text-align: right; align-self: end; }
+</style>
+</head>
+<body>
+<div class="poster">
+  <section class="top">
+    <div class="kepala">
+      <div class="logo">[Logo Telkom University]</div>
+      <p><b>CAPSTONE DESIGN AND PROJECT</b><br>S1 Sistem Informasi · Fakultas Rekayasa Industri<br>Universitas Telkom · Kelompok 30</p>
+    </div>
+    <div class="label">Sistem Informasi Administrasi Rukun Warga</div>
+    <h1>RW <span>Digital</span></h1>
+    <p class="sub">Studi kasus RW 06 Kelurahan Kota Baru, Kota Bekasi</p>
+  </section>
+
+  <div class="mockup">
+    <div class="laptop"><div class="bar"><i></i><i></i><i></i></div><img src="../laporan/gambar/42-ss-rw-dasbor.png" alt="Dasbor Pengurus RW"></div>
+    <div class="phone"><img src="../laporan/gambar/42-ss-warga-beranda.png" alt="Portal warga"></div>
+  </div>
+
+  <main>
+    <div class="masalah">
+      <div><b>Data warga tercecer</b>Buku register dan spreadsheet terpisah di setiap RT.</div>
+      <div><b>Kas dan iuran direkap manual</b>Iuran ditagih RT, direkap, lalu disetor ke RW.</div>
+      <div><b>Info tenggelam di grup chat</b>Pengumuman dan layanan surat tidak terarsip.</div>
+    </div>
+
+    <h2>Satu aplikasi, <span>semua urusan RW</span></h2>
+    <div class="fitur">
+      <div class="kartu"><div class="ik">KK</div><h3>Data Keluarga</h3><p>Pendataan berbasis Kartu Keluarga, rekap demografis, dan pembaruan data oleh warga.</p></div>
+      <div class="kartu"><div class="ik">✎</div><h3>Surat Online</h3><p>Warga mengajukan dari HP. Terbit setelah ditandatangani Ketua RT dan Ketua RW.</p></div>
+      <div class="kartu"><div class="ik">Rp</div><h3>Kas RW</h3><p>Saldo otomatis, bukti transaksi, dan laporan per periode yang transparan.</p></div>
+      <div class="kartu"><div class="ik">QR</div><h3>Iuran Warga</h3><p>Tagihan per KK, konfirmasi bayar, rekap per RT, setoran RT ke RW, dan QRIS.</p></div>
+      <div class="kartu"><div class="ik">!</div><h3>Pengumuman</h3><p>Informasi dan agenda kegiatan terarsip, lengkap dengan galeri dan notifikasi.</p></div>
+      <div class="kartu"><div class="ik">🔒</div><h3>Data Aman</h3><p>Hak akses per peran dan per RT, NIK tersamar, akun warga dibuat oleh pengurus.</p></div>
+    </div>
+    <div class="peran"><span>Warga</span><span>Pengurus RT</span><span>Pengurus RW</span></div>
+
+    <div class="angka">
+      <div><b>167/167</b><span>kasus uji black box lulus</span></div>
+      <div><b>4</b><span>rilis dengan metode Kanban dan umpan balik mitra</span></div>
+      <div><b>5</b><span>modul inti dalam satu aplikasi web</span></div>
+      <div><b>Rp0</b><span>biaya operasional pada paket gratis Vercel dan Supabase</span></div>
+    </div>
+
+    <div class="qr">
+      <div><img src="qr-aplikasi.svg" alt="QR aplikasi"><div><small>APLIKASI WEB</small><h3>Coba langsung</h3><p>Buka dari HP atau laptop, tanpa instal aplikasi.</p><p class="url">rwdigital-navy.vercel.app</p></div></div>
+      <div class="alt"><img src="qr-repo.svg" alt="QR repositori"><div><small>KODE SUMBER</small><h3>Repositori</h3><p class="url">github.com/miralami/rwdigital</p></div></div>
+    </div>
+  </main>
+
+  <footer>
+    <div><b>Shaffira Indana Zulfa</b><span>102042300049</span></div>
+    <div><b>Afif Nur Sena</b><span>102042300189</span></div>
+    <div><b>Lintong Sahat Josua Sitohang</b><span>102042300128</span></div>
+    <div class="dosen"><span>Dosen Pembimbing</span><b>[Nama Dosen Pembimbing]</b><span>Mitra: RW 06 Kelurahan Kota Baru</span></div>
+    <div><b>Muhammad Zidan Alfarizi</b><span>102042300196</span></div>
+    <div><b>Alizha Tiara Syafahira</b><span>102042330201</span></div>
+  </footer>
+</div>
+</body>
+</html>

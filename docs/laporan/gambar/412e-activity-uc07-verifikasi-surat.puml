@@ -1,0 +1,41 @@
+@startuml 412e-activity-uc07-verifikasi-surat
+' Activity Diagram Verifikasi Pengajuan Surat (UC-07). Sumber: src/routes/(app)/surat/[id]/+page.server.ts
+skinparam dpi 200
+skinparam shadowing false
+skinparam defaultFontName "Times New Roman"
+skinparam defaultFontSize 12
+skinparam ActivityBackgroundColor #FFFFFF
+skinparam ActivityBorderColor #333333
+skinparam ArrowColor #333333
+skinparam SwimlaneBorderColor #333333
+skinparam ActivityDiamondBackgroundColor #FFFFFF
+skinparam ActivityDiamondBorderColor #333333
+|Pengurus RT / Pengurus RW|
+start
+:Membuka daftar pengajuan surat;
+:Memilih pengajuan berstatus Diajukan
+atau Menunggu TTD;
+|Sistem|
+:Memeriksa hak akses dan wilayah RT;
+if (Pengajuan berada di wilayah pengurus?) then (ya)
+  :Menampilkan data pemohon,
+  keperluan, dan dokumen syarat;
+else (tidak)
+  :Menolak akses (403);
+  stop
+endif
+|Pengurus RT / Pengurus RW|
+:Memeriksa kelengkapan data
+dan dokumen persyaratan;
+if (Data dan dokumen lengkap?) then (ya)
+  :Melanjutkan ke penandatanganan
+  (Activity Diagram Setujui dan Terbitkan Surat);
+  stop
+else (tidak)
+  :Mengisi alasan penolakan;
+  |Sistem|
+  :Mengubah status menjadi Ditolak;
+  :Mengirim notifikasi ke pemohon;
+  stop
+endif
+@enduml

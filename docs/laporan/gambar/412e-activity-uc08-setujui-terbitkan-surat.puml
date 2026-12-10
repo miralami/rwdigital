@@ -1,0 +1,39 @@
+@startuml 412e-activity-uc08-setujui-terbitkan-surat
+' Activity Diagram Setujui dan Terbitkan Surat (UC-08). Surat wajib TTD RT dan RW (keputusan 30 Nov 2026).
+skinparam dpi 200
+skinparam shadowing false
+skinparam defaultFontName "Times New Roman"
+skinparam defaultFontSize 12
+skinparam ActivityBackgroundColor #FFFFFF
+skinparam ActivityBorderColor #333333
+skinparam ArrowColor #333333
+skinparam SwimlaneBorderColor #333333
+skinparam ActivityDiamondBackgroundColor #FFFFFF
+skinparam ActivityDiamondBorderColor #333333
+|Pengurus RT|
+start
+:Membuka pengajuan surat di wilayahnya;
+:Menekan Verifikasi & Tanda Tangani;
+|Sistem|
+:Menyematkan tanda tangan, nama,
+dan jabatan Ketua RT;
+if (Tanda tangan RW sudah ada?) then (belum)
+  :Mengubah status menjadi Menunggu TTD;
+  :Mengirim notifikasi ke pemohon;
+  |Pengurus RW|
+  :Membuka pengajuan yang menunggu TTD RW;
+  :Menekan Verifikasi & Tanda Tangani;
+  |Sistem|
+  :Menyematkan tanda tangan, nama,
+  dan jabatan Ketua RW;
+else (sudah)
+endif
+:Membuat nomor surat otomatis
+(RT/RW/bulan/tahun/urutan, waktu WIB);
+:Mengubah status menjadi Terbit
+dan mencatat tanggal terbit;
+:Mengirim notifikasi ke pemohon;
+|Warga|
+:Mengunduh atau mencetak surat (PDF);
+stop
+@enduml

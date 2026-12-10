@@ -35,7 +35,7 @@
 | Unit test | 100 (9 file) | `src/lib/server/*.test.ts` |
 | E2E test | 8 (1 file) | `e2e/smoke.spec.ts` |
 | CI | 1 workflow, 2 job (check+unit+build, e2e) | `.github/workflows/ci.yml` |
-| Kartu papan | 68 item: 61 Done · 0 In Progress · 4 Todo · 3 Won't | `docs/kanban/backlog.md` |
+| Kartu papan | 63 item: 56 Done · 2 In Progress · 2 Todo · 3 Won't | `docs/kanban/backlog.md` |
 
 ---
 

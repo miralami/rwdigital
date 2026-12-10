@@ -143,7 +143,7 @@ Format tabel NFR:
 | c | Use case diagram: 1 global (4 aktor) + per modul | 1 + 5 | `diagram-prompts.md` §3 |
 | d | Use case description: 6–8 UC kunci (nama, aktor, trigger, pre/post, normal course, sub-flow, alternate) | 6–8 tabel | **baru** |
 | e | Activity diagram 7 alur kritis | 7 | `diagram-prompts.md` §4 |
-| f | **Class diagram** 13 kelas domain + relasi + operasi | 1 | **baru**, dari `schema.ts` |
+| f | **Class diagram** 21 kelas domain + relasi + operasi | 1 | **baru**, dari `schema.ts` |
 | g | **ERD** crow's foot + kamus data | 1 + 1 | prompt §2 + **baru** |
 | h | **Sequence diagram**: surat, pembayaran+webhook Midtrans, input KK-first, guard RBAC | 4 | 1 prompt ada, 3 baru |
 | i | **UI/UX**: design token, wireframe 3 alur, hi-fi 4–6 layar, tabel prinsip interaksi | 1 + 3 + 4–6 + 1 | `docs/design-preview/` |
@@ -196,7 +196,7 @@ mode terang, data warga tidak tampil.
 | 4.1.5 | DoD + contoh kartu Done & bukti PR/commit; throughput **per rilis** + screenshot *Insights* GitHub Projects | 2 |
 | 4.1.6 | **UAT dengan pengurus RW 06** (23–24 Nov 2026), adopsi Kanban 12 Okt + back-fill, batas kejujuran | 1–2 |
 
-**Angka wajib 3 Nov 2026:** 61 Done · 0 In Progress · 4 Todo · 3 Won't · 68 item papan.
+**Angka wajib 9 Nov 2026:** 56 Done · 2 In Progress · 2 Todo · 3 Won't · 63 item papan.
 Draft lama `arsip/bab4-proses-perancangan.md` masih memakai 29 Done (19 Okt) → **jangan dipakai mentah**.
 
 **Framing 4.1.3d & WIP:** lihat `../keputusan.md` K-04 dan K-06.

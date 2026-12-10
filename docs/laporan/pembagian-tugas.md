@@ -22,7 +22,7 @@
 
 ## 1. Lapis 1 — Kartu Kanban
 
-Papan per 3 Nov 2026: **Done 61 · In Progress 0 · Todo 4 · Won't 3** (68 item).
+Papan per 9 Nov 2026: **Done 56 · In Progress 2 · Todo 2 · Won't 3** (63 item).
 
 | Orang | Epic | Kartu tersisa |
 |---|---|---|

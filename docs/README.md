@@ -28,7 +28,7 @@ Sisanya **tidak** perlu disentuh tiap commit.
 |---|---|
 | [`checklist.md`](checklist.md) | Katalog kebutuhan hasil pemilihan fitur bersama mitra |
 | [`kanban/workflow.md`](kanban/workflow.md) | Aturan Kanban: kolom, WIP, DoR/DoD, MoSCoW, konvensi Git |
-| [`kanban/backlog.md`](kanban/backlog.md) | Status kartu aktual (61 Done · 4 Todo · 3 Won't) |
+| [`kanban/backlog.md`](kanban/backlog.md) | Status kartu aktual (56 Done · 2 In Progress · 2 Todo · 3 Won't, papan 9 Nov) |
 | [`kanban/board.md`](kanban/board.md) | Snapshot papan, audit WIP, metrik, peta kartu ↔ issue |
 | [`kanban/permintaan-stakeholder.md`](kanban/permintaan-stakeholder.md) | Ledger permintaan mitra/dosen per iterasi |
 | [`kanban/konfirmasi-stakeholder.md`](kanban/konfirmasi-stakeholder.md) | Asumsi yang perlu dikonfirmasi ke mitra |

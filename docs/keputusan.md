@@ -14,11 +14,11 @@
 | K-01 | Judul laporan | *Rancang Bangun RW Digital … Menggunakan Metode Kanban (Studi Kasus RW 06)* | ⏳ pembimbing | `laporan.md` judul |
 | K-02 | Istilah | **SI-RW** = konsep · **RW Digital** = produk · "rancang bangun" | ✅ | §2.2.1 |
 | K-03 | Metodologi | **Kanban** (GitHub Projects) + **MoSCoW**; I&I dibatalkan 6 Nov | ✅ | §2.2.4, §3.5.1, 4.1 |
-| K-04 | Rilis | 3 rilis nyata (bukan iterasi); pemicu = umpan balik mitra + evaluasi tim → kartu baru | ✅ | §3.5.1, 4.1.3 |
+| K-04 | Rilis | 4 rilis nyata (bukan iterasi); pemicu = umpan balik mitra + evaluasi tim → kartu baru; Rilis 4 = penyelarasan akhir & produksi (9 Nov – 9 Des) | ✅ | §3.5.1, 4.1.3 |
 | K-05 | Keterlibatan mitra | Mitra RW 06 terlibat intensif; regulasi = dasar scope awal saja | ✅ | §3.1 butir 2 |
 | K-06 | WIP limit | 1–2 kartu/orang, ≤ 10/papan; diaudit, ada pelanggaran awal | ✅ | §2.2.3.2, §3.5.1, 4.1.3d |
 | K-07 | Pengujian | **CI + Black Box**; tanpa klaim peer review | ✅ | §3.5.1, 4.1.4, 4.3 |
-| K-08 | UAT | Dengan pengurus RW 06, 23–24 Nov 2026 | ✅ | 4.1.6, Bab VI |
+| K-08 | UAT | Terlaksana 30 Nov 2026 dengan pengurus RW 06; diterima (kualitatif); validasi dua lapis (per rilis + UAT) | ✅ | 4.1.6, Bab VI |
 | K-09 | Lokasi artefak Bab IV | Pemodelan di 4.1.2 (a–j, tanpa state machine); FR/NFR di 4.1.1d–e; 4.2 screenshot; 4.3 verifikasi | ✅ | Bab IV |
 | K-10 | Pembagian kerja | Per artefak, bukan per fitur; pemilik domain ≠ penulis kode | ✅ | 4.1, `pembagian-tugas.md` |
 | K-11 | Tenggat Bab IV | 26 Nov 2026 (buffer submit 27 Nov) | ✅ | jadwal |
@@ -39,6 +39,9 @@
 - Berangkat dari judul proposal *SISTEM INFORMASI RW MENGGUNAKAN METODOLOGI KANBAN*; yang ditambah
   hanya "rancang bangun", nama produk, dan studi kasus. Usulan judul I&I (5 Nov) **dibatalkan** (K-03).
 - **Menunggu persetujuan pembimbing.** Kalau ditolak → pakai judul proposal apa adanya.
+- 9 Des 2026: judul ini dipakai **sementara** di sampul, abstrak, dan poster (Afif) sampai
+  pembimbing (Putri Utami Rukmana, S.Kom., M.Kom.) menyetujui. Penguji: I Putu Eka Juliantara,
+  S.T., M.Eng. Kelompok 30.
 - "Rancang bangun", bukan "pengembangan" (sistem dibuat dari nol) dan bukan "perancangan" (ada
   kode). Tambah "dan Implementasi" **hanya** kalau sistem benar-benar dipakai mitra sebelum sidang.
 
@@ -121,6 +124,11 @@ Alasan: ruang lingkup kas ambigu (RT saja / RW saja), dan payment gateway terpis
 **Framing adopsi:** *"Papan Kanban diadopsi pada minggu ketiga (commit `17da42b`, 12 Oktober 2026);
 21 kartu berstatus Done pada Rilis 1 merupakan rekonstruksi as-is."*
 
+
+**Rilis 4 (ditambah 9 Des 2026):** 9 Nov – 9 Des 2026, penyelarasan akhir dan produksi: migrasi basis
+data (MySQL `a269dfd`, lalu PostgreSQL/Supabase, K-15), surat wajib TTD RT dan RW + tiga peran
+(`b367b89`, keputusan 30 Nov), perbaikan 7 defect black box (D-01…D-07, `docs/laporan/defect-log.md`,
+termasuk EV-BUG-01), deploy Vercel. Laporan: Tabel 4.28 baris 4 + paragraf "Rilis 4".
 ## K-05 · Keterlibatan mitra ✅
 
 Pengurus RW 06 **dapat dilibatkan secara intensif** (wawancara, observasi, pembahasan hasil tiap
@@ -143,8 +151,23 @@ CI. Bukti run CI (screenshot/log) dilampirkan saat menulis 4.1.4a.
 
 ## K-08 · UAT ✅
 
-Dengan pengurus RW 06, **23–24 Nov 2026**, penghubung Zidan. Berita acara + rekap temuan; SUS
-sebagai pelengkap. Jangan menulis hasil UAT sebelum UAT terjadi.
+**Terlaksana 30 Nov 2026** dengan pengurus RW 06, penghubung Zidan (rencana awal 23–24 Nov
+mundur). Mitra menyatakan sistem diterima dan melampaui harapan; tidak ada permintaan perubahan baru.
+
+- Ditulis sebagai **validasi dua lapis** (Bab VI 6.1): umpan balik per rilis → kartu revisi
+  (proses bisnis & preferensi tampilan), lalu UAT akhir sebagai konfirmasi penerimaan.
+- Minimnya temuan dijelaskan sebagai konsekuensi metode (umpan balik sudah diserap per rilis), dan
+  bias penerimaan (responden = mitra yang terlibat sejak awal) dicatat sebagai keterbatasan (6.2).
+- **Fakta (Afif, 9 Des):** peserta Ketua RW 06 saja, ±30 menit, di kantor RW. Sebagian besar
+  (±90%) berupa peragaan oleh tim sambil konfirmasi; Ketua RW mencoba navigasi dan beberapa fitur
+  sendiri. Bukti: notulen (ada), rekaman (kemungkinan ada), foto tidak ada. Kutipan "melebihi
+  ekspektasi" dari Ketua RW boleh dikutip. Sebelumnya ±5 sesi demo; revisi berupa tampilan,
+  fitur yang kurang sesuai, dan fitur di luar cakupan; mitra tidak menelaah detail.
+- **SUS dihapus** dari laporan (tidak ada kuesioner). Validasi ditulis kualitatif apa adanya;
+  keterlibatan mitra yang terbatas dicatat sebagai keterbatasan (6.2), dan kelengkapan fitur
+  diukur terhadap spesifikasi (SF/FR) serta uji black box. **Tidak** menulis skor, peserta,
+  tanggal, atau kutipan yang tidak terjadi. Berita acara yang ditandatangani belakangan memakai
+  tanggal penandatanganan sebenarnya.
 
 ## K-09 · Lokasi artefak Bab IV ✅
 
