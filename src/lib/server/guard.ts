@@ -83,7 +83,11 @@ const MODUL_RUTE: readonly {
   { prefix: '/kas', modul: 'kas' },
   { prefix: '/iuran', modul: 'iuran' },
   { prefix: '/pengumuman', modul: 'pengumuman' },
-  { prefix: '/surat', modul: 'surat' }
+  { prefix: '/surat', modul: 'surat' },
+  // Portal warga: data dibatasi per KK pemilik akun, tetapi izin modul tetap
+  // dicek supaya peran tak dikenal / izin yang dicabut lewat UI tidak lolos.
+  { prefix: '/portal/iuran', modul: 'iuran' },
+  { prefix: '/portal/surat', modul: 'surat' }
 ];
 
 /** Modul yang dibutuhkan sebuah pathname, atau null kalau halaman bebas modul. */
