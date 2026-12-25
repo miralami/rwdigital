@@ -1,10 +1,20 @@
 <script lang="ts">
+  import Info from '@lucide/svelte/icons/info';
   import DataTable from '$lib/components/DataTable.svelte';
   import PageHeader from '$lib/components/PageHeader.svelte';
   import StatCard from '$lib/components/StatCard.svelte';
   import Modal from '$lib/components/Modal.svelte';
   import Card from '$lib/components/Card.svelte';
-  import { formatRupiah, formatTanggal, escapeHtml, safeUrl, csvCell } from '$lib/format';
+  import {
+    formatRupiah,
+    formatTanggal,
+    escapeHtml,
+    safeUrl,
+    csvCell,
+    tanggalWib,
+    periodeWib,
+    formatTanggalWaktu
+  } from '$lib/format';
   import Plus from '@lucide/svelte/icons/plus';
   import Tags from '@lucide/svelte/icons/tags';
   import Wallet from '@lucide/svelte/icons/wallet';
@@ -28,6 +38,12 @@
   import type { PageData } from './$types';
 
   let { data, form } = $props<{ data: PageData; form?: any }>();
+
+  // Form memakai POST biasa: modal tertutup setelah kirim, jadi galat dari
+  // server harus tampil di halaman.
+  const galatForm = $derived(
+    form?.errorKasRw ?? form?.errorKasRt ?? form?.errorKategori ?? form?.errorHapusKategori ?? ''
+  );
 
   // ─── Tab Active State ────────────────────────────────────────────────────────
   let activeTab = $state<'rw' | 'rt' | 'rekap' | 'kategori'>('rw');
@@ -86,7 +102,7 @@
   let formNominal = $state<number | ''>('');
   let formKategoriId = $state<string>('');
   let formKeterangan = $state<string>('');
-  let formTanggal = $state<string>(new Date().toISOString().slice(0, 10));
+  let formTanggal = $state<string>(tanggalWib());
   let donaturNama = $state<string>('');
   let donaturEmail = $state<string>('');
   let donaturPhone = $state<string>('');
@@ -373,9 +389,7 @@
     }
   }
 
-  const sekarang = new Date();
-  const thnSekarang = sekarang.getFullYear();
-  const blnSekarang = String(sekarang.getMonth() + 1).padStart(2, '0');
+  const [thnSekarang, blnSekarang] = periodeWib().split('-');
 
   // ─── Derived: Kas RW ────────────────────────────────────────────────────────
   const filteredTransaksiRw = $derived(
@@ -457,10 +471,10 @@
       label: 'Aksi',
       sortable: false,
       render: (row: any) => {
-        let html = `<div style="display: inline-flex; align-items: center; gap: 6px;">`;
-        html += `<button type="button" class="btn btn-sm btn-secondary text-xs" data-detail-rw="${escapeHtml(row.id)}" title="Lihat detail rincian transaksi">Detail</button>`;
-        if (!row.dibatalkan && data.akses.update) {
-          html += `<button type="button" class="btn btn-sm btn-secondary text-xs" style="color: var(--color-danger); border-color: color-mix(in oklab, var(--color-danger) 40%, transparent);" data-batal-rw="${escapeHtml(row.id)}" title="Batalkan transaksi">Batal</button>`;
+        let html = `<div class="row-actions">`;
+        html += `<button type="button" class="btn btn-sm btn-secondary" data-detail-rw="${escapeHtml(row.id)}" title="Lihat detail rincian transaksi">Detail</button>`;
+        if (!row.dibatalkan && data.akses.batalkanRw) {
+          html += `<button type="button" class="btn btn-sm btn-danger-ghost" data-batal-rw="${escapeHtml(row.id)}" title="Batalkan transaksi">Batal</button>`;
         }
         html += `</div>`;
         return html;
@@ -572,8 +586,8 @@
       label: 'Aksi',
       sortable: false,
       render: (row: any) => {
-        let html = `<div style="display: inline-flex; align-items: center; gap: 6px;">`;
-        html += `<button type="button" class="btn btn-sm btn-secondary text-xs" data-detail-rt="${escapeHtml(row.id)}" title="Lihat detail rincian transaksi">Detail</button>`;
+        let html = `<div class="row-actions">`;
+        html += `<button type="button" class="btn btn-sm btn-secondary" data-detail-rt="${escapeHtml(row.id)}" title="Lihat detail rincian transaksi">Detail</button>`;
 
         const info = getStatusMidtransPending(row);
 
@@ -585,7 +599,7 @@
         // Kebutuhan user: jika transaksi Midtrans sudah dibayar (lunas), jangan ada tombol batal!
         const isMidtransLunas = row.metodePembayaran === 'midtrans' && (row.midtransStatus === 'settlement' || row.midtransStatus === 'capture');
         if (!row.dibatalkan && !isMidtransLunas && data.akses.update) {
-          html += `<button type="button" class="btn btn-sm btn-secondary text-xs" style="color: var(--color-danger); border-color: color-mix(in oklab, var(--color-danger) 40%, transparent);" data-batal-rt="${escapeHtml(row.id)}" title="Batalkan transaksi">Batal</button>`;
+          html += `<button type="button" class="btn btn-sm btn-danger-ghost" data-batal-rt="${escapeHtml(row.id)}" title="Batalkan transaksi">Batal</button>`;
         }
 
         html += `</div>`;
@@ -737,7 +751,8 @@
     let running = 0;
     let totalMasuk = 0;
     let totalKeluar = 0;
-    const rows = filteredTransaksiRw.map((t: any, index: number) => {
+    // Tabel tampil terbaru dulu; saldo berjalan harus dihitung dari yang terlama.
+    const rows = [...filteredTransaksiRw].reverse().map((t: any, index: number) => {
       const isBatal = !!t.dibatalkan;
       const masuk = !isBatal && t.jenis === 'pemasukan' ? t.nominal : 0;
       const keluar = !isBatal && t.jenis === 'pengeluaran' ? t.nominal : 0;
@@ -764,7 +779,7 @@
 
   function eksporExcelKasRw() {
     const { rows, totalMasuk, totalKeluar, saldoAkhir } = getKasRwCalculated();
-    const namaRw = data.rwData?.nama ?? 'RW 01';
+    const namaRw = data.rwData?.nama ?? 'RW';
     const alamatRw = `${data.rwData?.alamat ?? ''}, ${data.rwData?.kelurahan ?? ''}, ${data.rwData?.kecamatan ?? ''}, ${data.rwData?.kota ?? ''}`;
     const tglCetak = new Date().toLocaleDateString('id-ID', { dateStyle: 'long' });
 
@@ -833,12 +848,12 @@
       </table>
     `;
 
-    unduhFileExcel(html, 'Kas_RW', `Laporan_Kas_RW_${new Date().toISOString().slice(0, 10)}.xls`);
+    unduhFileExcel(html, 'Kas_RW', `Laporan_Kas_RW_${tanggalWib()}.xls`);
   }
 
   function eksporCsvKasRw() {
     const { rows, totalMasuk, totalKeluar, saldoAkhir } = getKasRwCalculated();
-    const namaRw = data.rwData?.nama ?? 'RW 01';
+    const namaRw = data.rwData?.nama ?? 'RW';
     let csv = `sep=,\n`;
     csv += `"LAPORAN PEMBUKUAN KAS INTERNAL RW"\n`;
     csv += `"Wilayah:",${csvCell(namaRw)}\n`;
@@ -854,7 +869,7 @@
     }
     csv += `TOTAL,,,,"${totalMasuk}","${totalKeluar}","${saldoAkhir}",,\n`;
 
-    unduhFileCsv(csv, `Laporan_Kas_RW_${new Date().toISOString().slice(0, 10)}.csv`);
+    unduhFileCsv(csv, `Laporan_Kas_RW_${tanggalWib()}.csv`);
   }
 
   // 2. Ekspor Kas RT
@@ -862,7 +877,7 @@
     let running = 0;
     let totalMasuk = 0;
     let totalKeluar = 0;
-    const rows = filteredTransaksiRt.map((t: any, index: number) => {
+    const rows = [...filteredTransaksiRt].reverse().map((t: any, index: number) => {
       const isBatal = !!t.dibatalkan;
       const isPendingMidtrans = t.metodePembayaran === 'midtrans' && t.midtransStatus !== 'settlement' && t.midtransStatus !== 'capture';
       const masuk = !isBatal && !isPendingMidtrans && t.jenis === 'pemasukan' ? t.nominal : 0;
@@ -892,7 +907,7 @@
 
   function eksporExcelKasRt() {
     const { rows, totalMasuk, totalKeluar, saldoAkhir } = getKasRtCalculated();
-    const namaRw = data.rwData?.nama ?? 'RW 01';
+    const namaRw = data.rwData?.nama ?? 'RW';
     const filterRtLabel = filterRtPilihan === 'semua' ? 'Semua Wilayah RT' : 'RT ' + filterRtPilihan;
     const tglCetak = new Date().toLocaleDateString('id-ID', { dateStyle: 'long' });
 
@@ -965,12 +980,12 @@
       </table>
     `;
 
-    unduhFileExcel(html, 'Kas_RT', `Laporan_Kas_RT_${new Date().toISOString().slice(0, 10)}.xls`);
+    unduhFileExcel(html, 'Kas_RT', `Laporan_Kas_RT_${tanggalWib()}.xls`);
   }
 
   function eksporCsvKasRt() {
     const { rows, totalMasuk, totalKeluar, saldoAkhir } = getKasRtCalculated();
-    const namaRw = data.rwData?.nama ?? 'RW 01';
+    const namaRw = data.rwData?.nama ?? 'RW';
     let csv = `sep=,\n`;
     csv += `"LAPORAN PEMBUKUAN KAS MANDIRI PER-RT (KU-01)"\n`;
     csv += `"Wilayah:",${csvCell(namaRw)}\n`;
@@ -987,12 +1002,12 @@
     }
     csv += `TOTAL,,,,,,${totalMasuk},${totalKeluar},${saldoAkhir},,\n`;
 
-    unduhFileCsv(csv, `Laporan_Kas_RT_${new Date().toISOString().slice(0, 10)}.csv`);
+    unduhFileCsv(csv, `Laporan_Kas_RT_${tanggalWib()}.csv`);
   }
 
   // 3. Ekspor Rekapitulasi Iuran RT (KU-02)
   function eksporExcelRekapIuran() {
-    const namaRw = data.rwData?.nama ?? 'RW 01';
+    const namaRw = data.rwData?.nama ?? 'RW';
     const tglCetak = new Date().toLocaleDateString('id-ID', { dateStyle: 'long' });
     const totKk = data.rekapIuranRt.reduce((s: number, r: any) => s + r.totalKk, 0);
     const totLunas = data.rekapIuranRt.reduce((s: number, r: any) => s + r.lunas, 0);
@@ -1022,7 +1037,7 @@
             <th style="width: 80px;">Wilayah RT</th>
             <th style="width: 100px;">KK Terdaftar</th>
             <th style="width: 90px;">KK Lunas</th>
-            <th style="width: 100px;">KK Belum Bayar</th>
+            <th style="width: 100px;">KK Belum bayar</th>
             <th style="width: 110px;">Kepatuhan (%)</th>
             <th style="width: 140px;">Realisasi Terhimpun (Rp)</th>
             <th style="width: 140px;">Target Potensi (Rp)</th>
@@ -1066,13 +1081,13 @@
       </table>
     `;
 
-    unduhFileExcel(html, 'Rekap_Iuran_RT', `Rekap_Iuran_RT_${filterPeriodeIuran}_${new Date().toISOString().slice(0, 10)}.xls`);
+    unduhFileExcel(html, 'Rekap_Iuran_RT', `Rekap_Iuran_RT_${filterPeriodeIuran}_${tanggalWib()}.xls`);
   }
 
   function eksporCsvRekapIuran() {
     let csv = `sep=,\n`;
     csv += `"REKAPITULASI PENERIMAAN IURAN WAJIB RT (KU-02)"\n`;
-    csv += `"Wilayah:",${csvCell(data.rwData?.nama ?? 'RW 01')}\n`;
+    csv += `"Wilayah:",${csvCell(data.rwData?.nama ?? 'RW')}\n`;
     csv += `"Periode:",${csvCell(filterPeriodeIuran)}\n`;
     csv += `"Tanggal Unduh:",${csvCell(new Date().toLocaleString('id-ID'))}\n`;
     csv += `"Total Terhimpun (Rp)",${data.totalIuranTerkumpul}\n`;
@@ -1089,7 +1104,7 @@
     const totBelum = data.rekapIuranRt.reduce((s: number, r: any) => s + r.belumBayar, 0);
     csv += `TOTAL,,"${totKk}","${totLunas}","${totBelum}","${data.persentaseIuranRw}%",${data.totalIuranTerkumpul},${data.totalIuranTarget},\n`;
 
-    unduhFileCsv(csv, `Rekap_Iuran_RT_${filterPeriodeIuran}_${new Date().toISOString().slice(0, 10)}.csv`);
+    unduhFileCsv(csv, `Rekap_Iuran_RT_${filterPeriodeIuran}_${tanggalWib()}.csv`);
   }
 </script>
 
@@ -1097,13 +1112,13 @@
   <script src={data.midtransSnapUrl} data-client-key={data.midtransClientKey}></script>
 </svelte:head>
 
-<div class="kas-container">
+<div class="page-container">
   <PageHeader
-    title="Modul Keuangan & Kas RW"
+    title="Modul keuangan & kas RW"
     subtitle="Pembukuan kas RW, pos anggaran, dan rekap penerimaan iuran."
   >
     <div class="header-actions">
-      <!-- Ekspor Excel & CSV Berkualitas Tinggi (KU-03) -->
+      <!-- Ekspor Excel & CSV Berkualitas Tinggi -->
       {#if activeTab === 'rw'}
         <div class="export-btn-group">
           <button type="button" class="btn btn-secondary" onclick={eksporExcelKasRw} title="Unduh format spreadsheet Microsoft Excel resmi dengan kop & border">
@@ -1116,49 +1131,49 @@
           </button>
         </div>
         {#if data.akses.kelolaRw}
-          <button type="button" class="btn btn-action" onclick={() => (showModalTambahRw = true)}>
+          <button type="button" class="btn btn-primary" onclick={() => (showModalTambahRw = true)}>
             <Plus size={16} />
-            <span>Catat Kas RW</span>
+            <span>Catat kas RW</span>
           </button>
         {/if}
       {:else if activeTab === 'kategori'}
         {#if data.akses.kelolaKategori}
-          <button type="button" class="btn btn-action" onclick={() => (showModalTambahKategori = true)}>
+          <button type="button" class="btn btn-primary" onclick={() => (showModalTambahKategori = true)}>
             <Plus size={16} />
-            <span>Tambah Pos Kategori</span>
+            <span>Tambah pos kategori</span>
           </button>
         {/if}
       {/if}
     </div>
   </PageHeader>
 
-  {#if form?.errorHapusKategori}
-    <div class="alert alert-danger" role="alert" style="display: flex; align-items: center; gap: 8px; margin-bottom: var(--space-4); padding: 12px 16px; background: #fee2e2; border: 1px solid #fca5a5; border-radius: 8px; color: #991b1b;">
+  {#if galatForm}
+    <div class="banner banner-error" role="alert">
       <AlertCircle size={18} />
-      <span style="font-weight: 500; font-size: 14px;">{form.errorHapusKategori}</span>
+      <span>{galatForm}</span>
     </div>
   {/if}
   {#if form?.errorSetoran}
-    <div class="alert alert-danger" role="alert" style="display: flex; align-items: center; gap: 8px; margin-bottom: var(--space-4); padding: 12px 16px; background: #fee2e2; border: 1px solid #fca5a5; border-radius: 8px; color: #991b1b;">
+    <div class="banner banner-error" role="alert">
       <AlertCircle size={18} />
-      <span style="font-weight: 500; font-size: 14px;">{form.errorSetoran}</span>
+      <span>{form.errorSetoran}</span>
     </div>
   {/if}
   {#if form?.successSetoran}
-    <div class="alert alert-success" role="alert" style="display: flex; align-items: center; gap: 8px; margin-bottom: var(--space-4); padding: 12px 16px; background: #dcfce7; border: 1px solid #86efac; border-radius: 8px; color: #166534;">
+    <div class="banner banner-sukses" role="status">
       <CheckCircle2 size={18} />
-      <span style="font-weight: 500; font-size: 14px;">Setoran kolektif iuran RT berhasil dicatat! {form.jumlahTersetor} tagihan telah dilunasi.</span>
+      <span>Setoran kolektif iuran RT berhasil dicatat! {form.jumlahTersetor} tagihan telah dilunasi.</span>
     </div>
   {/if}
   {#if form?.successHapusKategori}
-    <div class="alert alert-success" role="alert" style="display: flex; align-items: center; gap: 8px; margin-bottom: var(--space-4); padding: 12px 16px; background: #dcfce7; border: 1px solid #86efac; border-radius: 8px; color: #166534;">
+    <div class="banner banner-sukses" role="status">
       <CheckCircle2 size={18} />
-      <span style="font-weight: 500; font-size: 14px;">Kategori kas berhasil dihapus.</span>
+      <span>Kategori kas berhasil dihapus.</span>
     </div>
   {/if}
 
   <!-- ─── Tab Bar Navigation ──────────────────────────────────────────────── -->
-  <div class="tab-bar">
+  <div class="tabs">
     <button
       type="button"
       class="tab-btn"
@@ -1166,7 +1181,7 @@
       onclick={() => (activeTab = 'rw')}
     >
       <Building2 size={18} />
-      <span>Kas RW (Internal RW)</span>
+      <span>Kas RW (internal RW)</span>
     </button>
 
     <button
@@ -1176,7 +1191,7 @@
       onclick={() => (activeTab = 'kategori')}
     >
       <Tags size={18} />
-      <span>Pos & Kategori</span>
+      <span>Pos & kategori</span>
     </button>
   </div>
 
@@ -1184,7 +1199,7 @@
   <!-- TAB 1: KAS RW (INTERNAL TINGKAT RW)                                     -->
   <!-- ═══════════════════════════════════════════════════════════════════════ -->
   {#if activeTab === 'rw'}
-    <div class="metrics-row">
+    <div class="stats-grid">
       <StatCard
         title="Total Pemasukan RW"
         value={formatRupiah(data.totalPemasukanRw)}
@@ -1212,18 +1227,18 @@
 
     <div class="filters-card">
       <div class="filter-group">
-        <label for="filter-periode-rw" class="label-caps">Periode Waktu:</label>
+        <label for="filter-periode-rw">Periode waktu</label>
         <select id="filter-periode-rw" bind:value={filterPeriodeRw} class="filter-select">
-          <option value="semua">Semua Periode</option>
-          <option value="bulan_ini">Bulan Ini ({blnSekarang}/{thnSekarang})</option>
-          <option value="tahun_ini">Tahun Ini ({thnSekarang})</option>
+          <option value="semua">Semua periode</option>
+          <option value="bulan_ini">Bulan ini ({blnSekarang}/{thnSekarang})</option>
+          <option value="tahun_ini">Tahun ini ({thnSekarang})</option>
         </select>
       </div>
 
       <div class="filter-group">
-        <label for="filter-kategori-rw" class="label-caps">Pos Anggaran:</label>
+        <label for="filter-kategori-rw">Pos anggaran</label>
         <select id="filter-kategori-rw" bind:value={filterKategoriRw} class="filter-select">
-          <option value="semua">Semua Pos Anggaran</option>
+          <option value="semua">Semua pos anggaran</option>
           {#each data.semuaKategori as kat}
             <option value={String(kat.id)}>{kat.nama} ({kat.jenis})</option>
           {/each}
@@ -1249,37 +1264,30 @@
   <!-- ═══════════════════════════════════════════════════════════════════════ -->
   {:else if activeTab === 'rt'}
     {#if midtransSuccess}
-      <div class="alert alert-success" role="alert" style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: var(--space-4); padding: 12px 16px; background: #dcfce7; border: 1px solid #86efac; border-radius: 8px; color: #166534;">
+      <div class="banner banner-sukses" role="status">
         <div style="display: flex; align-items: center; gap: 8px;">
           <CheckCircle2 size={18} />
-          <span style="font-weight: 500; font-size: 14px;">{midtransSuccess}</span>
+          <span>{midtransSuccess}</span>
         </div>
         <button type="button" style="border: none; background: transparent; font-size: 18px; cursor: pointer; color: #166534; font-weight: bold;" onclick={() => (midtransSuccess = '')}>×</button>
       </div>
     {/if}
     {#if midtransError}
-      <div class="alert alert-danger" role="alert" style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: var(--space-4); padding: 12px 16px; background: #fee2e2; border: 1px solid #fca5a5; border-radius: 8px; color: #991b1b;">
+      <div class="banner banner-error" role="alert">
         <div style="display: flex; align-items: center; gap: 8px;">
           <AlertCircle size={18} />
-          <span style="font-weight: 500; font-size: 14px;">{midtransError}</span>
+          <span>{midtransError}</span>
         </div>
         <button type="button" style="border: none; background: transparent; font-size: 18px; cursor: pointer; color: #991b1b; font-weight: bold;" onclick={() => (midtransError = '')}>×</button>
       </div>
     {/if}
 
-    <div class="info-banner">
-      <div class="banner-icon">
-        <HeartHandshake size={20} />
-      </div>
-      <div class="banner-content">
-        <h4 class="banner-title">Pemisahan Pembukuan Kas Mandiri per-RT (KU-01)</h4>
-        <p class="banner-text">
-          Kas sosial kematian, kas rukun kematian, dan kas operasional lingkungan dicatat secara mandiri untuk tiap RT. Dana tidak bercampur dengan kas internal RW, dengan saldo yang terisolasi per wilayah RT masing-masing.
-        </p>
-      </div>
+    <div class="banner">
+      <Info size={16} />
+      <span>Kas sosial kematian, kas rukun kematian, dan kas operasional lingkungan dicatat secara mandiri untuk tiap RT. Dana tidak bercampur dengan kas internal RW, dengan saldo yang terisolasi per wilayah RT masing-masing.</span>
     </div>
 
-    <div class="metrics-row">
+    <div class="stats-grid">
       <StatCard
         title="Total Kas RT Terhimpun"
         value={formatRupiah(data.totalPemasukanRtAgregat)}
@@ -1307,7 +1315,7 @@
 
     <!-- Grid Ringkasan Saldo Mandiri Tiap RT -->
     <div class="section-heading">
-      <h3 class="section-title">Ringkasan Saldo Mandiri per-RT</h3>
+      <h3 class="section-title">Ringkasan saldo mandiri per-RT</h3>
       <span class="text-xs text-muted">Klik kartu untuk menyaring transaksi ke RT tersebut</span>
     </div>
 
@@ -1347,7 +1355,7 @@
     <!-- Filter Bar Kas RT -->
     <div class="filters-card">
       <div class="filter-group">
-        <label for="filter-rt" class="label-caps">Pilih Wilayah RT:</label>
+        <label for="filter-rt">Pilih wilayah RT</label>
         <select id="filter-rt" bind:value={filterRtPilihan} class="filter-select">
           <option value="semua">Semua RT ({data.daftarRt.length} RT)</option>
           {#each data.daftarRt as r}
@@ -1357,7 +1365,7 @@
       </div>
 
       <div class="filter-group">
-        <label for="filter-nama-kas" class="label-caps">Buku Kas Mandiri:</label>
+        <label for="filter-nama-kas">Buku kas mandiri</label>
         <select id="filter-nama-kas" bind:value={filterNamaKas} class="filter-select">
           <option value="semua">Semua Buku Kas</option>
           {#each data.daftarNamaKas as nk}
@@ -1367,7 +1375,7 @@
       </div>
 
       <div class="filter-group">
-        <label for="filter-periode-rt" class="label-caps">Periode:</label>
+        <label for="filter-periode-rt">Periode</label>
         <select id="filter-periode-rt" bind:value={filterPeriodeRt} class="filter-select">
           <option value="semua">Semua Waktu</option>
           <option value="bulan_ini">Bulan Ini</option>
@@ -1390,22 +1398,15 @@
     </div>
 
   <!-- ═══════════════════════════════════════════════════════════════════════ -->
-  <!-- TAB 3: REKAPITULASI IURAN WAJIB RT (KU-02)                             -->
+  <!-- TAB 3: REKAPITULASI IURAN WAJIB RT                             -->
   <!-- ═══════════════════════════════════════════════════════════════════════ -->
   {:else if activeTab === 'rekap'}
-    <div class="info-banner">
-      <div class="banner-icon">
-        <Receipt size={20} />
-      </div>
-      <div class="banner-content">
-        <h4 class="banner-title">Model Rekapitulasi Penerimaan Iuran RT (KU-02)</h4>
-        <p class="banner-text">
-          Pergeseran fokus dari sistem tagihan murni perorangan menjadi <strong>rekapitulasi penerimaan kolektif iuran wajib per-RT</strong>. Memudahkan pengurus RT menyetorkan himpunan iuran warga ke tingkat RW dengan akuntabilitas fisik yang jelas.
-        </p>
-      </div>
+    <div class="banner">
+      <Info size={16} />
+      <span>Pergeseran fokus dari sistem tagihan murni perorangan menjadi <strong>rekapitulasi penerimaan kolektif iuran wajib per-RT</strong>. Memudahkan pengurus RT menyetorkan himpunan iuran warga ke tingkat RW dengan akuntabilitas fisik yang jelas.</span>
     </div>
 
-    <div class="metrics-row">
+    <div class="stats-grid">
       <StatCard
         title="Total Iuran Terhimpun"
         value={formatRupiah(data.totalIuranTerkumpul)}
@@ -1433,7 +1434,7 @@
 
     <div class="filters-card">
       <div class="filter-group">
-        <label for="filter-periode-iuran" class="label-caps">Pilih Periode Rekap:</label>
+        <label for="filter-periode-iuran">Pilih periode rekap</label>
         <select
           id="filter-periode-iuran"
           bind:value={filterPeriodeIuran}
@@ -1449,20 +1450,20 @@
         </select>
       </div>
       <div class="filter-count">
-        Rekapitulasi iuran untuk {data.rekapIuranRt.length} RT di lingkungan {data.rwData?.nama ?? 'RW 01'}
+        Rekapitulasi iuran untuk {data.rekapIuranRt.length} RT di lingkungan {data.rwData?.nama ?? 'RW'}
       </div>
     </div>
 
     <Card>
       <div class="table-wrap">
-        <table class="rekap-table">
+        <table>
           <thead>
             <tr>
-              <th class="label-caps">Wilayah RT</th>
+              <th>Wilayah RT</th>
               <th class="label-caps text-center">KK Terdaftar</th>
               <th class="label-caps text-center">KK Lunas</th>
-              <th class="label-caps text-center">KK Belum Bayar</th>
-              <th class="label-caps">Progress Kepatuhan</th>
+              <th class="label-caps text-center">KK Belum bayar</th>
+              <th>Progress Kepatuhan</th>
               <th class="label-caps text-right">Realisasi Penerimaan</th>
               <th class="label-caps text-right">Target Nominal</th>
               <th class="label-caps text-center">Aksi</th>
@@ -1506,7 +1507,7 @@
                   {#if data.akses.setorRt}
                     <button
                       type="button"
-                      class="btn btn-sm btn-secondary text-xs"
+                      class="btn btn-sm btn-secondary"
                       onclick={() => {
                         targetSetoranRtId = r.rtId;
                         showModalSetoranRt = true;
@@ -1556,19 +1557,12 @@
     </Card>
 
   <!-- ═══════════════════════════════════════════════════════════════════════ -->
-  <!-- TAB 4: POS & KATEGORI ANGGARAN (KU-04)                                  -->
+  <!-- TAB 4: POS & KATEGORI ANGGARAN                                  -->
   <!-- ═══════════════════════════════════════════════════════════════════════ -->
   {:else if activeTab === 'kategori'}
-    <div class="info-banner">
-      <div class="banner-icon">
-        <Tags size={20} />
-      </div>
-      <div class="banner-content">
-        <h4 class="banner-title">Manajemen Kategori Transaksi & Pos Anggaran (KU-04)</h4>
-        <p class="banner-text">
-          Kelola pos anggaran pengeluaran (operasional RW, santunan kematian RT, sarana) dan pos penerimaan sosial (iuran wajib, kas kematian, donasi) dengan peruntukan Kas RW maupun Kas RT.
-        </p>
-      </div>
+    <div class="banner">
+      <Info size={16} />
+      <span>Kelola pos anggaran pengeluaran (operasional RW, santunan kematian RT, sarana) dan pos penerimaan sosial (iuran wajib, kas kematian, donasi) dengan peruntukan Kas RW maupun Kas RT.</span>
     </div>
 
     <div class="kategori-grid">
@@ -1577,7 +1571,7 @@
         <div class="kategori-col-header">
           <div class="flex items-center gap-2">
             <ArrowDownRight size={20} class="text-success" />
-            <h3 class="col-title">Pos Penerimaan Sosial & Kas</h3>
+            <h3 class="col-title">Pos penerimaan sosial & kas</h3>
           </div>
           <span class="badge variant-success">{kategoriPemasukan.length} Pos</span>
         </div>
@@ -1600,7 +1594,7 @@
               {#if data.akses.kelolaKategori}
                 <form method="POST" action="?/hapusKategori">
                   <input type="hidden" name="id" value={kat.id} />
-                  <button type="submit" class="btn-icon-danger" title="Hapus kategori">
+                  <button type="submit" class="btn btn-danger-ghost btn-icon-polos" title="Hapus kategori" aria-label={`Hapus kategori ${kat.nama}`}>
                     <Trash2 size={15} />
                   </button>
                 </form>
@@ -1617,7 +1611,7 @@
         <div class="kategori-col-header">
           <div class="flex items-center gap-2">
             <ArrowUpRight size={20} class="text-danger" />
-            <h3 class="col-title">Pos Anggaran Pengeluaran</h3>
+            <h3 class="col-title">Pos anggaran pengeluaran</h3>
           </div>
           <span class="badge variant-danger">{kategoriPengeluaran.length} Pos</span>
         </div>
@@ -1640,7 +1634,7 @@
               {#if data.akses.kelolaKategori}
                 <form method="POST" action="?/hapusKategori">
                   <input type="hidden" name="id" value={kat.id} />
-                  <button type="submit" class="btn-icon-danger" title="Hapus kategori">
+                  <button type="submit" class="btn btn-danger-ghost btn-icon-polos" title="Hapus kategori" aria-label={`Hapus kategori ${kat.nama}`}>
                     <Trash2 size={15} />
                   </button>
                 </form>
@@ -1660,21 +1654,21 @@
 <!-- ═════════════════════════════════════════════════════════════════════════ -->
 <Modal
   open={showModalTambahRw}
-  title="Catat Transaksi Kas Internal RW"
+  title="Catat transaksi kas internal RW"
   onClose={() => (showModalTambahRw = false)}
 >
   <form method="POST" action="?/tambahKasRw" enctype="multipart/form-data" class="form-modal">
-    <div class="form-row">
-      <div class="form-group flex-1">
-        <label for="jenis-rw" class="label-caps">Jenis Arus Kas</label>
-        <select id="jenis-rw" name="jenis" class="form-input" required>
+    <div class="field-row">
+      <div class="form-group">
+        <label for="jenis-rw">Jenis arus kas</label>
+        <select id="jenis-rw" name="jenis" class="input-base" required>
           <option value="pemasukan">Pemasukan (+)</option>
           <option value="pengeluaran">Pengeluaran (-)</option>
         </select>
       </div>
 
-      <div class="form-group flex-1">
-        <label for="nominal-rw" class="label-caps">Nominal (Rp)</label>
+      <div class="form-group">
+        <label for="nominal-rw">Nominal (Rp)</label>
         <input
           id="nominal-rw"
           name="nominal"
@@ -1683,14 +1677,14 @@
           step="500"
           required
           placeholder="Contoh: 500000"
-          class="form-input"
+          class="input-base"
         />
       </div>
     </div>
 
     <div class="form-group">
-      <label for="kategori-rw" class="label-caps">Pos Anggaran</label>
-      <select id="kategori-rw" name="kategoriId" class="form-input">
+      <label for="kategori-rw">Pos anggaran</label>
+      <select id="kategori-rw" name="kategoriId" class="input-base">
         <option value="">— Tanpa Pos Kategori —</option>
         {#each data.semuaKategori.filter((k: any) => k.scope !== 'rt') as kat}
           <option value={kat.id}>{kat.nama} ({kat.jenis})</option>
@@ -1699,33 +1693,33 @@
     </div>
 
     <div class="form-group">
-      <label for="ket-rw" class="label-caps">Keterangan Transaksi</label>
+      <label for="ket-rw">Keterangan transaksi</label>
       <textarea
         id="ket-rw"
         name="keterangan"
         rows="2"
         required
         placeholder="Contoh: Bantuan operasional sekretariat RW"
-        class="form-input"
+        class="input-base"
       ></textarea>
     </div>
 
-    <div class="form-row">
-      <div class="form-group flex-1">
-        <label for="tgl-rw" class="label-caps">Tanggal Transaksi</label>
+    <div class="field-row">
+      <div class="form-group">
+        <label for="tgl-rw">Tanggal transaksi</label>
         <input
           id="tgl-rw"
           name="tanggal"
           type="date"
           required
-          value={new Date().toISOString().slice(0, 10)}
-          class="form-input"
+          value={tanggalWib()}
+          class="input-base"
         />
       </div>
 
-      <div class="form-group flex-1">
-        <label for="bukti-rw" class="label-caps">Unggah Nota / Kwitansi</label>
-        <input id="bukti-rw" name="buktiFile" type="file" accept="image/*,.pdf" class="form-input file-input" />
+      <div class="form-group">
+        <label for="bukti-rw">Unggah nota / kwitansi</label>
+        <input id="bukti-rw" name="buktiFile" type="file" accept="image/*,.pdf" class="input-base" />
       </div>
     </div>
 
@@ -1733,19 +1727,19 @@
       <button type="button" class="btn btn-secondary" onclick={() => (showModalTambahRw = false)}>
         Batal
       </button>
-      <button type="submit" class="btn btn-action">
-        Simpan Transaksi Kas RW
+      <button type="submit" class="btn btn-primary">
+        Simpan transaksi kas RW
       </button>
     </div>
   </form>
 </Modal>
 
 <!-- ═════════════════════════════════════════════════════════════════════════ -->
-<!-- MODAL: CATAT KAS RT MANDIRI (KU-01)                                      -->
+<!-- MODAL: CATAT KAS RT MANDIRI                                      -->
 <!-- ═════════════════════════════════════════════════════════════════════════ -->
 <Modal
   open={showModalTambahRt}
-  title="Catat Transaksi Kas Mandiri per-RT (KU-01)"
+  title="Catat transaksi kas mandiri per-RT"
   onClose={() => {
     showModalTambahRt = false;
     midtransError = '';
@@ -1765,7 +1759,7 @@
           onclick={() => (metodeRt = 'midtrans')}
         >
           <CreditCard size={16} />
-          <span>Payment Gateway Midtrans</span>
+          <span>Payment gateway Midtrans</span>
           <span class="badge-mini-qris">QRIS & VA</span>
         </button>
         <button
@@ -1775,14 +1769,14 @@
           onclick={() => (metodeRt = 'tunai')}
         >
           <Wallet size={16} />
-          <span>Tunai / Fisik</span>
+          <span>Tunai / fisik</span>
         </button>
       </div>
     </div>
   {/if}
 
   {#if midtransError}
-    <div class="alert alert-danger mb-4 flex items-center gap-2" role="alert" style="padding: 10px 14px; background: #fee2e2; border: 1px solid #fca5a5; border-radius: 8px; color: #b91c1c; font-size: 13px;">
+    <div class="banner banner-error" role="alert">
       <AlertCircle size={16} />
       <span>{midtransError}</span>
     </div>
@@ -1808,18 +1802,18 @@
     </div>
 
     <div class="form-modal">
-      <div class="form-row">
-        <div class="form-group flex-1">
-          <label for="rt-id-midtrans" class="label-caps">Wilayah RT</label>
-          <select id="rt-id-midtrans" bind:value={formRtId} class="form-input" required>
+      <div class="field-row">
+        <div class="form-group">
+          <label for="rt-id-midtrans">Wilayah RT</label>
+          <select id="rt-id-midtrans" bind:value={formRtId} class="input-base" required>
             {#each data.daftarRt as r}
               <option value={r.id}>RT {String(r.nomor).padStart(2, '0')}</option>
             {/each}
           </select>
         </div>
 
-        <div class="form-group flex-1">
-          <label for="nama-kas-midtrans" class="label-caps">Buku Kas Mandiri</label>
+        <div class="form-group">
+          <label for="nama-kas-midtrans">Buku kas mandiri</label>
           <input
             id="nama-kas-midtrans"
             bind:value={formNamaKas}
@@ -1827,14 +1821,14 @@
             list="list-buku-kas"
             required
             placeholder="Misal: Kas Sosial Kematian"
-            class="form-input"
+            class="input-base"
           />
         </div>
       </div>
 
-      <div class="form-row">
-        <div class="form-group flex-1">
-          <label for="nominal-midtrans" class="label-caps">Nominal Pembayaran (Rp)</label>
+      <div class="field-row">
+        <div class="form-group">
+          <label for="nominal-midtrans">Nominal pembayaran (Rp)</label>
           <input
             id="nominal-midtrans"
             bind:value={formNominal}
@@ -1843,13 +1837,13 @@
             step="500"
             required
             placeholder="Contoh: 150000"
-            class="form-input"
+            class="input-base"
           />
         </div>
 
-        <div class="form-group flex-1">
-          <label for="kategori-midtrans" class="label-caps">Pos Anggaran / Pos Sosial</label>
-          <select id="kategori-midtrans" bind:value={formKategoriId} class="form-input">
+        <div class="form-group">
+          <label for="kategori-midtrans">Pos anggaran / pos sosial</label>
+          <select id="kategori-midtrans" bind:value={formKategoriId} class="input-base">
             <option value="">— Tanpa Pos Kategori —</option>
             {#each data.semuaKategori.filter((k: any) => k.scope !== 'rw' && k.jenis === 'pemasukan') as kat}
               <option value={kat.id}>{kat.nama}</option>
@@ -1859,37 +1853,37 @@
       </div>
 
       <div class="form-group">
-        <label for="ket-midtrans" class="label-caps">Keterangan / Tujuan Kas</label>
+        <label for="ket-midtrans">Keterangan / tujuan kas</label>
         <textarea
           id="ket-midtrans"
           bind:value={formKeterangan}
           rows="2"
           required
           placeholder="Contoh: Pembayaran kas sosial donasi kematian warga RT 01"
-          class="form-input"
+          class="input-base"
         ></textarea>
       </div>
 
-      <div class="form-row">
-        <div class="form-group flex-1">
-          <label for="donatur-nama" class="label-caps">Nama Pembayar / Warga (Opsional)</label>
+      <div class="field-row">
+        <div class="form-group">
+          <label for="donatur-nama">Nama pembayar / warga (opsional)</label>
           <input
             id="donatur-nama"
             bind:value={donaturNama}
             type="text"
             placeholder="Misal: Bpk. Bambang Supriyanto"
-            class="form-input"
+            class="input-base"
           />
         </div>
 
-        <div class="form-group flex-1">
-          <label for="donatur-kontak" class="label-caps">Email / WhatsApp (Opsional)</label>
+        <div class="form-group">
+          <label for="donatur-kontak">Email / WhatsApp (opsional)</label>
           <input
             id="donatur-kontak"
             bind:value={donaturEmail}
             type="text"
             placeholder="Untuk bukti invoice pembayaran"
-            class="form-input"
+            class="input-base"
           />
         </div>
       </div>
@@ -1918,18 +1912,18 @@
     <!-- ─── FORM MANUAL / FISIK ─── -->
     <form method="POST" action="?/tambahKasRt" enctype="multipart/form-data" class="form-modal">
       <input type="hidden" name="metodePembayaran" value="tunai" />
-      <div class="form-row">
-        <div class="form-group flex-1">
-          <label for="rt-id" class="label-caps">Wilayah RT</label>
-          <select id="rt-id" name="rtId" bind:value={formRtId} class="form-input" required>
+      <div class="field-row">
+        <div class="form-group">
+          <label for="rt-id">Wilayah RT</label>
+          <select id="rt-id" name="rtId" bind:value={formRtId} class="input-base" required>
             {#each data.daftarRt as r}
               <option value={r.id}>RT {String(r.nomor).padStart(2, '0')}</option>
             {/each}
           </select>
         </div>
 
-        <div class="form-group flex-1">
-          <label for="nama-kas-rt" class="label-caps">Buku Kas Mandiri</label>
+        <div class="form-group">
+          <label for="nama-kas-rt">Buku kas mandiri</label>
           <input
             id="nama-kas-rt"
             name="namaKas"
@@ -1938,7 +1932,7 @@
             required
             bind:value={formNamaKas}
             placeholder="Misal: Kas Sosial Kematian"
-            class="form-input"
+            class="input-base"
           />
           <datalist id="list-buku-kas">
             <option value="Kas Sosial Kematian"></option>
@@ -1949,13 +1943,13 @@
         </div>
       </div>
 
-      <div class="form-row">
-        <div class="form-group flex-1">
-          <label for="jenis-rt" class="label-caps">Jenis Transaksi</label>
+      <div class="field-row">
+        <div class="form-group">
+          <label for="jenis-rt">Jenis transaksi</label>
           <select
             id="jenis-rt"
             name="jenis"
-            class="form-input"
+            class="input-base"
             required
             bind:value={formJenis}
             onchange={() => {
@@ -1967,8 +1961,8 @@
           </select>
         </div>
 
-        <div class="form-group flex-1">
-          <label for="nominal-rt" class="label-caps">Nominal (Rp)</label>
+        <div class="form-group">
+          <label for="nominal-rt">Nominal (Rp)</label>
           <input
             id="nominal-rt"
             name="nominal"
@@ -1978,14 +1972,14 @@
             required
             bind:value={formNominal}
             placeholder="Contoh: 150000"
-            class="form-input"
+            class="input-base"
           />
         </div>
       </div>
 
       <div class="form-group">
-        <label for="kategori-rt" class="label-caps">Pos Anggaran / Pos Sosial</label>
-        <select id="kategori-rt" name="kategoriId" bind:value={formKategoriId} class="form-input">
+        <label for="kategori-rt">Pos anggaran / pos sosial</label>
+        <select id="kategori-rt" name="kategoriId" bind:value={formKategoriId} class="input-base">
           <option value="">— Tanpa Pos Kategori —</option>
           {#each data.semuaKategori.filter((k: any) => k.scope !== 'rw') as kat}
             <option value={kat.id}>{kat.nama} ({kat.jenis})</option>
@@ -1994,7 +1988,7 @@
       </div>
 
       <div class="form-group">
-        <label for="ket-rt" class="label-caps">Keterangan Transaksi</label>
+        <label for="ket-rt">Keterangan transaksi</label>
         <textarea
           id="ket-rt"
           name="keterangan"
@@ -2002,26 +1996,26 @@
           required
           bind:value={formKeterangan}
           placeholder="Contoh: Santunan duka cita Alm. warga RT 01"
-          class="form-input"
+          class="input-base"
         ></textarea>
       </div>
 
-      <div class="form-row">
-        <div class="form-group flex-1">
-          <label for="tgl-rt" class="label-caps">Tanggal Transaksi</label>
+      <div class="field-row">
+        <div class="form-group">
+          <label for="tgl-rt">Tanggal transaksi</label>
           <input
             id="tgl-rt"
             name="tanggal"
             type="date"
             required
             bind:value={formTanggal}
-            class="form-input"
+            class="input-base"
           />
         </div>
 
-        <div class="form-group flex-1">
-          <label for="bukti-rt" class="label-caps">Bukti Nota / Kwitansi</label>
-          <input id="bukti-rt" name="buktiFile" type="file" accept="image/*,.pdf" class="form-input file-input" />
+        <div class="form-group">
+          <label for="bukti-rt">Bukti nota / kwitansi</label>
+          <input id="bukti-rt" name="buktiFile" type="file" accept="image/*,.pdf" class="input-base" />
         </div>
       </div>
 
@@ -2029,8 +2023,8 @@
         <button type="button" class="btn btn-secondary" onclick={() => (showModalTambahRt = false)}>
           Batal
         </button>
-        <button type="submit" class="btn btn-action">
-          Simpan Kas RT
+        <button type="submit" class="btn btn-primary">
+          Simpan kas RT
         </button>
       </div>
     </form>
@@ -2042,7 +2036,7 @@
 <!-- ═════════════════════════════════════════════════════════════════════════ -->
 <Modal
   open={showModalSimulasiMidtrans}
-  title="Midtrans Sandbox — Simulasi Pembayaran"
+  title="Midtrans sandbox — simulasi pembayaran"
   onClose={async () => {
     showModalSimulasiMidtrans = false;
     showModalTambahRt = false;
@@ -2130,49 +2124,49 @@
 </Modal>
 
 <!-- ═════════════════════════════════════════════════════════════════════════ -->
-<!-- MODAL: CATAT SETORAN IURAN RT KOLEKTIF (KU-02)                          -->
+<!-- MODAL: CATAT SETORAN IURAN RT KOLEKTIF                          -->
 <!-- ═════════════════════════════════════════════════════════════════════════ -->
 <Modal
   open={showModalSetoranRt}
-  title="Catat Rekapitulasi Setoran Iuran RT (KU-02)"
+  title="Catat rekapitulasi setoran iuran RT"
   onClose={() => (showModalSetoranRt = false)}
 >
   <form method="POST" action="?/catatSetoranRt" class="form-modal">
     <p class="modal-desc">
-      Bendahara RT dapat mencatatkan setoran himpunan iuran warga RT secara kolektif untuk periode berjalan. Sistem akan otomatis melunasi tagihan KK warga pada RT terpilih.
+      Pengurus RW dapat mencatatkan setoran himpunan iuran warga RT secara kolektif untuk periode berjalan. Sistem akan otomatis melunasi tagihan KK warga pada RT terpilih.
     </p>
 
     <div class="form-group">
-      <label for="setor-rt" class="label-caps">Wilayah RT yang Menyetor</label>
-      <select id="setor-rt" name="rtId" bind:value={targetSetoranRtId} class="form-input" required>
+      <label for="setor-rt">Wilayah RT yang menyetor</label>
+      <select id="setor-rt" name="rtId" bind:value={targetSetoranRtId} class="input-base" required>
         {#each data.daftarRt as r}
           <option value={r.id}>RT {String(r.nomor).padStart(2, '0')}</option>
         {/each}
       </select>
     </div>
 
-    <div class="form-row">
-      <div class="form-group flex-1">
-        <label for="setor-periode" class="label-caps">Periode Iuran</label>
+    <div class="field-row">
+      <div class="form-group">
+        <label for="setor-periode">Periode iuran</label>
         <input
           id="setor-periode"
           name="periode"
           type="text"
           value={filterPeriodeIuran}
           required
-          class="form-input font-mono"
+          class="input-base"
         />
       </div>
 
-      <div class="form-group flex-1">
-        <label for="setor-jumlah-kk" class="label-caps">Jumlah KK Disetorkan</label>
+      <div class="form-group">
+        <label for="setor-jumlah-kk">Jumlah KK disetorkan</label>
         <input
           id="setor-jumlah-kk"
           name="jumlahKkDisetor"
           type="number"
           min="1"
           placeholder="Kosongkan utk lunasi semua"
-          class="form-input font-mono"
+          class="input-base"
         />
       </div>
     </div>
@@ -2181,46 +2175,46 @@
       <button type="button" class="btn btn-secondary" onclick={() => (showModalSetoranRt = false)}>
         Batal
       </button>
-      <button type="submit" class="btn btn-action">
-        Konfirmasi Setoran Kolektif
+      <button type="submit" class="btn btn-primary">
+        Konfirmasi setoran kolektif
       </button>
     </div>
   </form>
 </Modal>
 
 <!-- ═════════════════════════════════════════════════════════════════════════ -->
-<!-- MODAL: TAMBAH POS KATEGORI (KU-04)                                       -->
+<!-- MODAL: TAMBAH POS KATEGORI                                       -->
 <!-- ═════════════════════════════════════════════════════════════════════════ -->
 <Modal
   open={showModalTambahKategori}
-  title="Tambah Pos Anggaran / Pos Sosial (KU-04)"
+  title="Tambah pos anggaran / pos sosial"
   onClose={() => (showModalTambahKategori = false)}
 >
   <form method="POST" action="?/tambahKategori" class="form-modal">
     <div class="form-group">
-      <label for="kat-nama" class="label-caps">Nama Pos Kategori</label>
+      <label for="kat-nama">Nama pos kategori</label>
       <input
         id="kat-nama"
         name="nama"
         type="text"
         required
         placeholder="Contoh: Santunan Kematian RT / Donasi Warga"
-        class="form-input"
+        class="input-base"
       />
     </div>
 
-    <div class="form-row">
-      <div class="form-group flex-1">
-        <label for="kat-jenis" class="label-caps">Tipe Arus</label>
-        <select id="kat-jenis" name="jenis" class="form-input" required>
+    <div class="field-row">
+      <div class="form-group">
+        <label for="kat-jenis">Tipe arus</label>
+        <select id="kat-jenis" name="jenis" class="input-base" required>
           <option value="pemasukan">Pos Penerimaan (+)</option>
           <option value="pengeluaran">Pos Pengeluaran (-)</option>
         </select>
       </div>
 
-      <div class="form-group flex-1">
-        <label for="kat-scope" class="label-caps">Peruntukan</label>
-        <select id="kat-scope" name="scope" class="form-input" required>
+      <div class="form-group">
+        <label for="kat-scope">Peruntukan</label>
+        <select id="kat-scope" name="scope" class="input-base" required>
           <option value="semua">Semua (Kas RW & RT)</option>
           <option value="rt">Khusus Kas RT</option>
           <option value="rw">Khusus Kas RW</option>
@@ -2232,8 +2226,8 @@
       <button type="button" class="btn btn-secondary" onclick={() => (showModalTambahKategori = false)}>
         Batal
       </button>
-      <button type="submit" class="btn btn-action">
-        Simpan Pos Kategori
+      <button type="submit" class="btn btn-primary">
+        Simpan pos kategori
       </button>
     </div>
   </form>
@@ -2244,7 +2238,7 @@
 <!-- ═════════════════════════════════════════════════════════════════════════ -->
 <Modal
   open={showModalBatalRw}
-  title="Koreksi / Batalkan Transaksi Kas RW"
+  title="Koreksi / batalkan transaksi kas RW"
   onClose={() => (showModalBatalRw = false)}
 >
   <form method="POST" action="?/batalkanKasRw" class="form-modal">
@@ -2254,14 +2248,14 @@
     </p>
 
     <div class="form-group">
-      <label for="alasan-rw" class="label-caps">Alasan Pembatalan / Koreksi</label>
+      <label for="alasan-rw">Alasan pembatalan / koreksi</label>
       <input
         id="alasan-rw"
         name="alasan"
         type="text"
         required
         placeholder="Contoh: Salah nominal input / nota revisi"
-        class="form-input"
+        class="input-base"
       />
     </div>
 
@@ -2270,7 +2264,7 @@
         Tutup
       </button>
       <button type="submit" class="btn btn-danger">
-        Konfirmasi Pembatalan RW
+        Konfirmasi pembatalan RW
       </button>
     </div>
   </form>
@@ -2281,7 +2275,7 @@
 <!-- ═════════════════════════════════════════════════════════════════════════ -->
 <Modal
   open={showModalBatalRt}
-  title="Koreksi / Batalkan Transaksi Kas RT"
+  title="Koreksi / batalkan transaksi kas RT"
   onClose={() => (showModalBatalRt = false)}
 >
   <form method="POST" action="?/batalkanKasRt" class="form-modal">
@@ -2291,14 +2285,14 @@
     </p>
 
     <div class="form-group">
-      <label for="alasan-rt" class="label-caps">Alasan Pembatalan / Koreksi</label>
+      <label for="alasan-rt">Alasan pembatalan / koreksi</label>
       <input
         id="alasan-rt"
         name="alasan"
         type="text"
         required
         placeholder="Contoh: Salah input nomor RT / revisi kuitansi duka cita"
-        class="form-input"
+        class="input-base"
       />
     </div>
 
@@ -2307,7 +2301,7 @@
         Tutup
       </button>
       <button type="submit" class="btn btn-danger">
-        Konfirmasi Pembatalan RT
+        Konfirmasi pembatalan RT
       </button>
     </div>
   </form>
@@ -2318,7 +2312,7 @@
 <!-- ═════════════════════════════════════════════════════════════════════════ -->
 <Modal
   open={showModalDetail}
-  title={detailType === 'rt' ? 'Rincian Transaksi Kas RT' : 'Rincian Transaksi Kas RW'}
+  title={detailType === 'rt' ? 'Rincian transaksi Kas RT' : 'Rincian transaksi Kas RW'}
   onClose={() => { showModalDetail = false; selectedDetail = null; }}
 >
   {#if selectedDetail}
@@ -2413,7 +2407,7 @@
         {#if selectedDetail.createdAt}
           <div class="detail-info-field">
             <span class="detail-info-label">Waktu Pencatatan</span>
-            <span class="detail-info-value font-mono text-xs">{selectedDetail.createdAt}</span>
+            <span class="detail-info-value font-mono text-xs">{formatTanggalWaktu(selectedDetail.createdAt)}</span>
           </div>
         {/if}
 
@@ -2459,7 +2453,7 @@
               {#if selectedDetail.bukti.startsWith('/') || selectedDetail.bukti.startsWith('http')}
                 <a href={safeUrl(selectedDetail.bukti)} target="_blank" rel="noreferrer" class="btn btn-sm btn-secondary" style="display: inline-flex; align-items: center; gap: 6px;">
                   <Download size={14} />
-                  <span>Buka / Unduh Berkas Bukti Transaksi</span>
+                  <span>Buka / unduh berkas bukti transaksi</span>
                 </a>
               {:else}
                 <span class="text-xs text-muted font-mono">{selectedDetail.bukti}</span>
@@ -2469,9 +2463,9 @@
         {/if}
       </div>
 
-      <div class="modal-actions" style="margin-top: var(--space-4); display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2); flex-wrap: wrap;">
+      <div class="modal-actions">
         <!-- Tombol Batal: disembunyikan jika transaksi Midtrans sudah lunas -->
-        {#if !selectedDetail.dibatalkan}
+        {#if !selectedDetail.dibatalkan && (detailType === 'rw' ? data.akses.batalkanRw : data.akses.update)}
           {#if selectedDetail.metodePembayaran === 'midtrans' && (selectedDetail.midtransStatus === 'settlement' || selectedDetail.midtransStatus === 'capture')}
             <span class="text-xs text-muted" style="margin-right: auto; display: inline-flex; align-items: center; gap: 4px;">
               <CheckCircle2 size={14} style="color: var(--color-success);" />
@@ -2480,8 +2474,7 @@
           {:else}
             <button
               type="button"
-              class="btn btn-secondary text-xs"
-              style="color: var(--color-danger); border-color: color-mix(in oklab, var(--color-danger) 40%, transparent); margin-right: auto;"
+              class="btn btn-danger-ghost"
               onclick={() => {
                 const id = selectedDetail.id;
                 showModalDetail = false;
@@ -2493,7 +2486,7 @@
                 }
               }}
             >
-              Batalkan Transaksi Ini
+              Batalkan transaksi ini
             </button>
           {/if}
         {/if}
@@ -2505,7 +2498,6 @@
             <button
               type="button"
               class="btn btn-primary"
-              style="display: inline-flex; align-items: center; gap: 6px;"
               onclick={() => {
                 const item = selectedDetail;
                 showModalDetail = false;
@@ -2513,13 +2505,13 @@
               }}
             >
               <CreditCard size={16} />
-              <span>Bayar Sekarang (Midtrans)</span>
+              <span>Bayar sekarang (Midtrans)</span>
             </button>
           {/if}
         {/if}
 
-        <button type="button" class="btn btn-action" onclick={() => { showModalDetail = false; selectedDetail = null; }}>
-          Tutup Rincian
+        <button type="button" class="btn btn-secondary" onclick={() => { showModalDetail = false; selectedDetail = null; }}>
+          Tutup
         </button>
       </div>
     </div>
@@ -2527,126 +2519,11 @@
 </Modal>
 
 <style>
-  .kas-container {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
-  }
-
-  .header-actions {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    flex-wrap: wrap;
-  }
 
   .export-btn-group {
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
-  }
-
-  /* ─── Button Action (Brand Navy) ─── */
-  .btn-action {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-2);
-    padding: var(--space-2) var(--space-4);
-    background-color: var(--color-accent);
-    color: var(--color-accent-contrast);
-    font-size: var(--text-sm);
-    font-weight: 600;
-    border-radius: var(--radius-md);
-    border: none;
-    cursor: pointer;
-    transition: all 0.15s ease-in-out;
-  }
-  .btn-action:hover {
-    background-color: var(--color-accent-hover);
-    transform: translateY(-1px);
-  }
-
-  /* ─── Tab Bar Navigation ─── */
-  .tab-bar {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    border-bottom: 2px solid var(--color-border);
-    padding-bottom: var(--space-2);
-    overflow-x: auto;
-  }
-
-  .tab-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    padding: var(--space-2) var(--space-4);
-    border-radius: var(--radius-md);
-    border: none;
-    background: transparent;
-    color: var(--color-text-muted);
-    font-size: var(--text-sm);
-    font-weight: 600;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: all 0.15s ease;
-  }
-
-  .tab-btn:hover {
-    color: var(--color-text);
-    background: var(--color-surface-muted);
-  }
-
-  .tab-btn.active {
-    color: var(--color-accent);
-    background: var(--color-surface);
-    box-shadow: var(--shadow-sm);
-    border-bottom: 3px solid var(--color-accent);
-  }
-
-  /* ─── Info Banner ─── */
-  .info-banner {
-    display: flex;
-    align-items: flex-start;
-    gap: var(--space-3);
-    padding: var(--space-3) var(--space-4);
-    background: var(--color-surface-muted);
-    border: 1px solid var(--color-border);
-    border-left: 4px solid var(--color-accent);
-    border-radius: var(--radius-md);
-  }
-
-  .banner-icon {
-    color: var(--color-accent);
-    padding-top: 2px;
-  }
-
-  .banner-content {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  .banner-title {
-    margin: 0;
-    font-size: var(--text-sm);
-    font-weight: 700;
-    color: var(--color-text);
-  }
-
-  .banner-text {
-    margin: 0;
-    font-size: var(--text-xs);
-    color: var(--color-text-muted);
-    line-height: 1.4;
-  }
-
-  /* ─── Metrics ─── */
-  .metrics-row {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
-    gap: var(--space-4);
   }
 
   /* ─── Section Heading ─── */
@@ -2749,63 +2626,6 @@
     border: 1px solid var(--color-border);
   }
 
-  /* ─── Filters Bar ─── */
-  .filters-card {
-    display: flex;
-    align-items: center;
-    gap: var(--space-4);
-    padding: var(--space-3) var(--space-4);
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    flex-wrap: wrap;
-  }
-
-  .filter-group {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-  }
-
-  .filter-select {
-    padding: var(--space-1) var(--space-3);
-    border-radius: var(--radius-md);
-    border: 1px solid var(--color-border);
-    background: var(--color-surface-muted);
-    color: var(--color-text);
-    font-size: var(--text-sm);
-  }
-
-  .filter-count {
-    margin-left: auto;
-    font-size: var(--text-xs);
-    color: var(--color-text-muted);
-  }
-
-  /* ─── Rekap Table ─── */
-  .table-wrap {
-    overflow-x: auto;
-  }
-
-  .rekap-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: var(--text-sm);
-  }
-
-  .rekap-table th {
-    padding: var(--space-3);
-    background: var(--color-surface-muted);
-    border-bottom: 2px solid var(--color-border);
-    color: var(--color-text-muted);
-    text-align: left;
-  }
-
-  .rekap-table td {
-    padding: var(--space-3);
-    border-bottom: 1px solid var(--color-border);
-  }
-
   .rt-cell {
     display: flex;
     flex-direction: column;
@@ -2905,70 +2725,6 @@
     letter-spacing: 0.05em;
   }
 
-  .btn-icon-danger {
-    background: transparent;
-    border: none;
-    color: var(--color-danger);
-    cursor: pointer;
-    padding: var(--space-1);
-    border-radius: var(--radius-sm);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    transition: background 0.15s ease;
-  }
-
-  .btn-icon-danger:hover {
-    background: var(--color-danger-bg);
-  }
-
-  /* ─── Modal Styles ─── */
-  .form-modal {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-  }
-
-  .form-row {
-    display: flex;
-    gap: var(--space-3);
-    flex-wrap: wrap;
-  }
-
-  .form-group {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-  }
-
-  .form-input {
-    width: 100%;
-    padding: var(--space-2) var(--space-3);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    background: var(--color-surface);
-    color: var(--color-text);
-    font-size: var(--text-sm);
-  }
-
-  .file-input {
-    padding: var(--space-1);
-  }
-
-  .modal-desc {
-    margin: 0;
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
-    line-height: 1.4;
-  }
-
-  .modal-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: var(--space-2);
-    margin-top: var(--space-3);
-  }
-
   :global(.line-through) {
     text-decoration: line-through;
   }
@@ -2982,10 +2738,6 @@
   :global(.doc-link:hover) {
     text-decoration: underline;
   }
-
-  .text-center { text-align: center; }
-  .text-right { text-align: right; }
-  .flex-1 { flex: 1; min-width: 150px; }
 
   /* ─── Midtrans Gateway & Simulation Styles ─── */
   .metode-switcher {
@@ -3386,5 +3138,11 @@
 
   .detail-bukti-box {
     margin-top: 0.25rem;
+  }
+
+  .btn-icon-polos {
+    width: 2.125rem;
+    min-height: 2.125rem;
+    padding: 0;
   }
 </style>

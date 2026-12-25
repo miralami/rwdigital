@@ -1,10 +1,21 @@
 import { db } from '$lib/server/db';
-import { warga, kk, rt, transaksiKas, transaksiKasRt, tagihan, pengumuman, surat } from '$lib/server/db/schema';
-import { and, desc, eq, isNull, or, sql } from 'drizzle-orm';
+import {
+  warga,
+  kk,
+  rt,
+  transaksiKas,
+  transaksiKasRt,
+  tagihan,
+  pembayaran,
+  pengumuman,
+  surat
+} from '$lib/server/db/schema';
+import { and, desc, eq, isNull, ne, or, sql } from 'drizzle-orm';
 import { ambilDistribusiHunian } from '$lib/server/distribusi';
 import { hitungSaldo } from '$lib/server/kas';
 import { permissionsOf } from '$lib/server/rbac';
 import { scopeFromRole } from '$lib/server/scope';
+import { samarkanNomor } from '$lib/format';
 import type { PageServerLoad } from './$types';
 
 /**
@@ -20,6 +31,9 @@ function filterRt(scope: ReturnType<typeof scopeFromRole>) {
   if (scope.kind === 'rt') return eq(kk.rtId, scope.rtId);
   return sql`0 = 1`;
 }
+
+/** Sisa satu tagihan: nominal dikurangi pembayaran yang sudah tercatat. */
+const sisaTagihan = sql<number>`GREATEST(${tagihan.nominal} - COALESCE((SELECT SUM(${pembayaran.jumlah}) FROM ${pembayaran} WHERE ${pembayaran.tagihanId} = ${tagihan.id}), 0), 0)`;
 
 export const load: PageServerLoad = async ({ locals }) => {
   const scope = scopeFromRole(locals);
@@ -126,9 +140,9 @@ export const load: PageServerLoad = async ({ locals }) => {
   if (akses.iuran) {
     [tagihanSummary] = await db
       .select({
-        belumBayarCount: sql<number>`COALESCE(SUM(CASE WHEN ${tagihan.status} = 'belum_bayar' THEN 1 ELSE 0 END), 0)`,
+        belumBayarCount: sql<number>`COALESCE(SUM(CASE WHEN ${tagihan.status} <> 'lunas' THEN 1 ELSE 0 END), 0)`,
         lunasCount: sql<number>`COALESCE(SUM(CASE WHEN ${tagihan.status} = 'lunas' THEN 1 ELSE 0 END), 0)`,
-        totalTagihanPending: sql<number>`COALESCE(SUM(CASE WHEN ${tagihan.status} = 'belum_bayar' THEN ${tagihan.nominal} ELSE 0 END), 0)`
+        totalTagihanPending: sql<number>`COALESCE(SUM(CASE WHEN ${tagihan.status} <> 'lunas' THEN ${sisaTagihan} ELSE 0 END), 0)`
       })
       .from(tagihan)
       .innerJoin(kk, eq(tagihan.kkId, kk.id))
@@ -145,14 +159,14 @@ export const load: PageServerLoad = async ({ locals }) => {
           nomorRt: rt.nomor,
           kepala: sql<string | null>`(SELECT ${warga.nama} FROM ${warga} WHERE ${warga.kkId} = ${kk.id} AND ${warga.statusHubunganKk} = 'kepala_keluarga' LIMIT 1)`,
           jumlahTagihan: sql<number>`count(*)`,
-          totalNominal: sql<number>`COALESCE(SUM(${tagihan.nominal}), 0)`
+          totalNominal: sql<number>`COALESCE(SUM(${sisaTagihan}), 0)`
         })
         .from(tagihan)
         .innerJoin(kk, eq(tagihan.kkId, kk.id))
         .innerJoin(rt, eq(kk.rtId, rt.id))
-        .where(and(eq(tagihan.status, 'belum_bayar'), batasWarga))
+        .where(and(ne(tagihan.status, 'lunas'), batasWarga))
         .groupBy(kk.id, kk.alamat, rt.nomor)
-        .orderBy(desc(sql`count(*)`), desc(sql`SUM(${tagihan.nominal})`))
+        .orderBy(desc(sql`count(*)`), desc(sql`SUM(${sisaTagihan})`))
         .limit(5)
     : [];
 
@@ -203,6 +217,7 @@ export const load: PageServerLoad = async ({ locals }) => {
             tanggal: transaksiKas.tanggal
           })
           .from(transaksiKas)
+          .where(eq(transaksiKas.dibatalkan, false))
           .orderBy(desc(transaksiKas.tanggal), desc(transaksiKas.id))
           .limit(5)
       : scope.kind === 'rt'
@@ -275,7 +290,10 @@ export const load: PageServerLoad = async ({ locals }) => {
       suratPendingCount
     },
     pengumumanTerbaru,
-    transaksiTerbaru,
+    transaksiTerbaru: transaksiTerbaru.map((t) => ({
+      ...t,
+      keterangan: samarkanNomor(t.keterangan)
+    })),
     distribusi
   };
 };

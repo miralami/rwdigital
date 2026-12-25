@@ -13,7 +13,8 @@
     statusEvent,
     labelStatusEvent,
     badgeVariantStatusEvent,
-    formatRentangTanggal
+    formatRentangTanggal,
+    ZONA_WAKTU
   } from '$lib/format';
 
   let { data } = $props<{ data: PageData }>();
@@ -41,13 +42,15 @@
     return new Date(dateStr).toLocaleDateString('id-ID', {
       day: 'numeric',
       month: 'long',
-      year: 'numeric'
+      year: 'numeric',
+      timeZone: ZONA_WAKTU
     });
   }
 </script>
 
+<div class="page-container">
 <PageHeader title="Pengumuman" subtitle="Informasi resmi RW untuk seluruh warga.">
-  <a href="/pengumuman/tambah" class="btn btn-secondary">
+  <a href="/pengumuman/tambah" class="btn btn-primary">
     <Plus size={16} />
     <span>Buat pengumuman</span>
   </a>
@@ -55,9 +58,9 @@
 
 <div class="filters-card">
   <div class="filter-group">
-    <label for="filter-kategori" class="label-caps">Filter Kategori:</label>
+    <label for="filter-kategori">Kategori</label>
     <select id="filter-kategori" bind:value={filterKategori} class="filter-select">
-      <option value="semua">Semua Kategori</option>
+      <option value="semua">Semua kategori</option>
       <option value="umum">Umum</option>
       <option value="kegiatan">Kegiatan</option>
       <option value="keuangan">Keuangan</option>
@@ -79,7 +82,7 @@
       <article class="card pengumuman-card" class:is-hidden={!p.ditampilkan}>
         <div class="card-header">
           <div class="card-meta">
-            <Badge variant={getKategoriVariant(p.kategori)} dot>{p.kategori}</Badge>
+            <Badge variant={getKategoriVariant(p.kategori)} dot><span class="kapital">{p.kategori}</span></Badge>
             {#if p.rtId}
               <Badge variant="brand">RT {String(p.nomorRt ?? '').padStart(2, '0')}</Badge>
             {:else}
@@ -94,16 +97,17 @@
               {/if}
             {/if}
             {#if !p.ditampilkan}
-              <span class="draft-badge">Diarsipkan</span>
+              <Badge variant="default">Diarsipkan</Badge>
             {/if}
             <span class="card-date">{formatDate(p.createdAt)}</span>
           </div>
+          {#if p.bisaUbah}
           <div class="card-actions">
             <form method="POST" action="?/toggle">
               <input type="hidden" name="id" value={p.id} />
               <button
                 type="submit"
-                class="btn-icon"
+                class="btn btn-icon"
                 title={p.ditampilkan ? 'Arsipkan (sembunyikan dari warga)' : 'Pulihkan dari arsip'}
                 aria-label={p.ditampilkan ? `Arsipkan pengumuman: ${p.judul}` : `Pulihkan pengumuman: ${p.judul}`}
               >
@@ -116,13 +120,14 @@
             </form>
             <a
               href="/pengumuman/{p.id}/edit"
-              class="btn-icon"
+              class="btn btn-icon"
               title="Edit pengumuman"
               aria-label={`Edit pengumuman: ${p.judul}`}
             >
               <Pencil size={16} />
             </a>
           </div>
+          {/if}
         </div>
         <h2 class="card-title">{p.judul}</h2>
         <p class="card-content">{p.isi}</p>
@@ -146,33 +151,9 @@
     {/each}
   </div>
 {/if}
+</div>
 
 <style>
-  .filters-card {
-    display: flex;
-    align-items: center;
-    gap: var(--space-4);
-    margin-bottom: var(--space-4);
-    padding: var(--space-3) var(--space-4);
-    background: var(--color-surface-raised);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-  }
-
-  .filter-group {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-  }
-
-  .filter-select {
-    padding: var(--space-1) var(--space-3);
-    border-radius: var(--radius-md);
-    border: 1px solid var(--color-border);
-    background: var(--color-surface);
-    color: var(--color-text-primary);
-    font-size: var(--text-sm);
-  }
 
   .pengumuman-list {
     display: flex;
@@ -205,16 +186,6 @@
     gap: var(--space-2);
   }
 
-  .draft-badge {
-    font-size: var(--text-2xs);
-    font-weight: 600;
-    color: var(--color-text-muted);
-    background: var(--color-surface-muted);
-    padding: 0.125rem 0.5rem;
-    border-radius: var(--radius-full);
-    border: 1px solid var(--color-border);
-  }
-
   .card-date {
     font-size: var(--text-xs);
     color: var(--color-text-muted);
@@ -224,32 +195,6 @@
     display: flex;
     gap: var(--space-2);
     align-items: center;
-  }
-
-  .btn-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: var(--tap-min);
-    min-height: var(--tap-min);
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    color: var(--color-text-muted);
-    cursor: pointer;
-    border-radius: var(--radius-md);
-    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
-    text-decoration: none;
-  }
-
-  .btn-icon:hover {
-    background: var(--color-surface-muted);
-    color: var(--color-text);
-    border-color: var(--color-border-strong);
-  }
-
-  .btn-icon:focus-visible {
-    outline: 2px solid var(--color-accent);
-    outline-offset: 2px;
   }
 
   .card-title {
@@ -288,5 +233,9 @@
     gap: var(--space-1);
     color: var(--color-text-muted);
     font-weight: 500;
+  }
+
+  .kapital {
+    text-transform: capitalize;
   }
 </style>

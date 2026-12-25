@@ -14,7 +14,7 @@
   }
 </script>
 
-<div class="page-container">
+<div class="page-container page-fokus">
   <PageHeader
     title="Pengaturan RT"
     subtitle="Daftar wilayah RT di bawah RW ini. Nomor RT dipakai di dropdown kependudukan dan seluruh laporan."
@@ -49,7 +49,7 @@
     </form>
   {:else}
     <p class="banner banner-info">
-      Anda hanya bisa melihat daftar RT. Perubahan hanya untuk admin RW.
+      Anda hanya bisa melihat daftar RT. Perubahan hanya untuk Pengurus RW.
     </p>
   {/if}
 
@@ -62,8 +62,8 @@
           <thead>
             <tr>
               <th>Wilayah</th>
-              <th class="num">KK</th>
-              <th class="num">Pengurus</th>
+              <th class="text-right">KK</th>
+              <th class="text-right">Pengurus</th>
               {#if data.bisaUbah}<th><span class="sr-only">Aksi</span></th>{/if}
             </tr>
           </thead>
@@ -71,18 +71,18 @@
             {#each data.daftarRt as item (item.id)}
               <tr>
                 <td class="font-bold">{labelRt(item.nomor)}</td>
-                <td class="num">
+                <td class="text-right">
                   <Badge variant={Number(item.jumlahKk) > 0 ? 'default' : 'warning'}>
                     {item.jumlahKk} KK
                   </Badge>
                 </td>
-                <td class="num">
+                <td class="text-right">
                   <Badge variant={Number(item.jumlahPengurus) > 0 ? 'success' : 'default'}>
                     {item.jumlahPengurus} orang
                   </Badge>
                 </td>
                 {#if data.bisaUbah}
-                  <td class="aksi">
+                  <td><div class="row-actions">
                     <form method="POST" action="?/ubah" class="ubah-form">
                       <input type="hidden" name="id" value={item.id} />
                       <input
@@ -106,9 +106,9 @@
                       }}
                     >
                       <input type="hidden" name="id" value={item.id} />
-                      <button type="submit" class="btn btn-ghost btn-sm btn-hapus">Hapus</button>
+                      <button type="submit" class="btn btn-danger-ghost btn-sm">Hapus</button>
                     </form>
-                  </td>
+                  </div></td>
                 {/if}
               </tr>
             {/each}
@@ -120,34 +120,6 @@
 </div>
 
 <style>
-  .page-container {
-    max-width: 56rem;
-  }
-
-  .banner {
-    margin: 0 0 var(--space-4);
-    padding: var(--space-3) var(--space-4);
-    border-radius: var(--radius-md);
-    font-size: var(--text-sm);
-    border: 1px solid var(--color-border);
-  }
-
-  .banner-error {
-    border-color: color-mix(in oklab, var(--color-danger) 35%, transparent);
-    background: var(--color-danger-bg);
-    color: var(--color-danger);
-  }
-
-  .banner-sukses {
-    border-color: color-mix(in oklab, var(--color-success) 35%, transparent);
-    background: var(--color-success-bg);
-    color: var(--color-success);
-  }
-
-  .banner-info {
-    background: var(--color-surface-muted);
-    color: var(--color-text-muted);
-  }
 
   .tambah-card {
     display: flex;
@@ -155,79 +127,14 @@
     align-items: flex-end;
     gap: var(--space-3);
     padding: var(--space-4);
-    margin-bottom: var(--space-4);
-  }
-
-  .field {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    min-width: 10rem;
-  }
-
-  label {
-    font-size: var(--text-sm);
-    font-weight: 500;
-  }
-
-  .required {
-    color: var(--color-danger);
-  }
-
-  .table-card {
-    padding: var(--space-2);
-  }
-
-  .empty {
-    padding: var(--space-8) 0;
-    text-align: center;
-    color: var(--color-text-muted);
-    font-size: var(--text-sm);
-    margin: 0;
-  }
-
-  .table-wrap {
-    overflow-x: auto;
-  }
-
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: var(--text-sm);
-  }
-
-  th,
-  td {
-    padding: var(--space-2) var(--space-3);
-    border-bottom: 1px solid var(--color-border);
-    text-align: left;
-  }
-
-  th {
-    font-size: var(--text-xs);
-    text-transform: uppercase;
-    letter-spacing: var(--tracking-wide);
-    color: var(--color-text-muted);
   }
 
   tbody tr:last-child td {
     border-bottom: none;
   }
 
-  .num {
-    text-align: right;
-  }
-
   .font-bold {
     font-weight: 700;
-  }
-
-  .aksi {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: var(--space-2);
-    flex-wrap: wrap;
   }
 
   .ubah-form {
@@ -238,20 +145,5 @@
 
   .input-mini {
     width: 5rem;
-    min-height: var(--tap-min);
-  }
-
-  .btn-sm {
-    min-height: var(--tap-min);
-    padding-inline: var(--space-3);
-    font-size: var(--text-sm);
-  }
-
-  .btn-hapus {
-    color: var(--color-danger);
-  }
-
-  .btn-hapus:hover {
-    background: var(--color-danger-bg);
   }
 </style>

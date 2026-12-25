@@ -9,6 +9,7 @@
   import Card from '$lib/components/Card.svelte';
   import StatCard from '$lib/components/StatCard.svelte';
   import DonutChart from '$lib/components/DonutChart.svelte';
+  import { tanggalWib } from '$lib/format';
   import type { PageData } from './$types';
 
   let { data } = $props<{ data: PageData }>();
@@ -39,11 +40,11 @@
     csv += `Lansia (≥65 thn),${data.usia.lansia},${Math.round((data.usia.lansia / totalU) * 100)}%\n`;
     csv += `\nAngka Kelahiran Baru (12 bln terakhir),${data.kelahiranBaru}\n`;
 
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.setAttribute('href', url);
-    link.setAttribute('download', `rekap_demografis_${new Date().toISOString().slice(0, 10)}.csv`);
+    link.setAttribute('download', `rekap_demografis_${tanggalWib()}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -62,21 +63,19 @@
   }
 </script>
 
-<div class="rekap-page">
-  <div class="header">
-    <a href="/kk" class="back-link">
+<div class="page-container">
+  <a href="/kk" class="back-link">
       <ArrowLeft size={16} />
       <span>Kembali ke data warga</span>
     </a>
-  </div>
 
   <PageHeader
-    title="Rekapitulasi Demografis Warga"
+    title="Rekapitulasi demografis warga"
     subtitle="Laporan ringkasan kependudukan menurut wilayah RT, jenis kelamin, status tinggal, dan rentang usia."
   >
     <button class="btn btn-secondary" onclick={unduhCsv}>
       <Download size={16} />
-      <span>Ekspor Laporan CSV</span>
+      <span>Ekspor laporan CSV</span>
     </button>
   </PageHeader>
 
@@ -110,7 +109,7 @@
   </div>
 
   <!-- Grafik demografi usia -->
-  <Card title="Grafik Komposisi Kelompok Usia">
+  <Card title="Grafik komposisi kelompok usia">
     <DonutChart
       segments={usiaSegments}
       centerValue={data.usia.total}
@@ -122,9 +121,9 @@
 
   <div class="sections-grid">
     <!-- Sebaran RT -->
-    <Card title="Sebaran Warga & KK per Wilayah RT">
+    <Card title="Sebaran warga & KK per wilayah RT">
       <div class="table-wrap">
-        <table class="rekap-table">
+        <table>
           <thead>
             <tr>
               <th class="label-caps">Wilayah</th>
@@ -146,9 +145,9 @@
     </Card>
 
     <!-- Rentang Usia (bucket baru KP-01) -->
-    <Card title="Distribusi Kelompok Usia Warga">
+    <Card title="Distribusi kelompok usia warga">
       <div class="table-wrap">
-        <table class="rekap-table">
+        <table>
           <thead>
             <tr>
               <th class="label-caps">Kelompok Usia</th>
@@ -188,9 +187,9 @@
     </Card>
 
     <!-- Status Huni -->
-    <Card title="Status Hunian Kartu Keluarga">
+    <Card title="Status hunian Kartu Keluarga">
       <div class="table-wrap">
-        <table class="rekap-table">
+        <table>
           <thead>
             <tr>
               <th class="label-caps">Status Tempat Tinggal</th>
@@ -200,12 +199,12 @@
           </thead>
           <tbody>
             <tr>
-              <td>Warga Tetap</td>
+              <td>Warga tetap</td>
               <td class="text-right font-medium">{data.huni.tetap}</td>
               <td class="text-right">{data.huni.totalKk ? Math.round((data.huni.tetap / data.huni.totalKk) * 100) : 0}%</td>
             </tr>
             <tr>
-              <td>Warga Sementara</td>
+              <td>Warga sementara</td>
               <td class="text-right">{data.huni.sementara}</td>
               <td class="text-right">{data.huni.totalKk ? Math.round((data.huni.sementara / data.huni.totalKk) * 100) : 0}%</td>
             </tr>
@@ -217,26 +216,6 @@
 </div>
 
 <style>
-  .rekap-page {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
-  }
-
-  .back-link {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    font-size: var(--text-sm);
-    color: var(--color-text-secondary);
-    text-decoration: none;
-  }
-
-  .stats-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
-    gap: var(--space-4);
-  }
 
   .sections-grid {
     display: grid;
@@ -244,36 +223,10 @@
     gap: var(--space-4);
   }
 
-  .table-wrap {
-    overflow-x: auto;
-  }
-
-  .rekap-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: var(--text-sm);
-  }
-
-  .rekap-table th {
-    padding: var(--space-2) var(--space-3);
-    background: var(--color-surface-muted);
-    border-bottom: 1px solid var(--color-border);
-    color: var(--color-text-secondary);
-  }
-
-  .rekap-table td {
-    padding: var(--space-3);
-    border-bottom: 1px solid var(--color-border);
-  }
-
   .row-total td {
     background: var(--color-surface-muted);
     border-top: 2px solid var(--color-border);
     border-bottom: none;
-  }
-
-  .text-right {
-    text-align: right;
   }
 
   .range-label {

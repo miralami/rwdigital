@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PageHeader from '$lib/components/PageHeader.svelte';
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
   import Upload from '@lucide/svelte/icons/upload';
   import FileSpreadsheet from '@lucide/svelte/icons/file-spreadsheet';
@@ -26,17 +27,16 @@
   }
 </script>
 
-<div class="impor-page">
-  <div class="header">
-    <a href="/kk" class="back-link">
+<div class="page-container page-form">
+  <a href="/kk" class="back-link">
       <ArrowLeft size={16} />
       <span>Kembali ke data warga</span>
     </a>
-    <h1 class="page-title">Impor Data Warga Massal (CSV)</h1>
-    <p class="page-subtitle">
-      Unggah berkas CSV untuk menambahkan data warga dan Kartu Keluarga (KK) secara massal ke dalam sistem.
-    </p>
-  </div>
+
+  <PageHeader
+    title="Impor data warga (CSV)"
+    subtitle="Unggah berkas CSV untuk menambahkan data warga dan Kartu Keluarga (KK) secara massal ke dalam sistem."
+  />
 
   <Card>
     <div class="template-box">
@@ -48,26 +48,26 @@
         </div>
       </div>
       <button type="button" class="btn btn-secondary btn-sm" onclick={unduhTemplate}>
-        Unduh Template CSV
+        Unduh template CSV
       </button>
     </div>
 
-    <form method="POST" enctype="multipart/form-data" class="upload-form">
+    <form method="POST" enctype="multipart/form-data" class="form-modal">
       <div class="file-dropzone">
         <Upload size={32} class="drop-icon" />
         <p class="drop-title">Pilih berkas CSV dari komputer</p>
         <p class="drop-desc">Hanya format .csv dengan pemisah koma (,)</p>
-        <input type="file" name="file" accept=".csv" required class="file-input" />
+        <input type="file" name="file" accept=".csv" required class="input-base file-input" aria-label="Berkas CSV" />
       </div>
 
       {#if form?.error}
-        <p class="error-msg">{form.error}</p>
+        <p class="banner banner-error" role="alert">{form.error}</p>
       {/if}
 
       <div class="form-actions">
         <a href="/kk" class="btn btn-secondary">Batal</a>
         <Button variant="primary" type="submit" icon={Upload}>
-          Mulai Proses Impor
+          Mulai proses impor
         </Button>
       </div>
     </form>
@@ -78,7 +78,7 @@
       <div class="result-header">
         <CheckCircle2 size={24} class="text-success" />
         <div>
-          <h2 class="result-title">Hasil Impor Data</h2>
+          <h2 class="result-title">Hasil impor data</h2>
           <p class="result-summary">
             Total diproses: {form.totalBaris} baris |
             <strong class="text-success">{form.berhasilCount} Berhasil</strong> |
@@ -88,9 +88,9 @@
       </div>
 
       {#if form.errors && form.errors.length > 0}
-        <div class="error-table-wrap">
+        <div class="error-table-wrap table-wrap">
           <p class="error-table-title">Daftar Baris yang Dilewati / Tidak Valid:</p>
-          <table class="error-table">
+          <table>
             <thead>
               <tr>
                 <th class="label-caps">Baris</th>
@@ -113,42 +113,6 @@
 </div>
 
 <style>
-  .impor-page {
-    max-width: 44rem;
-    margin: 0 auto;
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
-  }
-
-  .header {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-  }
-
-  .back-link {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    font-size: var(--text-sm);
-    color: var(--color-text-secondary);
-    text-decoration: none;
-    margin-bottom: var(--space-2);
-  }
-
-  .page-title {
-    margin: 0;
-    font-size: var(--text-2xl);
-    font-weight: 700;
-    color: var(--color-text-primary);
-  }
-
-  .page-subtitle {
-    margin: 0;
-    font-size: var(--text-sm);
-    color: var(--color-text-secondary);
-  }
 
   .template-box {
     display: flex;
@@ -181,12 +145,6 @@
     color: var(--color-text-secondary);
   }
 
-  .upload-form {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
-  }
-
   .file-dropzone {
     border: 2px dashed var(--color-border);
     border-radius: var(--radius-lg);
@@ -215,21 +173,6 @@
   .file-input {
     font-size: var(--text-sm);
     max-width: 18rem;
-  }
-
-  .error-msg {
-    margin: 0;
-    padding: var(--space-3);
-    background: oklch(0.95 0.05 25);
-    color: oklch(0.4 0.15 25);
-    border-radius: var(--radius-md);
-    font-size: var(--text-sm);
-  }
-
-  .form-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: var(--space-3);
   }
 
   .result-header {
@@ -267,23 +210,5 @@
     font-weight: 600;
     font-size: var(--text-sm);
     margin: 0 0 var(--space-2);
-  }
-
-  .error-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: var(--text-sm);
-  }
-
-  .error-table th {
-    text-align: left;
-    padding: var(--space-2) var(--space-3);
-    background: var(--color-surface-muted);
-    border-bottom: 1px solid var(--color-border);
-  }
-
-  .error-table td {
-    padding: var(--space-2) var(--space-3);
-    border-bottom: 1px solid var(--color-border);
   }
 </style>

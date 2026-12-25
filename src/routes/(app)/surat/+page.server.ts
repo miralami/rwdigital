@@ -127,20 +127,13 @@ export const actions: Actions = {
     }
     if (!url) return fail(400, { error: 'Berkas tanda tangan kosong.' });
 
-    const [existing] = await db
-      .select({ id: ttdPejabat.id })
-      .from(ttdPejabat)
-      .where(eq(ttdPejabat.userId, userId))
-      .limit(1);
-
-    if (existing) {
-      await db
-        .update(ttdPejabat)
-        .set({ url, updatedAt: new Date().toISOString() })
-        .where(eq(ttdPejabat.id, existing.id));
-    } else {
-      await db.insert(ttdPejabat).values({ userId, url });
-    }
+    await db
+      .insert(ttdPejabat)
+      .values({ userId, url })
+      .onConflictDoUpdate({
+        target: ttdPejabat.userId,
+        set: { url, updatedAt: new Date().toISOString() }
+      });
 
     return { sukses: 'Tanda tangan elektronik berhasil disimpan.' };
   }

@@ -2,6 +2,7 @@ import { db } from '$lib/server/db';
 import { surat, warga, kk, rt, rw } from '$lib/server/db/schema';
 import { and, eq } from 'drizzle-orm';
 import { error, redirect } from '@sveltejs/kit';
+import { bacaId } from '$lib/server/input';
 import type { PageServerLoad } from './$types';
 
 /**
@@ -13,8 +14,8 @@ export const load: PageServerLoad = async ({ params, locals }) => {
     redirect(302, '/login');
   }
 
-  const id = Number(params.id);
-  if (!Number.isInteger(id) || id <= 0) {
+  const id = bacaId(params.id);
+  if (!id) {
     throw error(404, 'Surat tidak ditemukan.');
   }
 

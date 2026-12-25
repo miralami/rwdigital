@@ -23,23 +23,31 @@
   }
 
   function handleKeydown(e: KeyboardEvent) {
-    if (e.key === 'Escape') handleClose();
+    if (open && e.key === 'Escape') handleClose();
+  }
+
+  /** Pindahkan fokus ke dialog saat dibuka, kembalikan ke pemicunya saat ditutup. */
+  function fokus(node: HTMLElement) {
+    const pemicu = document.activeElement as HTMLElement | null;
+    node.focus();
+    return { destroy: () => pemicu?.focus?.() };
   }
 </script>
+
+<svelte:window onkeydown={handleKeydown} />
 
 {#if open}
   <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
   <div
     class="modal-backdrop"
     onclick={handleBackdropClick}
-    onkeydown={handleKeydown}
     role="presentation"
   >
     <!-- svelte-ignore a11y_no_static_element_interactions -->
-    <div class="modal-panel" role="dialog" aria-modal="true" aria-label={title}>
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-label={title} tabindex="-1" use:fokus>
       <div class="modal-header">
         <h2>{title}</h2>
-        <button class="modal-close" onclick={handleClose} aria-label="Tutup dialog">
+        <button type="button" class="modal-close" onclick={handleClose} aria-label="Tutup dialog">
           <X size={18} />
         </button>
       </div>
@@ -72,6 +80,7 @@
     overflow-y: auto;
     box-shadow: var(--shadow-modal);
   }
+  .modal-panel:focus-visible { outline: none; }
 
   .modal-header {
     display: flex;

@@ -3,6 +3,7 @@ import { warga, permintaanPembaruan } from '$lib/server/db/schema';
 import { eq, desc, and, inArray } from 'drizzle-orm';
 import { fail, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
+import { skemaTanggal } from '$lib/server/input';
 import type { Actions, PageServerLoad } from './$types';
 
 /**
@@ -14,7 +15,7 @@ import type { Actions, PageServerLoad } from './$types';
 const skemaDataBaru = z.object({
   nama:             z.string().min(2).max(100).optional(),
   tempatLahir:      z.string().min(2).max(100).optional(),
-  tanggalLahir:     z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Format tanggal: YYYY-MM-DD').optional(),
+  tanggalLahir:     skemaTanggal('Format tanggal: YYYY-MM-DD').optional(),
   jenisKelamin:     z.enum(['L', 'P']).optional(),
   agama:            z.enum(['Islam', 'Kristen', 'Katolik', 'Hindu', 'Buddha', 'Konghucu', 'Lainnya']).optional(),
   pendidikan:       z.string().max(50).optional(),
@@ -116,7 +117,9 @@ export const actions: Actions = {
 
     for (const field of fieldsDiizinkan) {
       const val = formData.get(field);
-      if (typeof val === 'string' && val.trim()) {
+      // Pilihan di form terisi nilai sekarang, jadi hanya yang benar-benar
+      // berbeda yang dianggap perubahan.
+      if (typeof val === 'string' && val.trim() && val.trim() !== linkedWarga[field]) {
         raw[field] = val.trim();
       }
     }

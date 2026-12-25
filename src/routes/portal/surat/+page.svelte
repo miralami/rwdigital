@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PageHeader from '$lib/components/PageHeader.svelte';
   import FilePlus from '@lucide/svelte/icons/file-plus';
   import FileText from '@lucide/svelte/icons/file-text';
   import Download from '@lucide/svelte/icons/download';
@@ -23,22 +24,18 @@
   );
 </script>
 
-<div class="surat-page">
-  <div class="page-head">
-    <div>
-      <h1>Surat pengantar</h1>
-      <p>Ajukan surat dan pantau prosesnya sampai terbit.</p>
-    </div>
+<div class="page-container">
+  <PageHeader title="Surat pengantar" subtitle="Ajukan surat dan pantau prosesnya sampai terbit.">
     {#if data.terhubung}
       <a href="/portal/surat/ajukan" class="btn btn-primary">
         <FilePlus size={16} aria-hidden="true" />
         <span>Ajukan surat</span>
       </a>
     {/if}
-  </div>
+  </PageHeader>
 
   {#if !data.terhubung}
-    <p class="banner">
+    <p class="banner banner-warning">
       <Info size={16} aria-hidden="true" />
       <span>Akun Anda belum terhubung dengan data warga. Hubungi pengurus RT/RW agar bisa mengajukan surat.</span>
     </p>
@@ -81,7 +78,7 @@
                     onclick={() => cetakSurat(s.id)}
                   >
                     <Download size={14} aria-hidden="true" />
-                    <span>Cetak / Simpan PDF{s.nomorSurat ? ` · ${s.nomorSurat}` : ''}</span>
+                    <span>Cetak / simpan PDF{s.nomorSurat ? ` · ${s.nomorSurat}` : ''}</span>
                   </button>
                 {/if}
               </li>
@@ -94,47 +91,6 @@
 </div>
 
 <style>
-  .surat-page {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-5);
-  }
-
-  .page-head {
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: var(--space-3);
-    flex-wrap: wrap;
-  }
-  .page-head h1 {
-    margin: 0;
-    font-size: var(--text-2xl);
-    font-weight: 800;
-    letter-spacing: var(--tracking-tight);
-  }
-  .page-head p {
-    margin: var(--space-1) 0 0;
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
-  }
-
-  .banner {
-    display: flex;
-    gap: var(--space-2);
-    margin: 0;
-    padding: var(--space-3);
-    border-radius: var(--radius-md);
-    background: var(--color-warning-bg);
-    font-size: var(--text-sm);
-  }
-  .banner :global(svg) { flex-shrink: 0; margin-top: 2px; color: var(--color-warning); }
-
-  .card {
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
-  }
 
   .grup-title {
     display: flex;
@@ -235,6 +191,10 @@
   }
 
   @media (max-width: 479px) {
-    .item-unduh { margin-left: var(--space-4); }
+    .item-unduh {
+      margin-left: var(--space-4);
+      max-width: calc(100% - 2 * var(--space-4));
+      white-space: normal;
+    }
   }
 </style>

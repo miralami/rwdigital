@@ -1,15 +1,25 @@
 import { json } from '@sveltejs/kit';
 import { db } from '$lib/server/db';
 import { warga, kk, notifikasi } from '$lib/server/db/schema';
-import { eq, and, sql } from 'drizzle-orm';
-import { auth } from '$lib/server/auth';
+import { eq, and } from 'drizzle-orm';
+import { AkunError, buatAkunWarga } from '$lib/server/akun';
 import type { RequestHandler } from './$types';
+
+function teks(nilai: unknown): string {
+  return typeof nilai === 'string' ? nilai.trim() : '';
+}
 
 export const POST: RequestHandler = async ({ request }) => {
   const body = await request.json().catch(() => null);
-  if (!body) return json({ error: 'Data tidak lengkap' }, { status: 400 });
+  if (!body || typeof body !== 'object') {
+    return json({ error: 'Data tidak lengkap' }, { status: 400 });
+  }
 
-  const { nik, noKk, tanggalLahir, email, password } = body;
+  const nik = teks(body.nik);
+  const noKk = teks(body.noKk);
+  const tanggalLahir = teks(body.tanggalLahir);
+  const email = teks(body.email).toLowerCase();
+  const password = typeof body.password === 'string' ? body.password : '';
 
   if (!nik || !noKk || !tanggalLahir || !email || !password) {
     return json({ error: 'Semua kolom wajib diisi' }, { status: 400 });
@@ -19,18 +29,17 @@ export const POST: RequestHandler = async ({ request }) => {
     return json({ error: 'Kata sandi minimal 6 karakter' }, { status: 400 });
   }
 
-  // 1. Verifikasi data kependudukan
+  // 1. Verifikasi data kependudukan (hanya warga yang masih aktif)
   const [dataWarga] = await db
     .select({
       id: warga.id,
       nama: warga.nama,
       userId: warga.userId,
-      tanggalLahir: warga.tanggalLahir,
-      noKk: kk.noKk
+      tanggalLahir: warga.tanggalLahir
     })
     .from(warga)
     .innerJoin(kk, eq(warga.kkId, kk.id))
-    .where(and(eq(warga.nik, nik.trim()), eq(kk.noKk, noKk.trim())));
+    .where(and(eq(warga.nik, nik), eq(kk.noKk, noKk), eq(warga.aktif, true)));
 
   if (!dataWarga) {
     return json(
@@ -48,52 +57,36 @@ export const POST: RequestHandler = async ({ request }) => {
 
   if (dataWarga.userId) {
     return json(
-      { error: 'Akun kependudukan ini sudah aktif diklaim sebelumnya. Silakan masuk atau gunakan opsi Lupa Kata Sandi.' },
+      { error: 'Akun kependudukan ini sudah aktif diklaim sebelumnya. Silakan masuk, atau hubungi Pengurus RW bila lupa kata sandi.' },
       { status: 400 }
     );
   }
 
-  // 2. Buat akun Better Auth
+  // 2. Buat akun dan tautkan ke data warga
   try {
-    const res = await auth.api.signUpEmail({
-      body: {
-        name: dataWarga.nama,
-        email: email.trim().toLowerCase(),
-        password
-      }
+    const userId = await buatAkunWarga({
+      wargaId: dataWarga.id,
+      nama: dataWarga.nama,
+      email,
+      password
     });
 
-    if (res?.user?.id) {
-      await db.execute(sql`UPDATE "user" SET role = ${'warga'} WHERE id = ${res.user.id}`);
-      await db.update(warga).set({ userId: res.user.id }).where(eq(warga.id, dataWarga.id));
-
-      // Kirim notifikasi selamat datang
-      await db.insert(notifikasi).values([
-        {
-          userId: res.user.id,
-          judul: 'Selamat Datang di RW Digital!',
-          pesan: `Halo ${dataWarga.nama}, akun warga Anda telah berhasil diaktifkan. Email ${email} terdaftar resmi untuk verifikasi dan pemulihan kata sandi.`,
-          tipe: 'sukses',
-          channel: 'in_app'
-        },
-        {
-          userId: res.user.id,
-          judul: 'Konfirmasi Pendaftaran Email Warga',
-          pesan: `Pendaftaran akun warga berhasil. Simpan kredensial Anda dan gunakan fitur reset kata sandi email jika lupa password.`,
-          tipe: 'info',
-          channel: 'email'
-        }
-      ]);
-    }
+    // Kirim notifikasi selamat datang
+    await db.insert(notifikasi).values({
+      userId,
+      judul: 'Selamat Datang di RW Digital!',
+      pesan: 'Akun warga Anda berhasil diaktifkan. Simpan email dan kata sandi Anda untuk masuk berikutnya.',
+      tipe: 'sukses',
+      channel: 'in_app'
+    });
 
     return json({
       success: true,
       message: 'Akun warga berhasil diaktifkan! Silakan masuk dengan email dan kata sandi Anda.'
     });
-  } catch (err: any) {
-    return json(
-      { error: err.message || 'Gagal mendaftarkan akun. Kemungkinan email sudah digunakan.' },
-      { status: 400 }
-    );
+  } catch (err) {
+    if (err instanceof AkunError) return json({ error: err.message }, { status: 400 });
+    console.error('[klaim] gagal:', err);
+    return json({ error: 'Gagal mendaftarkan akun. Coba lagi beberapa saat.' }, { status: 500 });
   }
 };

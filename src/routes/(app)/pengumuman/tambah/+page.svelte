@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PageHeader from '$lib/components/PageHeader.svelte';
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
   import Repeat from '@lucide/svelte/icons/repeat';
   import Image from '@lucide/svelte/icons/image';
@@ -9,23 +10,24 @@
   let periodeUlang = $state<'sekali' | 'mingguan' | 'bulanan' | 'kustom'>('sekali');
 </script>
 
-<div class="page-container">
-  <div class="header-nav">
-    <a href="/pengumuman" class="back-link">
+<div class="page-container page-form">
+  <a href="/pengumuman" class="back-link">
       <ArrowLeft size={16} />
       <span>Kembali ke daftar pengumuman</span>
     </a>
-  </div>
 
-  <h1>Buat Pengumuman Baru</h1>
-  <p class="subtitle">Buat siaran informasi, agenda kegiatan, serta lampirkan foto dan atur perulangan berkala.</p>
+  <PageHeader
+    title="Buat pengumuman"
+    subtitle="Siaran informasi atau agenda kegiatan, dengan lampiran foto dan perulangan berkala."
+  />
 
   <form method="POST" enctype="multipart/form-data" class="card form-card">
     <div class="field">
-      <label for="judul">Judul Pengumuman <span class="required">*</span></label>
+      <label for="judul">Judul pengumuman <span class="required">*</span></label>
       <input
         id="judul"
         name="judul"
+        maxlength="200"
         class="input-base"
         type="text"
         placeholder="Judul pengumuman"
@@ -48,7 +50,7 @@
     </div>
 
     <div class="field">
-      <label for="isi">Isi Pengumuman <span class="required">*</span></label>
+      <label for="isi">Isi pengumuman <span class="required">*</span></label>
       <textarea
         id="isi"
         name="isi"
@@ -66,14 +68,14 @@
     <div class="section-divider">
       <span class="section-title">
         <Image size={16} />
-        Thumbnail &amp; Galeri Foto
+        Thumbnail &amp; galeri foto
       </span>
       <p class="section-desc">Unggah foto sampul dan foto lampiran dokumentasi kegiatan.</p>
     </div>
 
     <div class="field-row">
       <div class="field">
-        <label for="thumbnail">Foto Sampul (Thumbnail Utama)</label>
+        <label for="thumbnail">Foto sampul (thumbnail utama)</label>
         <input
           id="thumbnail"
           name="thumbnail"
@@ -85,7 +87,7 @@
       </div>
 
       <div class="field">
-        <label for="lampiran">Foto Dokumentasi / Galeri (Bisa Banyak)</label>
+        <label for="lampiran">Foto dokumentasi / galeri (bisa banyak)</label>
         <input
           id="lampiran"
           name="lampiran"
@@ -102,14 +104,14 @@
     <div class="section-divider">
       <span class="section-title">
         <Repeat size={16} />
-        Pemicu Berkala (Periodic Trigger)
+        Perulangan berkala
       </span>
       <p class="section-desc">Atur apakah pengumuman ini diterbitkan berulang secara otomatis.</p>
     </div>
 
     <div class="field-row">
       <div class="field">
-        <label for="periodeUlang">Interval Perulangan</label>
+        <label for="periodeUlang">Interval perulangan</label>
         <select id="periodeUlang" name="periodeUlang" bind:value={periodeUlang} class="input-base">
           <option value="sekali">Sekali Tayang (Tidak Berulang)</option>
           <option value="mingguan">Mingguan (Setiap 7 Hari)</option>
@@ -120,7 +122,7 @@
 
       {#if periodeUlang === 'kustom'}
         <div class="field">
-          <label for="intervalHari">Ulangi Setiap Berapa Hari?</label>
+          <label for="intervalHari">Ulangi setiap berapa hari?</label>
           <input
             id="intervalHari"
             name="intervalHari"
@@ -137,13 +139,13 @@
 
     <!-- 3. Jadwal & Lokasi Event -->
     <div class="section-divider">
-      <span class="section-title">Jadwal &amp; Lokasi Event (Opsional)</span>
+      <span class="section-title">Jadwal &amp; lokasi event (opsional)</span>
       <p class="section-desc">Isi jika pengumuman ini merupakan kegiatan/agenda berbasis waktu.</p>
     </div>
 
     <div class="field-row">
       <div class="field">
-        <label for="tanggalMulaiEvent">Tanggal Mulai Event</label>
+        <label for="tanggalMulaiEvent">Tanggal mulai event</label>
         <input
           id="tanggalMulaiEvent"
           name="tanggalMulaiEvent"
@@ -157,7 +159,7 @@
       </div>
 
       <div class="field">
-        <label for="tanggalSelesaiEvent">Tanggal Selesai Event</label>
+        <label for="tanggalSelesaiEvent">Tanggal selesai event</label>
         <input
           id="tanggalSelesaiEvent"
           name="tanggalSelesaiEvent"
@@ -172,7 +174,7 @@
     </div>
 
     <div class="field">
-      <label for="lokasi">Lokasi Event</label>
+      <label for="lokasi">Lokasi event</label>
       <input
         id="lokasi"
         name="lokasi"
@@ -188,13 +190,13 @@
 
     <!-- 4. Penayangan -->
     <div class="section-divider">
-      <span class="section-title">Jadwal Penayangan (Opsional)</span>
+      <span class="section-title">Jadwal penayangan (opsional)</span>
       <p class="section-desc">Atur rentang tanggal pengumuman ini aktif ditampilkan ke warga.</p>
     </div>
 
     <div class="field-row">
       <div class="field">
-        <label for="tanggalMulai">Tanggal Mulai Tayang</label>
+        <label for="tanggalMulai">Tanggal mulai tayang</label>
         <input
           id="tanggalMulai"
           name="tanggalMulai"
@@ -204,7 +206,7 @@
         />
       </div>
       <div class="field">
-        <label for="tanggalSelesai">Tanggal Berakhir Tayang</label>
+        <label for="tanggalSelesai">Tanggal berakhir tayang</label>
         <input
           id="tanggalSelesai"
           name="tanggalSelesai"
@@ -212,10 +214,13 @@
           type="date"
           value={form?.values?.tanggalSelesai ?? ''}
         />
+        {#if form?.errors?.tanggalSelesai}
+          <span class="field-error">{form.errors.tanggalSelesai[0]}</span>
+        {/if}
       </div>
     </div>
 
-    <div class="field checkbox-field">
+    <div>
       <label>
         <input
           type="checkbox"
@@ -228,128 +233,26 @@
 
     <div class="form-actions">
       <a href="/pengumuman" class="btn btn-secondary">Batal</a>
-      <button type="submit" class="btn btn-primary">Terbitkan Pengumuman</button>
+      <button type="submit" class="btn btn-primary">Terbitkan pengumuman</button>
     </div>
   </form>
 </div>
 
 <style>
-  .page-container {
-    max-width: 48rem;
-    margin: 0 auto;
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
-  }
-
-  .header-nav {
-    margin-bottom: var(--space-1);
-  }
-
-  .back-link {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
-    text-decoration: none;
-  }
-
-  .back-link:hover {
-    color: var(--color-brand-600);
-  }
-
-  h1 {
-    font-size: var(--text-2xl);
-    font-weight: 700;
-    margin: 0;
-  }
-
-  .subtitle {
-    margin: 0;
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
-  }
-
-  .form-card {
-    padding: var(--space-6);
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
-  }
-
-  .field {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-  }
-
-  .field-row {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-    gap: var(--space-4);
-  }
-
-  label {
-    font-size: var(--text-xs);
-    font-weight: 600;
-    color: var(--color-text-muted);
-    text-transform: uppercase;
-    letter-spacing: var(--tracking-wide);
-  }
-
-  .required {
-    color: var(--color-danger);
-  }
-
-  .hint {
-    font-size: var(--text-xs);
-    color: var(--color-text-muted);
-  }
-
-  .field-error {
-    font-size: var(--text-xs);
-    color: var(--color-danger);
-  }
-
   .section-divider {
-    border-top: 1px dashed var(--color-border);
     padding-top: var(--space-4);
-    margin-top: var(--space-2);
+    border-top: 1px solid var(--color-border);
   }
-
   .section-title {
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
-    font-size: var(--text-sm);
-    font-weight: 700;
-    color: var(--color-text);
+    font-size: var(--text-base);
+    font-weight: 600;
   }
-
   .section-desc {
-    margin: 0.25rem 0 var(--space-2);
+    margin: var(--space-1) 0 0;
     font-size: var(--text-xs);
     color: var(--color-text-muted);
-  }
-
-  .checkbox-field label {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    cursor: pointer;
-    font-size: var(--text-sm);
-    text-transform: none;
-    letter-spacing: normal;
-    color: var(--color-text);
-  }
-
-  .form-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: var(--space-3);
-    margin-top: var(--space-4);
-    padding-top: var(--space-4);
-    border-top: 1px solid var(--color-border);
   }
 </style>

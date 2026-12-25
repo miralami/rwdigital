@@ -1,10 +1,11 @@
 import { db } from '$lib/server/db';
 import { warga, kk, permintaanPembaruan } from '$lib/server/db/schema';
-import { eq, desc } from 'drizzle-orm';
+import { and, eq, desc } from 'drizzle-orm';
 import { fail } from '@sveltejs/kit';
 import { requireStaff } from '$lib/server/guard';
 import { requirePermission } from '$lib/server/rbac';
 import { requireRtAccess, requireScope, scopeFromRole } from '$lib/server/scope';
+import { bacaId } from '$lib/server/input';
 import type { Actions, PageServerLoad } from './$types';
 
 /**
@@ -60,9 +61,9 @@ export const actions: Actions = {
     const userId = locals.user!.id;
 
     const formData = await request.formData();
-    const id = Number(formData.get('id'));
-    const aksi = formData.get('aksi') as string;
-    const catatanPengurus = formData.get('catatanPengurus') as string;
+    const id = bacaId(formData.get('id'));
+    const aksi = String(formData.get('aksi') ?? '');
+    const catatanPengurus = String(formData.get('catatanPengurus') ?? '').trim();
 
     if (!id || !['verifikasi', 'setujui', 'tolak'].includes(aksi)) {
       return fail(400, { error: 'Parameter tidak valid.' });
@@ -98,50 +99,54 @@ export const actions: Actions = {
       aksi === 'verifikasi' ? 'diverifikasi' :
       aksi === 'setujui' ? 'disetujui' : 'ditolak';
 
-    // Jika disetujui → terapkan perubahan ke tabel warga
+    // Jika disetujui → siapkan perubahan untuk tabel warga
+    const updateData: Partial<typeof warga.$inferInsert> = {};
     if (statusBaru === 'disetujui') {
       // ── try/catch untuk JSON malformed (#6) ─────────────────────────────
-      let dataBaru: Record<string, string>;
+      let dataBaru: Record<string, unknown>;
       try {
         dataBaru = JSON.parse(req.dataBaru);
       } catch {
         return fail(400, { error: 'Data permintaan korup (JSON tidak valid). Hubungi admin.' });
       }
 
-      // Map field dari permintaan ke kolom warga (whitelist eksplisit)
-      const fieldMap: Record<string, string> = {
-        nama: 'nama',
-        tempatLahir: 'tempatLahir',
-        tanggalLahir: 'tanggalLahir',
-        jenisKelamin: 'jenisKelamin',
-        agama: 'agama',
-        pendidikan: 'pendidikan',
-        pekerjaan: 'pekerjaan',
-        statusPerkawinan: 'statusPerkawinan'
-      };
-
-      // Buat object update hanya untuk field yang ada di dataBaru
-      const updateData: Partial<typeof warga.$inferInsert> = {};
-      for (const [key, col] of Object.entries(fieldMap)) {
-        if (dataBaru[key] !== undefined) {
-          (updateData as Record<string, string>)[col] = dataBaru[key];
-        }
-      }
-
-      if (Object.keys(updateData).length > 0) {
-        await db.update(warga).set(updateData).where(eq(warga.id, req.wargaId));
+      // Whitelist eksplisit kolom yang boleh berubah lewat permintaan warga
+      const kolomDiizinkan = [
+        'nama', 'tempatLahir', 'tanggalLahir', 'jenisKelamin',
+        'agama', 'pendidikan', 'pekerjaan', 'statusPerkawinan'
+      ] as const;
+      for (const kolom of kolomDiizinkan) {
+        const nilai = dataBaru[kolom];
+        if (typeof nilai === 'string') (updateData as Record<string, string>)[kolom] = nilai;
       }
     }
 
-    await db
-      .update(permintaanPembaruan)
-      .set({
-        status: statusBaru,
-        catatanPengurus: catatanPengurus?.trim() || null,
-        ditinjauOleh: userId,
-        tanggalTinjau: new Date().toISOString()
-      })
-      .where(eq(permintaanPembaruan.id, id));
+    // Status dan data warga berubah bersama. Status lama ikut diperiksa di
+    // UPDATE supaya dua pengurus tidak memutuskan permintaan yang sama.
+    const berhasil = await db.transaction(async (tx) => {
+      const [baris] = await tx
+        .update(permintaanPembaruan)
+        .set({
+          status: statusBaru,
+          catatanPengurus: catatanPengurus || null,
+          ditinjauOleh: userId,
+          tanggalTinjau: new Date().toISOString()
+        })
+        .where(and(eq(permintaanPembaruan.id, id), eq(permintaanPembaruan.status, req.status)))
+        .returning({ id: permintaanPembaruan.id });
+      if (!baris) return false;
+
+      if (Object.keys(updateData).length > 0) {
+        await tx
+          .update(warga)
+          .set({ ...updateData, updatedAt: new Date().toISOString() })
+          .where(eq(warga.id, req.wargaId));
+      }
+      return true;
+    });
+    if (!berhasil) {
+      return fail(409, { error: 'Permintaan ini baru saja diproses pengurus lain. Muat ulang halaman.' });
+    }
 
     return { success: true };
   }

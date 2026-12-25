@@ -2,10 +2,13 @@ import { redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 import { db } from '$lib/server/db';
 import { warga, kk, rt, pengumuman, pengaturanLanding, galeri, pengurus } from '$lib/server/db/schema';
-import { and, asc, desc, eq, gte, isNotNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, isNotNull, isNull, sql } from 'drizzle-orm';
 import { landingPathFor } from '$lib/server/guard';
 import { hitungBucketUsia, hitungPiramidaUsia } from '$lib/server/usia';
 import { urutkanPengurus } from '$lib/urutan';
+import { asalSitus } from '$lib/server/situs';
+import { sedangTayang } from '$lib/server/tayang';
+import { tanggalWib } from '$lib/format';
 import type {
   AgendaPublik,
   GaleriPublik,
@@ -53,13 +56,14 @@ const BULAN_SINGKAT = [
 /**
  * Memecah tanggal ISO "YYYY-MM-DD[ ...]" menjadi komponen tampilan.
  *
- * Sengaja TIDAK memakai `new Date()`: nilai `created_at` disimpan sebagai string
- * tanpa penanda zona waktu, sehingga parsing bisa berbeda antara server dan browser
- * (dan menimbulkan hydration mismatch). Mengambil komponen dari string mentah
- * selalu menghasilkan output yang sama di mana pun.
+ * Dihitung di server dalam zona WIB, jadi hasilnya sama di mana pun dan tidak
+ * menimbulkan hydration mismatch di browser.
  */
 function komponenTanggal(iso: string): { hari: string; bulan: string; tanggal: string } {
-  const cocok = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? '');
+  // Waktu lengkap (`created_at`, UTC) dibaca dalam WIB; tanggal saja dipakai apa adanya.
+  const waktu = /T.*Z$/.test(iso ?? '') ? new Date(iso) : null;
+  const teks = waktu && !Number.isNaN(waktu.getTime()) ? tanggalWib(waktu) : (iso ?? '');
+  const cocok = /^(\d{4})-(\d{2})-(\d{2})/.exec(teks);
   if (!cocok) return { hari: '', bulan: '', tanggal: '' };
 
   const tahun = cocok[1];
@@ -81,7 +85,7 @@ function komponenTanggal(iso: string): { hari: string; bulan: string; tanggal: s
  * Data yang dikirim ke klien MURNI agregat: total, sebaran per RT, komposisi
  * usia. Tidak ada NIK/nama/identitas per orang (patuh UU PDP).
  */
-export const load: PageServerLoad = async ({ locals }) => {
+export const load: PageServerLoad = async ({ locals, url }) => {
   if (locals.user) throw redirect(302, landingPathFor(locals));
 
   // 1. Total warga (aktif) & total KK
@@ -126,7 +130,7 @@ export const load: PageServerLoad = async ({ locals }) => {
   const totalUsia = anak + produktif + lansia;
   const rasioProduktif = totalUsia > 0 ? Math.round((produktif / totalUsia) * 100) : 0;
 
-  const tahunIni = new Date().getFullYear();
+  const tahunIni = Number(tanggalWib().slice(0, 4));
 
   const statistik: StatistikPublik = {
     totalWarga: wargaAgg?.totalAktif ?? 0,
@@ -142,14 +146,10 @@ export const load: PageServerLoad = async ({ locals }) => {
     }))
   };
 
-  // Jendela tayang pengumuman (EV-01): yang belum mulai / sudah lewat tidak
-  // publik. `substr` karena kolom bisa berisi tanggal saja atau tanggal+jam.
-  const hariIni = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date());
-  const sedangTayang = and(
-    eq(pengumuman.ditampilkan, true),
-    sql`(${pengumuman.tanggalMulai} IS NULL OR substr(${pengumuman.tanggalMulai}, 1, 10) <= ${hariIni})`,
-    sql`(${pengumuman.tanggalSelesai} IS NULL OR substr(${pengumuman.tanggalSelesai}, 1, 10) >= ${hariIni})`
-  );
+  // Halaman publik hanya memuat pengumuman tingkat RW yang sedang tayang.
+  // Pengumuman khusus satu RT hanya untuk warga RT itu, lewat portal.
+  const hariIni = tanggalWib();
+  const tayangPublik = and(sedangTayang(hariIni), isNull(pengumuman.rtId));
 
   // 4. Pengumuman aktif terbaru untuk modul "Pengumuman & Agenda".
   //    Hanya yang sedang tayang; murni informasi publik, tanpa data pribadi.
@@ -162,7 +162,7 @@ export const load: PageServerLoad = async ({ locals }) => {
       createdAt: pengumuman.createdAt
     })
     .from(pengumuman)
-    .where(sedangTayang)
+    .where(tayangPublik)
     .orderBy(desc(pengumuman.createdAt))
     .limit(4);
 
@@ -189,7 +189,7 @@ export const load: PageServerLoad = async ({ locals }) => {
     .from(pengumuman)
     .where(
       and(
-        sedangTayang,
+        tayangPublik,
         isNotNull(pengumuman.tanggalMulaiEvent),
         gte(sql`substr(${pengumuman.tanggalMulaiEvent}, 1, 10)`, hariIni)
       )
@@ -275,6 +275,7 @@ export const load: PageServerLoad = async ({ locals }) => {
   }));
 
   return {
+    situs: asalSitus(url),
     tahunIni,
     statistik,
     piramidaUsia,

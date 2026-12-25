@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PageHeader from '$lib/components/PageHeader.svelte';
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
   import FilePlus2 from '@lucide/svelte/icons/file-plus-2';
   import Badge from '$lib/components/Badge.svelte';
@@ -31,24 +32,23 @@
   );
 </script>
 
-<div class="page-container">
+<div class="page-container page-form">
   <a href="/iuran" class="back-link">
     <ArrowLeft size={16} />
     <span>Kembali ke daftar iuran</span>
   </a>
 
-  <h1>Generate tagihan</h1>
-  <p class="subtitle">
-    Buat tagihan massal untuk KK aktif. Nominal &amp; porsi dikunci saat tagihan dibuat, jadi
-    perubahan konfigurasi berikutnya tidak mengubah tagihan lama.
-  </p>
+  <PageHeader
+    title="Generate tagihan"
+    subtitle="Buat tagihan massal untuk KK aktif. Nominal & porsi dikunci saat tagihan dibuat, jadi perubahan konfigurasi berikutnya tidak mengubah tagihan lama."
+  />
 
   {#if form?.error}
-    <p class="error-banner" role="alert">{form.error}</p>
+    <p class="banner banner-error" role="alert">{form.error}</p>
   {/if}
 
   {#if form?.sukses}
-    <div class="success-card" role="status">
+    <div class="card panel" role="status">
       <h2>Tagihan periode {form.sukses.periode} diproses</h2>
       <dl class="ringkasan-grid">
         <div>
@@ -180,62 +180,6 @@
 </div>
 
 <style>
-  .page-container {
-    max-width: 44rem;
-  }
-
-  .back-link {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    margin-bottom: var(--space-3);
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
-    text-decoration: none;
-  }
-
-  .back-link:hover {
-    color: var(--color-text);
-  }
-
-  h1 {
-    font-size: var(--text-2xl);
-    font-weight: 700;
-    line-height: var(--leading-tight);
-    letter-spacing: var(--tracking-tight);
-    color: var(--color-text);
-    margin: 0 0 var(--space-1);
-  }
-
-  .subtitle {
-    color: var(--color-text-muted);
-    font-size: var(--text-sm);
-    margin: 0 0 var(--space-6);
-  }
-
-  .error-banner {
-    margin: 0 0 var(--space-4);
-    padding: var(--space-3) var(--space-4);
-    border: 1px solid var(--color-danger);
-    border-radius: var(--radius-md);
-    background: var(--color-danger-bg);
-    color: var(--color-danger);
-    font-size: var(--text-sm);
-  }
-
-  .success-card {
-    margin-bottom: var(--space-4);
-    padding: var(--space-5);
-    border: 1px solid var(--color-success);
-    border-radius: var(--radius-md);
-    background: var(--color-success-bg);
-  }
-
-  .success-card h2 {
-    margin: 0 0 var(--space-3);
-    font-size: var(--text-base);
-    font-weight: 600;
-  }
 
   .ringkasan-grid {
     display: grid;
@@ -261,39 +205,6 @@
     margin: var(--space-4) 0 0;
     font-size: var(--text-sm);
     color: var(--color-text-muted);
-  }
-
-  .form-card {
-    padding: var(--space-5);
-  }
-
-  .field {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    margin-bottom: var(--space-4);
-  }
-
-  label,
-  legend {
-    font-size: var(--text-sm);
-    font-weight: 500;
-  }
-
-  .required {
-    color: var(--color-danger);
-  }
-
-  .field-hint {
-    font-size: var(--text-xs);
-    color: var(--color-text-muted);
-  }
-
-  .jenis-fieldset {
-    margin: 0 0 var(--space-4);
-    padding: var(--space-4);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
   }
 
   .jenis-list {
@@ -348,20 +259,5 @@
   .jenis-meta {
     font-size: var(--text-xs);
     color: var(--color-text-muted);
-  }
-
-  .empty {
-    margin: var(--space-2) 0;
-    color: var(--color-text-muted);
-    font-size: var(--text-sm);
-  }
-
-  .form-actions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: var(--space-2);
-    padding-top: var(--space-4);
-    border-top: 1px solid var(--color-border);
   }
 </style>

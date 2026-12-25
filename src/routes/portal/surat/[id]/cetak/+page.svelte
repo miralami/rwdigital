@@ -4,6 +4,7 @@
   import Download from '@lucide/svelte/icons/download';
   import { onMount } from 'svelte';
   import { buatPdfSurat } from '$lib/pdf-surat';
+  import { ZONA_WAKTU } from '$lib/format';
   import type { PageData } from './$types';
 
   let { data } = $props<{ data: PageData }>();
@@ -23,7 +24,8 @@
     return new Intl.DateTimeFormat('id-ID', {
       day: 'numeric',
       month: 'long',
-      year: 'numeric'
+      year: 'numeric',
+      timeZone: ZONA_WAKTU
     }).format(d);
   }
 

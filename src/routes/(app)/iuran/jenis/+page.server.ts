@@ -2,15 +2,11 @@ import { db } from '$lib/server/db';
 import { jenisIuran, rw, rt, tagihan, paketIuranItem } from '$lib/server/db/schema';
 import { fail, redirect } from '@sveltejs/kit';
 import { and, asc, eq, isNull, or, sql } from 'drizzle-orm';
-import { z } from 'zod';
 import { requirePermission } from '$lib/server/rbac';
 import { requireScope, scopeFromRole } from '$lib/server/scope';
-import { bacaFormJenis, jenisSchema } from '$lib/server/iuran-schema';
+import { bacaFormJenis, jenisSchema, ubahJenisSchema } from '$lib/server/iuran-schema';
+import { bacaId } from '$lib/server/input';
 import type { PageServerLoad, Actions } from './$types';
-
-const ubahSchema = jenisSchema.extend({
-  id: z.coerce.number().int().positive('ID jenis iuran tidak valid')
-});
 
 /**
  * Jenis iuran milik satu RT: scope `rt` dan rtId-nya cocok.
@@ -106,7 +102,7 @@ export const actions: Actions = {
     requirePermission(locals, 'iuran', 'update');
     const scope = requireScope(scopeFromRole(locals));
     const formData = await request.formData();
-    const result = ubahSchema.safeParse({
+    const result = ubahJenisSchema.safeParse({
       ...bacaFormJenis(formData),
       id: formData.get('id')
     });
@@ -147,7 +143,7 @@ export const actions: Actions = {
     requirePermission(locals, 'iuran', 'delete');
     const scope = requireScope(scopeFromRole(locals));
     const formData = await request.formData();
-    const id = Number(formData.get('id'));
+    const id = bacaId(formData.get('id'));
     if (!id) return fail(400, { error: 'ID jenis iuran tidak valid.' });
 
     const [lama] = await db.select().from(jenisIuran).where(eq(jenisIuran.id, id)).limit(1);

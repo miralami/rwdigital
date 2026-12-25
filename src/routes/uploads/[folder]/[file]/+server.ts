@@ -7,6 +7,12 @@ import {
   folderValid,
   supabaseAdmin
 } from '$lib/server/storage';
+import { db } from '$lib/server/db';
+import { kk, surat, warga } from '$lib/server/db/schema';
+import { eq } from 'drizzle-orm';
+import { isStaff } from '$lib/server/guard';
+import { can, izinEfektif } from '$lib/server/rbac';
+import { canAccessRt, scopeFromRole } from '$lib/server/scope';
 import type { RequestHandler } from './$types';
 
 /**
@@ -17,12 +23,33 @@ import type { RequestHandler } from './$types';
  * ini hanya terjangkau kalau berkas tidak ada di disk.
  *
  * - Folder publik (landing, pengumuman, pengurus, logo): redirect ke URL publik.
- * - Folder privat (kas, surat, ttd): wajib login, lalu redirect ke signed URL
+ * - Folder privat (kas, surat, ttd): wajib login dan berhak (`bolehBukaPrivat`), lalu redirect ke signed URL
  *   berumur pendek. `ttd` dan `logo` disajikan langsung (proxy) karena dipakai
  *   html2canvas saat membuat PDF dan butuh sumber same-origin.
  */
 const NAMA_BERKAS = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const PROXY: ReadonlySet<string> = new Set(['ttd', 'logo']);
+
+/**
+ * Dokumen persyaratan surat memuat KTP/KK, jadi hanya pemohon dan pengurus
+ * wilayahnya yang boleh membuka. Bukti kas hanya untuk pengurus. Gambar TTD
+ * tampil di surat warga, jadi cukup login.
+ */
+async function bolehBukaPrivat(folder: string, url: string, locals: App.Locals): Promise<boolean> {
+  if (folder === 'kas') return isStaff(locals) && can(izinEfektif(locals), 'kas', 'read');
+  if (folder !== 'surat') return true;
+
+  const [pemilik] = await db
+    .select({ userId: warga.userId, rtId: kk.rtId })
+    .from(surat)
+    .innerJoin(warga, eq(surat.wargaId, warga.id))
+    .innerJoin(kk, eq(warga.kkId, kk.id))
+    .where(eq(surat.dokumenSyarat, url))
+    .limit(1);
+  if (!pemilik) return false;
+  if (pemilik.userId === locals.user?.id) return true;
+  return can(izinEfektif(locals), 'surat', 'read') && canAccessRt(scopeFromRole(locals), pemilik.rtId);
+}
 
 export const GET: RequestHandler = async ({ params, locals }) => {
   const { folder, file } = params;
@@ -34,7 +61,12 @@ export const GET: RequestHandler = async ({ params, locals }) => {
   const bucket = bucketUntuk(folder);
   const objek = `${folder}/${file}`;
 
-  if (bucket === BUCKET_PRIVAT && !locals.user) error(401, 'Masuk dulu untuk melihat berkas ini.');
+  if (bucket === BUCKET_PRIVAT) {
+    if (!locals.user) error(401, 'Masuk dulu untuk melihat berkas ini.');
+    if (!(await bolehBukaPrivat(folder, `/uploads/${objek}`, locals))) {
+      error(403, 'Anda tidak berhak membuka berkas ini.');
+    }
+  }
 
   if (PROXY.has(folder)) {
     const { data, error: gagal } = await supabase.storage.from(bucket).download(objek);

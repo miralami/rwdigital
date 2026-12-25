@@ -1,6 +1,7 @@
 import { db } from '$lib/server/db';
-import { warga, kk, rt, notifikasi, tagihan } from '$lib/server/db/schema';
-import { and, eq, desc, sql } from 'drizzle-orm';
+import { warga, kk, rt, notifikasi } from '$lib/server/db/schema';
+import { eq, desc } from 'drizzle-orm';
+import { tunggakanKk } from '$lib/server/tagihan-kk';
 import { formatRupiah } from '$lib/format';
 import type { LayoutServerLoad } from './$types';
 
@@ -51,20 +52,12 @@ export const load: LayoutServerLoad = async ({ locals }) => {
   }[] = [];
 
   if (linked) {
-    const [tunggakan] = await db
-      .select({
-        jumlah: sql<number>`count(*)`,
-        total: sql<number>`COALESCE(SUM(${tagihan.nominal}), 0)`
-      })
-      .from(tagihan)
-      .where(and(eq(tagihan.kkId, linked.kkId), eq(tagihan.status, 'belum_bayar')));
-
-    const jumlahTagihan = Number(tunggakan?.jumlah ?? 0);
+    const { jumlah: jumlahTagihan, total } = await tunggakanKk(linked.kkId);
     if (jumlahTagihan > 0) {
       tindakan.push({
         key: 'tagihan',
-        judul: `${jumlahTagihan} tagihan iuran belum dibayar`,
-        keterangan: `Total ${formatRupiah(Number(tunggakan?.total ?? 0))}.`,
+        judul: `${jumlahTagihan} tagihan iuran belum lunas`,
+        keterangan: `Total ${formatRupiah(total)}.`,
         jumlah: jumlahTagihan,
         href: '/portal/iuran',
         tingkat: 'penting'

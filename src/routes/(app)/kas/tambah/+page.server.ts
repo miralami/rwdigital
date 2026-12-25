@@ -1,22 +1,21 @@
 import { db } from '$lib/server/db';
 import { transaksiKas, kategoriKas, rw } from '$lib/server/db/schema';
-import { superForm } from 'sveltekit-superforms';
-import { zod } from 'sveltekit-superforms/adapters';
+import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { error, fail, redirect } from '@sveltejs/kit';
 import { saveUploadedFile, UploadError } from '$lib/server/storage';
 import { requirePermission } from '$lib/server/rbac';
 import { scopeFromRole } from '$lib/server/scope';
+import { skemaTanggal } from '$lib/server/input';
 import type { PageServerLoad, Actions } from './$types';
 
 const transaksiSchema = z.object({
   jenis: z.enum(['pemasukan', 'pengeluaran']),
   nominal: z.coerce.number().positive('Nominal harus lebih dari 0'),
-  keterangan: z.string().min(1, 'Keterangan wajib diisi'),
-  kategoriId: z.coerce.number().int().positive().optional(),
-  tanggal: z.string().min(1, 'Tanggal wajib diisi')
+  keterangan: z.string().trim().min(1, 'Keterangan wajib diisi'),
+  kategoriId: z.coerce.number().int().positive().max(2_147_483_647).optional(),
+  tanggal: skemaTanggal('Tanggal tidak valid')
 });
-
 
 /** Kas RW hanya ditulis Pengurus RW (scope semua RT); Pengurus RT hanya membaca. */
 function wajibPengurusRw(locals: App.Locals) {
@@ -28,9 +27,7 @@ function wajibPengurusRw(locals: App.Locals) {
 export const load: PageServerLoad = async ({ locals }) => {
   wajibPengurusRw(locals);
   const semuaKategori = await db.select().from(kategoriKas);
-  const [rwData] = await db.select().from(rw).limit(1);
-  const form = await superForm(zod(transaksiSchema as any));
-  return { semuaKategori, rwData, form };
+  return { semuaKategori };
 };
 
 export const actions: Actions = {
@@ -48,7 +45,16 @@ export const actions: Actions = {
     });
 
     if (!result.success) {
-      return fail(400, { errors: result.error.flatten().fieldErrors });
+      return fail(400, { error: result.error.issues[0]?.message ?? 'Data transaksi tidak valid.' });
+    }
+
+    if (result.data.kategoriId) {
+      const [kategori] = await db
+        .select({ id: kategoriKas.id })
+        .from(kategoriKas)
+        .where(eq(kategoriKas.id, result.data.kategoriId))
+        .limit(1);
+      if (!kategori) return fail(400, { error: 'Kategori kas tidak ditemukan.' });
     }
 
     const [rwData] = await db.select().from(rw).limit(1);

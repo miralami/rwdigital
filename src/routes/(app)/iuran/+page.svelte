@@ -15,7 +15,7 @@
   import CreditCard from '@lucide/svelte/icons/credit-card';
   import Building from '@lucide/svelte/icons/building';
   import Users from '@lucide/svelte/icons/users';
-  import { maskNoKk, formatRupiah, formatTanggal } from '$lib/format';
+  import { maskNoKk, formatRupiah, formatTanggal, labelPeriode } from '$lib/format';
   import type { PageData } from './$types';
 
   let { data } = $props<{ data: PageData }>();
@@ -28,21 +28,13 @@
   let filterStatus = $state<string>('semua');
   let searchQuery = $state('');
 
-  function labelPeriode(periode: string): string {
-    const [tahun, bulan] = periode.split('-');
-    const nama = [
-      'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-      'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
-    ];
-    const index = Number(bulan) - 1;
-    return nama[index] ? `${nama[index]} ${tahun}` : periode;
-  }
 
   const filteredTagihan = $derived(
     data.semuaTagihan.filter((t: any) => {
       if (filterRt !== 'semua' && String(t.nomorRt) !== filterRt) return false;
       if (filterStatus === 'lunas' && t.status !== 'lunas') return false;
       if (filterStatus === 'belum_bayar' && t.status !== 'belum_bayar') return false;
+      if (filterStatus === 'sebagian' && t.status !== 'sebagian') return false;
       if (filterStatus === 'menunggak' && !t.menunggak) return false;
 
       if (searchQuery.trim()) {
@@ -61,13 +53,13 @@
 <div class="page-container">
   <!-- Header & Actions -->
   <PageHeader
-    title="Iuran & Tagihan Warga"
+    title="Iuran & tagihan warga"
     subtitle="Pengawasan iuran bulanan warga, rekapitulasi setoran RT, dan verifikasi pembayaran."
   >
     <div class="header-actions">
-      <a href="/iuran/konfirmasi" class="btn btn-secondary btn-notif">
+      <a href="/iuran/konfirmasi" class="btn btn-secondary">
         <CircleCheckBig size={16} />
-        <span>Konfirmasi Bayar</span>
+        <span>Konfirmasi bayar</span>
         {#if data.konfirmasiCounts.menunggu > 0}
           <span class="badge-count count-pending">{data.konfirmasiCounts.menunggu}</span>
         {/if}
@@ -83,7 +75,7 @@
 
       <a href="/iuran/jenis" class="btn btn-secondary">
         <Settings2 size={16} />
-        <span>Jenis Iuran</span>
+        <span>Jenis iuran</span>
       </a>
     </div>
   </PageHeader>
@@ -123,40 +115,38 @@
 
   <!-- 2. Two-Tier View Switcher (Only if RW view) -->
   {#if data.isRwView}
-    <div class="tier-switcher">
-      <div class="tier-tabs">
+    <div class="tabs">
         <button
           type="button"
-          class="tier-tab-btn"
+          class="tab-btn"
           class:active={viewMode === 'rt'}
           onclick={() => (viewMode = 'rt')}
         >
           <Building size={16} />
-          <span>Rekap Tingkat RT (Agregat)</span>
+          <span>Rekap tingkat RT (agregat)</span>
         </button>
         <button
           type="button"
-          class="tier-tab-btn"
+          class="tab-btn"
           class:active={viewMode === 'kk'}
           onclick={() => (viewMode = 'kk')}
         >
           <Users size={16} />
-          <span>Rincian Tagihan per-KK ({data.semuaTagihan.length})</span>
+          <span>Rincian tagihan per-KK ({data.semuaTagihan.length})</span>
         </button>
-      </div>
     </div>
   {/if}
 
   <!-- 3. VIEW 1: Rekap Tingkat RT (Tingkatan RW) -->
   {#if viewMode === 'rt'}
-    <div class="card rt-rekap-card">
+    <div class="card table-card">
       <div class="card-header-row">
         <div>
-          <h2>Rekapitulasi Iuran & Setoran per RT</h2>
+          <h2>Rekapitulasi iuran & setoran per RT</h2>
           <p class="section-desc">Pengawasan target iuran terkumpul per wilayah RT dan status setoran ke kas RW.</p>
         </div>
         <a href="/iuran/setoran" class="btn btn-primary btn-sm">
-          <span>Kelola Setoran RT</span>
+          <span>Kelola setoran RT</span>
         </a>
       </div>
 
@@ -187,12 +177,12 @@
                   {:else if r.statusSetoran === 'dibatalkan'}
                     <span class="badge variant-danger">Dibatalkan</span>
                   {:else}
-                    <span class="badge variant-warning">Belum Disetor</span>
+                    <span class="badge variant-warning">Belum disetor</span>
                   {/if}
                 </td>
                 <td class="text-right">
-                  <a href="/iuran/setoran?periode={labelPeriode(new Date().toISOString().slice(0, 7))}" class="btn btn-secondary btn-sm">
-                    Detail Setor
+                  <a href="/iuran/setoran?periode={data.periodeSekarang}" class="btn btn-secondary btn-sm">
+                    Detail setor
                   </a>
                 </td>
               </tr>
@@ -229,16 +219,17 @@
           {/if}
 
           <select bind:value={filterStatus} class="filter-select">
-            <option value="semua">Semua Status</option>
+            <option value="semua">Semua status</option>
             <option value="lunas">Lunas</option>
-            <option value="belum_bayar">Belum Bayar</option>
+            <option value="belum_bayar">Belum bayar</option>
+            <option value="sebagian">Sebagian</option>
             <option value="menunggak">Menunggak</option>
           </select>
         </div>
       </div>
 
       <!-- Table Card -->
-      <div class="card table-card">
+      <div class="card">
         <div class="table-wrap">
           <table>
             <thead>
@@ -277,13 +268,15 @@
                         <span class="badge variant-success">Lunas</span>
                       {:else if t.menunggak}
                         <span class="badge variant-danger">Menunggak</span>
+                      {:else if t.status === 'sebagian'}
+                        <span class="badge variant-warning">Sebagian</span>
                       {:else}
-                        <span class="badge variant-warning">Belum Bayar</span>
+                        <span class="badge variant-warning">Belum bayar</span>
                       {/if}
                     </td>
-                    <td class="text-right aksi-cell">
+                    <td class="text-right">
                       {#if t.status !== 'lunas'}
-                        <a href="/iuran/{t.id}/bayar" class="btn btn-primary btn-sm btn-pay">
+                        <a href="/iuran/{t.id}/bayar" class="btn btn-primary btn-sm">
                           <CreditCard size={14} />
                           <span>Bayar</span>
                         </a>
@@ -303,49 +296,6 @@
 </div>
 
 <style>
-  .page-container {
-    max-width: none;
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-5);
-  }
-
-  .header-actions {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    flex-wrap: wrap;
-  }
-
-  .btn-notif {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-  }
-
-  .badge-count {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: var(--text-2xs);
-    font-weight: 700;
-    padding: 0.1rem 0.4rem;
-    border-radius: var(--radius-full);
-    line-height: 1;
-  }
-
-  .count-pending {
-    background: var(--color-warning-bg);
-    color: var(--color-warning);
-    border: 1px solid var(--color-warning);
-  }
-
-  .count-done {
-    background: var(--color-success-bg);
-    color: var(--color-success);
-    border: 1px solid var(--color-success);
-  }
 
   /* ─── Dashboard KPI ─── */
   .dashboard-kpi {
@@ -354,66 +304,19 @@
     gap: var(--space-3);
   }
 
-  .stats-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
-    gap: var(--space-3);
-  }
-
-  /* ─── Two-Tier Switcher ─── */
-  .tier-switcher {
+  .management-section {
     display: flex;
-    margin-top: var(--space-1);
-  }
-
-  .tier-tabs {
-    display: inline-flex;
-    background: var(--color-surface-muted);
-    padding: var(--space-1);
-    border-radius: var(--radius-md);
-    border: 1px solid var(--color-border);
-    gap: var(--space-1);
-  }
-
-  .tier-tab-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    padding: var(--space-2) var(--space-4);
-    border: none;
-    background: transparent;
-    font-family: inherit;
-    font-size: var(--text-sm);
-    font-weight: 500;
-    color: var(--color-text-muted);
-    cursor: pointer;
-    border-radius: var(--radius-sm);
-    transition: all 0.15s ease;
-  }
-
-  .tier-tab-btn:hover {
-    color: var(--color-text);
-  }
-
-  .tier-tab-btn.active {
-    background: var(--color-surface);
-    color: var(--color-text);
-    font-weight: 600;
-    box-shadow: var(--shadow-sm);
-  }
-
-  /* ─── RT Rekap Card ─── */
-  .rt-rekap-card {
-    padding: var(--space-5);
+    flex-direction: column;
+    gap: var(--space-4);
   }
 
   .card-header-row {
+    padding: var(--space-4) var(--space-5);
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: var(--space-4);
     flex-wrap: wrap;
-    margin-bottom: var(--space-4);
   }
 
   .card-header-row h2 {
@@ -428,92 +331,6 @@
     color: var(--color-text-muted);
   }
 
-  /* ─── Management Section (Per KK) ─── */
-  .management-section {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
-  }
-
-  .section-toolbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-4);
-    flex-wrap: wrap;
-  }
-
-  .search-box {
-    position: relative;
-    flex: 1 1 18rem;
-    max-width: 28rem;
-  }
-
-  .search-box :global(.search-icon) {
-    position: absolute;
-    left: var(--space-3);
-    top: 50%;
-    transform: translateY(-50%);
-    color: var(--color-text-muted);
-    pointer-events: none;
-  }
-
-  .search-input {
-    width: 100%;
-    padding: var(--space-2) var(--space-3) var(--space-2) 2.25rem;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    background: var(--color-surface);
-    color: var(--color-text);
-    font-size: var(--text-sm);
-  }
-
-  .filter-group {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-  }
-
-  .filter-select {
-    padding: var(--space-2) var(--space-3);
-    border-radius: var(--radius-md);
-    border: 1px solid var(--color-border);
-    background: var(--color-surface);
-    color: var(--color-text);
-    font-size: var(--text-sm);
-  }
-
-  .table-card {
-    padding: var(--space-2);
-    overflow: hidden;
-  }
-
-  .table-wrap {
-    overflow-x: auto;
-  }
-
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: var(--text-sm);
-  }
-
-  th,
-  td {
-    padding: var(--space-2) var(--space-3);
-    border-bottom: 1px solid var(--color-border);
-    text-align: left;
-    vertical-align: middle;
-  }
-
-  th {
-    font-size: var(--text-xs);
-    text-transform: uppercase;
-    letter-spacing: var(--tracking-wide);
-    color: var(--color-text-muted);
-    font-weight: 600;
-  }
-
   tbody tr:last-child td {
     border-bottom: none;
   }
@@ -526,16 +343,8 @@
     font-weight: 600;
   }
 
-  .mono {
-    font-family: var(--font-mono, monospace);
-  }
-
   .text-success {
     color: var(--color-success);
-  }
-
-  .text-right {
-    text-align: right;
   }
 
   .text-muted {
@@ -555,18 +364,6 @@
   .kk-kepala {
     font-size: var(--text-xs);
     color: var(--color-text-muted);
-  }
-
-  .btn-sm {
-    min-height: var(--tap-min);
-    padding: 0.25rem 0.65rem;
-    font-size: var(--text-xs);
-  }
-
-  .btn-pay {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
   }
 
   .empty-cell {

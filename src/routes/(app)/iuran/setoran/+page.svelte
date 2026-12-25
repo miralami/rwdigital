@@ -1,28 +1,20 @@
 <script lang="ts">
+  import PageHeader from '$lib/components/PageHeader.svelte';
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
   import Download from '@lucide/svelte/icons/download';
   import Badge from '$lib/components/Badge.svelte';
   import EmptyState from '$lib/components/EmptyState.svelte';
-  import { formatRupiah, formatTanggal } from '$lib/format';
+  import { formatRupiah, formatTanggal, tanggalWib, csvCell, labelPeriode } from '$lib/format';
   import type { PageData } from './$types';
 
   let { data, form }: { data: PageData; form?: { error?: string } } = $props();
 
-  const hariIni = new Date().toISOString().slice(0, 10);
+  const hariIni = tanggalWib();
 
-  function labelPeriode(periode: string): string {
-    const [tahun, bulan] = periode.split('-');
-    const nama = [
-      'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-      'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
-    ];
-    const index = Number(bulan) - 1;
-    return nama[index] ? `${nama[index]} ${tahun}` : periode;
-  }
 
   function eksporCsv() {
     let csv = `Rekap setoran RT ke RW - ${data.periode}\n\n`;
-    csv += 'RT,Terkumpul,Porsi RW,Sudah Disetor,Sisa,Tagihan,Lunas\n';
+    csv += 'RT,Terkumpul,Porsi RW,Sudah Disetor,Sisa,Tagihan,Lunas,Status\n';
     for (const item of data.ringkasan) {
       const status = item.setoranAktifId
         ? 'sudah disetor'
@@ -34,10 +26,10 @@
 
     csv += '\nRiwayat setoran\nRT,Tanggal,Porsi RW,Terkumpul,Status,Catatan\n';
     for (const s of data.riwayat) {
-      csv += `"RT ${String(s.nomorRt).padStart(2, '0')}",${s.disetorPada},${s.porsiRw},${s.totalTerkumpul},"${s.dibatalkan ? 'dibatalkan' : 'disetor'}","${s.catatan ?? ''}"\n`;
+      csv += `"RT ${String(s.nomorRt).padStart(2, '0')}",${s.disetorPada},${s.porsiRw},${s.totalTerkumpul},"${s.dibatalkan ? 'dibatalkan' : 'disetor'}",${csvCell(s.catatan)}\n`;
     }
 
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.setAttribute('href', url);
@@ -48,17 +40,16 @@
   }
 </script>
 
-<div class="page-container">
+<div class="page-container page-fokus">
   <a href="/iuran" class="back-link">
     <ArrowLeft size={16} />
     <span>Kembali ke iuran</span>
   </a>
 
-  <h1>Setoran RT &rarr; RW</h1>
-  <p class="subtitle">
-    Porsi RW dari iuran RT yang sudah terkumpul. Setelah disetor, kas RT berkurang dan kas RW
-    bertambah dalam satu langkah, jadi kedua laporan selalu cocok.
-  </p>
+  <PageHeader
+    title="Setoran RT ke RW"
+    subtitle="Porsi RW dari iuran RT yang sudah terkumpul. Setelah disetor, kas RT berkurang dan kas RW bertambah dalam satu langkah, jadi kedua laporan selalu cocok."
+  />
 
   <div class="toolbar">
     <form method="GET" class="filter-periode">
@@ -74,11 +65,11 @@
   </div>
 
   {#if form?.error}
-    <p class="error-banner" role="alert">{form.error}</p>
+    <p class="banner banner-error" role="alert">{form.error}</p>
   {/if}
 
-  <section aria-labelledby="ringkasan-judul">
-    <h2 id="ringkasan-judul">Ringkasan {labelPeriode(data.periode)}</h2>
+  <section class="page-section" aria-labelledby="ringkasan-judul">
+    <h2 id="ringkasan-judul" class="section-heading">Ringkasan {labelPeriode(data.periode)}</h2>
 
     {#if data.ringkasan.length === 0}
       <div class="card panel">
@@ -125,12 +116,12 @@
 
             {#if data.bolehUbah && item.sisa > 0 && !item.setoranAktifId}
               <details class="form-details">
-                <summary class="btn btn-primary btn-setor">Setor {formatRupiah(item.sisa)} ke RW</summary>
+                <summary class="btn btn-primary">Setor {formatRupiah(item.sisa)} ke RW</summary>
                 <form
                   method="POST"
                   action="?/setor"
                   enctype="multipart/form-data"
-                  class="form-setor"
+                  class="form-modal form-setor"
                 >
                   <input type="hidden" name="rtId" value={item.id} />
                   <input type="hidden" name="periode" value={data.periode} />
@@ -188,8 +179,8 @@
     {/if}
   </section>
 
-  <section aria-labelledby="riwayat-setoran-judul">
-    <h2 id="riwayat-setoran-judul">Riwayat setoran</h2>
+  <section class="page-section" aria-labelledby="riwayat-setoran-judul">
+    <h2 id="riwayat-setoran-judul" class="section-heading">Riwayat setoran</h2>
 
     {#if data.riwayat.length === 0}
       <div class="card panel">
@@ -253,46 +244,6 @@
 </div>
 
 <style>
-  .page-container {
-    max-width: 56rem;
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
-    padding-bottom: var(--space-10);
-  }
-
-  .back-link {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    min-height: var(--tap-min);
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
-    text-decoration: none;
-  }
-
-  .back-link:hover {
-    color: var(--color-text);
-  }
-
-  h1 {
-    margin: 0;
-    font-size: var(--text-2xl);
-    font-weight: 700;
-    letter-spacing: var(--tracking-tight);
-  }
-
-  h2 {
-    margin: 0 0 var(--space-3);
-    font-size: var(--text-lg);
-    font-weight: 600;
-  }
-
-  .subtitle {
-    margin: calc(var(--space-2) * -1) 0 0;
-    color: var(--color-text-muted);
-    font-size: var(--text-sm);
-  }
 
   .toolbar {
     display: flex;
@@ -317,16 +268,6 @@
 
   .filter-periode input {
     max-width: 14rem;
-  }
-
-  .error-banner {
-    margin: 0;
-    padding: var(--space-3) var(--space-4);
-    border: 1px solid var(--color-danger);
-    border-radius: var(--radius-md);
-    background: var(--color-danger-bg);
-    color: var(--color-danger);
-    font-size: var(--text-sm);
   }
 
   .daftar {
@@ -409,30 +350,8 @@
     border-top: 1px solid var(--color-border);
   }
 
-  .field {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    margin-bottom: var(--space-3);
-  }
-
-  label {
-    font-size: var(--text-sm);
-    font-weight: 500;
-  }
-
-  .hint {
-    margin: 0 0 var(--space-3);
-    font-size: var(--text-xs);
-    color: var(--color-text-muted);
-  }
-
   .catatan-setor {
     margin-top: var(--space-2);
-  }
-
-  .panel {
-    padding: var(--space-4);
   }
 
   .riwayat-list {

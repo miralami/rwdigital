@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PageHeader from '$lib/components/PageHeader.svelte';
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
   import Plus from '@lucide/svelte/icons/plus';
   import Trash2 from '@lucide/svelte/icons/trash-2';
@@ -48,7 +49,7 @@
       agama: 'Islam',
       pendidikan: 'SMA',
       pekerjaan: '',
-      statusPerkawinan: 'kawin',
+      statusPerkawinan: anggotaList.length === 1 ? 'kawin' : 'belum_kawin',
       statusHubunganKk: anggotaList.length === 1 ? 'istri' : 'anak'
     });
   }
@@ -62,17 +63,15 @@
 </script>
 
 <div class="page-container">
-  <div class="header-nav">
-    <a href="/kk" class="back-link">
+  <a href="/kk" class="back-link">
       <ArrowLeft size={16} />
       <span>Kembali ke daftar KK</span>
     </a>
-  </div>
 
-  <div class="page-title-block">
-    <h1>Tambah Kartu Keluarga Baru</h1>
-    <p class="subtitle">Langkah 1: Masukkan identitas KK, kemudian masukkan seluruh daftar anggota keluarga di bawahnya.</p>
-  </div>
+  <PageHeader
+    title="Tambah Kartu Keluarga"
+    subtitle="Isi identitas KK, lalu seluruh anggota keluarganya."
+  />
 
   {#if form?.error}
     <div class="banner banner-error" role="alert">
@@ -119,15 +118,15 @@
         </div>
 
         <div class="field">
-          <label for="statusHuni">Status Huni <span class="required">*</span></label>
+          <label for="statusHuni">Status huni <span class="required">*</span></label>
           <select id="statusHuni" name="statusHuni" class="input-base">
-            <option value="tetap">Warga Tetap</option>
-            <option value="sementara">Warga Sementara</option>
+            <option value="tetap">Warga tetap</option>
+            <option value="sementara">Warga sementara</option>
           </select>
         </div>
 
         <div class="field field-full">
-          <label for="alamat">Alamat Lengkap <span class="required">*</span></label>
+          <label for="alamat">Alamat lengkap <span class="required">*</span></label>
           <input
             id="alamat"
             name="alamat"
@@ -146,14 +145,14 @@
         <div class="section-header">
           <span class="step-badge">2</span>
           <div>
-            <h2>Daftar Anggota Keluarga ({anggotaList.length})</h2>
+            <h2>Daftar anggota keluarga ({anggotaList.length})</h2>
             <p class="section-desc">Urutan: Kepala Keluarga, Istri, Anak, atau Anggota lainnya.</p>
           </div>
         </div>
 
         <button type="button" class="btn btn-secondary" onclick={tambahAnggota}>
           <Plus size={16} />
-          <span>Tambah Anggota</span>
+          <span>Tambah anggota</span>
         </button>
       </div>
 
@@ -166,7 +165,7 @@
                 Anggota #{idx + 1} — {a.statusHubunganKk.replace('_', ' ').toUpperCase()}
               </span>
               {#if anggotaList.length > 1}
-                <button type="button" class="btn-hapus-anggota" onclick={() => hapusAnggota(idx)} title="Hapus anggota ini">
+                <button type="button" class="btn btn-danger-ghost btn-sm" onclick={() => hapusAnggota(idx)} title="Hapus anggota ini">
                   <Trash2 size={16} />
                   <span>Hapus</span>
                 </button>
@@ -188,7 +187,7 @@
               </div>
 
               <div class="field">
-                <label for="nama-{idx}">Nama Lengkap <span class="required">*</span></label>
+                <label for="nama-{idx}">Nama lengkap <span class="required">*</span></label>
                 <input
                   id="nama-{idx}"
                   bind:value={a.nama}
@@ -200,7 +199,7 @@
               </div>
 
               <div class="field">
-                <label for="hubungan-{idx}">Status Hubungan KK <span class="required">*</span></label>
+                <label for="hubungan-{idx}">Status hubungan KK <span class="required">*</span></label>
                 <select id="hubungan-{idx}" bind:value={a.statusHubunganKk} class="input-base">
                   <option value="kepala_keluarga">Kepala Keluarga</option>
                   <option value="istri">Istri</option>
@@ -210,7 +209,7 @@
               </div>
 
               <div class="field">
-                <label for="jk-{idx}">Jenis Kelamin <span class="required">*</span></label>
+                <label for="jk-{idx}">Jenis kelamin <span class="required">*</span></label>
                 <select id="jk-{idx}" bind:value={a.jenisKelamin} class="input-base">
                   <option value="L">Laki-laki</option>
                   <option value="P">Perempuan</option>
@@ -218,12 +217,12 @@
               </div>
 
               <div class="field">
-                <label for="tmp-{idx}">Tempat Lahir <span class="required">*</span></label>
+                <label for="tmp-{idx}">Tempat lahir <span class="required">*</span></label>
                 <input id="tmp-{idx}" bind:value={a.tempatLahir} class="input-base" type="text" placeholder="Kota" required />
               </div>
 
               <div class="field">
-                <label for="tgl-{idx}">Tanggal Lahir <span class="required">*</span></label>
+                <label for="tgl-{idx}">Tanggal lahir <span class="required">*</span></label>
                 <input id="tgl-{idx}" bind:value={a.tanggalLahir} class="input-base" type="date" required />
               </div>
 
@@ -236,11 +235,12 @@
                   <option value="Hindu">Hindu</option>
                   <option value="Buddha">Buddha</option>
                   <option value="Konghucu">Konghucu</option>
+                  <option value="Lainnya">Lainnya</option>
                 </select>
               </div>
 
               <div class="field">
-                <label for="kawin-{idx}">Status Perkawinan</label>
+                <label for="kawin-{idx}">Status perkawinan</label>
                 <select id="kawin-{idx}" bind:value={a.statusPerkawinan} class="input-base">
                   <option value="belum_kawin">Belum Kawin</option>
                   <option value="kawin">Kawin</option>
@@ -276,57 +276,12 @@
     <!-- Actions -->
     <div class="form-actions">
       <a href="/kk" class="btn btn-secondary">Batal</a>
-      <button type="submit" class="btn btn-primary">Simpan Seluruh Data KK</button>
+      <button type="submit" class="btn btn-primary">Simpan seluruh data KK</button>
     </div>
   </form>
 </div>
 
 <style>
-  .page-container {
-    max-width: none;
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
-  }
-
-  .header-nav {
-    margin-bottom: var(--space-2);
-  }
-
-  .back-link {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
-    text-decoration: none;
-  }
-
-  .back-link:hover {
-    color: var(--color-brand-600);
-  }
-
-  .page-title-block h1 {
-    font-size: var(--text-2xl);
-    font-weight: 700;
-    margin: 0 0 var(--space-1);
-    color: var(--color-text);
-  }
-
-  .subtitle {
-    margin: 0;
-    color: var(--color-text-muted);
-    font-size: var(--text-sm);
-  }
-
-  .banner-error {
-    padding: var(--space-3) var(--space-4);
-    background: var(--color-danger-bg);
-    color: var(--color-danger);
-    border: 1px solid var(--color-danger);
-    border-radius: var(--radius-md);
-    font-size: var(--text-sm);
-  }
 
   .form-container {
     display: flex;
@@ -381,38 +336,6 @@
     color: var(--color-text-muted);
   }
 
-  .form-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-    gap: var(--space-3);
-  }
-
-  .field {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-  }
-
-  .field-full {
-    grid-column: 1 / -1;
-  }
-
-  label {
-    font-size: var(--text-xs);
-    font-weight: 600;
-    color: var(--color-text-muted);
-    text-transform: uppercase;
-    letter-spacing: var(--tracking-wide);
-  }
-
-  .required {
-    color: var(--color-danger);
-  }
-
-  .mono {
-    font-family: var(--font-mono, monospace);
-  }
-
   /* ─── Anggota List ─── */
   .anggota-list {
     display: flex;
@@ -445,30 +368,5 @@
     color: var(--color-brand-700);
     text-transform: uppercase;
     letter-spacing: var(--tracking-wide);
-  }
-
-  .btn-hapus-anggota {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    background: transparent;
-    border: none;
-    color: var(--color-danger);
-    font-size: var(--text-xs);
-    font-weight: 600;
-    cursor: pointer;
-    padding: 0.25rem 0.5rem;
-    border-radius: var(--radius-sm);
-  }
-
-  .btn-hapus-anggota:hover {
-    background: var(--color-danger-bg);
-  }
-
-  .form-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: var(--space-3);
-    padding: var(--space-4) 0;
   }
 </style>

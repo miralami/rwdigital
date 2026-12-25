@@ -3,11 +3,25 @@
 
   const status  = $derived(page.status);
   const denied  = $derived(status === 403);
-  const title   = $derived(denied ? 'Akses ditolak' : 'Halaman tidak ditemukan');
+  const hilang  = $derived(status === 404);
+  const title   = $derived(
+    denied
+      ? 'Akses ditolak'
+      : hilang
+        ? 'Halaman tidak ditemukan'
+        : status >= 500
+          ? 'Terjadi kesalahan'
+          : 'Permintaan tidak dapat diproses'
+  );
+  // Galat 4xx selain 403/404 dilempar aplikasi dengan pesan untuk pengguna.
   const message = $derived(
     denied
       ? 'Akun Anda tidak punya akses ke halaman ini. Hubungi pengurus RW bila ini keliru.'
-      : 'Halaman yang Anda cari tidak ada atau sudah dipindahkan.'
+      : hilang
+        ? 'Halaman yang Anda cari tidak ada atau sudah dipindahkan.'
+        : status >= 500
+          ? 'Terjadi gangguan di server. Coba lagi beberapa saat.'
+          : (page.error?.message ?? 'Permintaan tidak dapat diproses.')
   );
 </script>
 
@@ -20,7 +34,7 @@
     <p class="error-code">{status}</p>
     <h1 class="error-title">{title}</h1>
     <p class="error-message">{message}</p>
-    <a class="btn-back" href="/">Kembali ke halaman utama</a>
+    <a class="btn btn-primary" href="/">Kembali ke halaman utama</a>
   </div>
 </div>
 
@@ -68,21 +82,5 @@
     line-height: 1.5;
     color: var(--color-text-secondary);
     margin: 0 0 1.75rem;
-  }
-
-  .btn-back {
-    display: inline-block;
-    padding: 0.625rem 1.125rem;
-    background: var(--color-brand-700);
-    color: #fff;
-    border: 1px solid var(--color-brand-800);
-    border-radius: var(--radius-md);
-    font-size: 0.875rem;
-    font-weight: 600;
-    text-decoration: none;
-  }
-
-  .btn-back:hover {
-    background: var(--color-brand-800);
   }
 </style>

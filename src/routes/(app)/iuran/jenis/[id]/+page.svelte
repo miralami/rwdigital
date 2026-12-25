@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PageHeader from '$lib/components/PageHeader.svelte';
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
   import type { PageData } from './$types';
 
@@ -7,17 +8,16 @@
   const d = $derived(data.detail);
 </script>
 
-<div class="page-container">
+<div class="page-container page-form">
   <a href="/iuran/jenis" class="back-link">
     <ArrowLeft size={16} />
     <span>Kembali ke jenis iuran</span>
   </a>
 
-  <h1>Ubah jenis iuran</h1>
-  <p class="subtitle">
-    Perubahan nominal &amp; porsi berlaku untuk tagihan berikutnya. Tagihan yang sudah terbit
-    tidak ikut berubah.
-  </p>
+  <PageHeader
+    title="Ubah jenis iuran"
+    subtitle="Perubahan nominal & porsi berlaku untuk tagihan berikutnya. Tagihan yang sudah terbit tidak ikut berubah."
+  />
 
   <form method="POST" class="card form-card">
     <div class="field">
@@ -34,7 +34,7 @@
         class="input-base"
         type="number"
         min="1"
-        step="1000"
+        step="1"
         value={d.nominal}
         required
       />
@@ -49,7 +49,7 @@
         class="input-base"
         type="number"
         min="0"
-        step="1000"
+        step="1"
         value={d.porsiRw}
       />
       <span class="field-hint">Bagian RW dari tiap tagihan. Boleh 0 bila semua untuk RT.</span>
@@ -94,7 +94,7 @@
       </select>
     </div>
 
-    <div class="field-checkbox">
+    <div>
       <label class="checkbox-label">
         <input type="checkbox" name="aktif" checked={d.aktif} />
         <span>Aktif</span>
@@ -107,96 +107,3 @@
     </div>
   </form>
 </div>
-
-<style>
-  .page-container {
-    max-width: 34rem;
-  }
-
-  .back-link {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    margin-bottom: var(--space-3);
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
-    text-decoration: none;
-  }
-
-  .back-link:hover {
-    color: var(--color-text);
-  }
-
-  h1 {
-    font-size: var(--text-2xl);
-    font-weight: 700;
-    line-height: var(--leading-tight);
-    letter-spacing: var(--tracking-tight);
-    color: var(--color-text);
-    margin: 0 0 var(--space-1);
-  }
-
-  .subtitle {
-    color: var(--color-text-muted);
-    font-size: var(--text-sm);
-    margin: 0 0 var(--space-6);
-  }
-
-  .form-card {
-    padding: var(--space-5);
-  }
-
-  .field {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    margin-bottom: var(--space-4);
-  }
-
-  label {
-    font-size: var(--text-sm);
-    font-weight: 500;
-  }
-
-  .required {
-    color: var(--color-danger);
-  }
-
-  .field-hint {
-    font-size: var(--text-xs);
-    color: var(--color-text-muted);
-  }
-
-  .field-error {
-    font-size: var(--text-xs);
-    color: var(--color-danger);
-  }
-
-  .field-checkbox {
-    margin-bottom: var(--space-4);
-  }
-
-  .checkbox-label {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    min-height: var(--tap-min);
-    font-size: var(--text-sm);
-    cursor: pointer;
-  }
-
-  .checkbox-label input[type='checkbox'] {
-    width: 1.125rem;
-    height: 1.125rem;
-    accent-color: var(--color-accent);
-  }
-
-  .form-actions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: var(--space-2);
-    padding-top: var(--space-4);
-    border-top: 1px solid var(--color-border);
-  }
-</style>

@@ -20,9 +20,9 @@
   );
 </script>
 
-<div class="page-container">
+<div class="page-container page-fokus">
   <PageHeader
-    title="Pengaturan Website"
+    title="Pengaturan website"
     subtitle="Atur tampilan halaman publik: latar hero, sambutan, profil RW, dan kontak. Foto galeri ada di menu Galeri."
   />
 
@@ -70,7 +70,7 @@
             name="heroSubjudul"
             class="input-base"
             type="text"
-            maxlength="400"
+            maxlength="255"
             value={p?.heroSubjudul ?? ''}
           />
         </div>
@@ -82,7 +82,7 @@
             name="heroBackground"
             class="input-base"
             type="text"
-            maxlength="300"
+            maxlength="255"
             value={p?.heroBackground?.startsWith('#') ? p.heroBackground : ''}
             placeholder="#0b1f3a"
           />
@@ -153,7 +153,7 @@
             name="alamat"
             class="input-base"
             type="text"
-            maxlength="300"
+            maxlength="255"
             value={p?.alamat ?? ''}
           />
         </div>
@@ -201,81 +201,15 @@
         }}
       >
         <span>Gambar latar sedang dipakai.</span>
-        <button type="submit" class="btn btn-ghost btn-sm btn-hapus">Hapus gambar latar</button>
+        <button type="submit" class="btn btn-danger-ghost btn-sm">Hapus gambar latar</button>
       </form>
     {/if}
   {:else}
-    <p class="banner" role="status">Hanya admin RW yang bisa mengubah pengaturan landing.</p>
+    <p class="banner" role="status">Hanya Pengurus RW yang bisa mengubah pengaturan landing.</p>
   {/if}
 </div>
 
 <style>
-  .page-container {
-    max-width: 60rem;
-  }
-
-  .banner {
-    margin: 0 0 var(--space-4);
-    padding: var(--space-3) var(--space-4);
-    border-radius: var(--radius-md);
-    font-size: var(--text-sm);
-    border: 1px solid var(--color-border);
-  }
-
-  .banner-error {
-    border-color: color-mix(in oklab, var(--color-danger) 35%, transparent);
-    background: var(--color-danger-bg);
-    color: var(--color-danger);
-  }
-
-  .banner-sukses {
-    border-color: color-mix(in oklab, var(--color-success) 35%, transparent);
-    background: var(--color-success-bg);
-    color: var(--color-success);
-  }
-
-  .form-card {
-    padding: var(--space-5);
-    margin-bottom: var(--space-4);
-  }
-
-  h2 {
-    margin: 0 0 var(--space-4);
-    font-size: var(--text-base);
-    font-weight: 600;
-  }
-
-  .form-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-    gap: var(--space-3);
-  }
-
-  .field-lebar {
-    grid-column: 1 / -1;
-  }
-
-  .field {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-  }
-
-  label {
-    font-size: var(--text-sm);
-    font-weight: 500;
-  }
-
-  .hint {
-    font-size: var(--text-xs);
-    color: var(--color-text-muted);
-  }
-
-  .form-actions {
-    display: flex;
-    justify-content: flex-end;
-    margin-top: var(--space-4);
-  }
 
   .hapus-latar {
     display: flex;
@@ -283,21 +217,6 @@
     justify-content: space-between;
     gap: var(--space-3);
     padding: var(--space-3) var(--space-4);
-    margin-bottom: var(--space-4);
     font-size: var(--text-sm);
-  }
-
-  .btn-sm {
-    min-height: var(--tap-min);
-    padding-inline: var(--space-3);
-    font-size: var(--text-sm);
-  }
-
-  .btn-hapus {
-    color: var(--color-danger);
-  }
-
-  .btn-hapus:hover {
-    background: var(--color-danger-bg);
   }
 </style>

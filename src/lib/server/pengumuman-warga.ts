@@ -1,6 +1,7 @@
 import { db } from '$lib/server/db';
 import { pengumuman } from '$lib/server/db/schema';
 import { and, desc, eq, isNull, or } from 'drizzle-orm';
+import { sedangTayang } from '$lib/server/tayang';
 
 export interface PengumumanWarga {
   id: string;
@@ -35,7 +36,7 @@ export async function ambilPengumumanWarga(
     .from(pengumuman)
     .where(
       and(
-        eq(pengumuman.ditampilkan, true),
+        sedangTayang(),
         rtId !== null
           ? or(isNull(pengumuman.rtId), eq(pengumuman.rtId, rtId))
           : isNull(pengumuman.rtId)

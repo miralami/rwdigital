@@ -1,14 +1,17 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { db } from '$lib/server/db';
-import { transaksiKasRt, pembayaranOnline, pembayaran } from '$lib/server/db/schema';
+import { transaksiKasRt, pembayaranOnline } from '$lib/server/db/schema';
 import { eq } from 'drizzle-orm';
 import { verifyMidtransSignature } from '$lib/server/midtrans';
-import { catatPembayaran } from '$lib/server/pembayaran';
+import { dibatalkanMenurut, statusDariMidtrans, terapkanStatusOrder } from '$lib/server/pembayaran-online';
 
 export const POST: RequestHandler = async ({ request }) => {
   try {
-    const notification = await request.json();
+    const notification = await request.json().catch(() => null);
+    if (!notification || typeof notification !== 'object') {
+      return json({ message: 'Invalid payload' }, { status: 400 });
+    }
     const {
       order_id,
       status_code,
@@ -19,7 +22,7 @@ export const POST: RequestHandler = async ({ request }) => {
       payment_type
     } = notification;
 
-    if (!order_id) {
+    if (!order_id || typeof order_id !== 'string') {
       return json({ message: 'Order ID missing' }, { status: 400 });
     }
 
@@ -30,20 +33,7 @@ export const POST: RequestHandler = async ({ request }) => {
       return json({ message: 'Invalid signature' }, { status: 403 });
     }
 
-    let finalStatus = 'pending';
-    if (transaction_status === 'capture') {
-      finalStatus = fraud_status === 'challenge' ? 'challenge' : 'settlement';
-    } else if (transaction_status === 'settlement') {
-      finalStatus = 'settlement';
-    } else if (
-      transaction_status === 'cancel' ||
-      transaction_status === 'deny' ||
-      transaction_status === 'expire'
-    ) {
-      finalStatus = transaction_status;
-    } else if (transaction_status === 'pending') {
-      finalStatus = 'pending';
-    }
+    const finalStatus = statusDariMidtrans(transaction_status, fraud_status);
 
     const nominalNotifikasi = Number(gross_amount);
     if (!Number.isFinite(nominalNotifikasi)) {
@@ -70,50 +60,19 @@ export const POST: RequestHandler = async ({ request }) => {
         return json({ message: 'Amount mismatch' }, { status: 403 });
       }
 
-      const isLunas = finalStatus === 'settlement';
-      if (isLunas && !onlineOrder.pembayaranId) {
-        await catatPembayaran({
-          tagihanId: onlineOrder.tagihanId,
-          jumlah: onlineOrder.jumlah,
-          metodeBayar: 'qris',
-          referensi: `MIDTRANS-${order_id}`,
-          catatan: `Pembayaran online Midtrans webhook (${payment_type || 'Snap'})`,
-          dibayarPada: new Date().toISOString(),
-          operator: onlineOrder.userId
-        });
-
-        const [lastPembayaran] = await db
-          .select({ id: pembayaran.id })
-          .from(pembayaran)
-          .where(eq(pembayaran.referensi, `MIDTRANS-${order_id}`))
-          .limit(1);
-
-        await db
-          .update(pembayaranOnline)
-          .set({
-            status: 'settlement',
-            paymentType: payment_type || 'midtrans',
-            pembayaranId: lastPembayaran?.id ?? null,
-            updatedAt: new Date().toISOString()
-          })
-          .where(eq(pembayaranOnline.id, onlineOrder.id));
-      } else {
-        await db
-          .update(pembayaranOnline)
-          .set({
-            status: finalStatus as any,
-            paymentType: payment_type || onlineOrder.paymentType,
-            updatedAt: new Date().toISOString()
-          })
-          .where(eq(pembayaranOnline.id, onlineOrder.id));
-      }
+      await terapkanStatusOrder(order_id, finalStatus, payment_type);
 
       return json({ status: 'OK', order_id, midtransStatus: finalStatus });
     }
 
     // ─── 2. Cek Order Kas RT (KAS-RT-*) ──────────────────────────────────────
     const [existing] = await db
-      .select({ id: transaksiKasRt.id, nominal: transaksiKasRt.nominal })
+      .select({
+        id: transaksiKasRt.id,
+        nominal: transaksiKasRt.nominal,
+        midtransStatus: transaksiKasRt.midtransStatus,
+        dibatalkan: transaksiKasRt.dibatalkan
+      })
       .from(transaksiKasRt)
       .where(eq(transaksiKasRt.midtransOrderId, order_id))
       .limit(1);
@@ -130,18 +89,23 @@ export const POST: RequestHandler = async ({ request }) => {
       return json({ message: 'Amount mismatch' }, { status: 403 });
     }
 
+    // Transaksi yang sudah lunas tidak diturunkan oleh notifikasi yang terlambat.
+    if (existing.midtransStatus === 'settlement' && finalStatus !== 'settlement') {
+      return json({ status: 'OK', order_id, midtransStatus: existing.midtransStatus });
+    }
+
     await db
       .update(transaksiKasRt)
       .set({
         midtransStatus: finalStatus,
         midtransPaymentType: payment_type || 'midtrans',
         bukti: `Midtrans Webhook (${(payment_type || '').toUpperCase()} - ${order_id})`,
-        dibatalkan: finalStatus === 'cancel' || finalStatus === 'expire' || finalStatus === 'deny'
+        dibatalkan: dibatalkanMenurut(finalStatus, existing.dibatalkan)
       })
       .where(eq(transaksiKasRt.id, existing.id));
 
     return json({ status: 'OK', order_id, midtransStatus: finalStatus });
-  } catch (err: any) {
+  } catch (err) {
     console.error('[Midtrans Webhook Error]:', err);
     return json({ message: 'Internal Server Error' }, { status: 500 });
   }

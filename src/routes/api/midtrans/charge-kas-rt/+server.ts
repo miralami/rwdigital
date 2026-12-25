@@ -5,6 +5,10 @@ import { transaksiKasRt, rt, kategoriKas } from '$lib/server/db/schema';
 import { eq } from 'drizzle-orm';
 import { createMidtransSnapTransaction } from '$lib/server/midtrans';
 import { isStaff } from '$lib/server/guard';
+import { can, izinEfektif } from '$lib/server/rbac';
+import { canAccessRt, scopeFromRole } from '$lib/server/scope';
+import { bacaId, tanggalValid } from '$lib/server/input';
+import { tanggalWib } from '$lib/format';
 
 const NOMINAL_MAKS = 1_000_000_000; // Rp1 M — batas wajar untuk kas lingkungan
 
@@ -14,12 +18,12 @@ export const POST: RequestHandler = async ({ request, locals }) => {
   }
 
   // Hanya pengurus yang boleh mencatat transaksi kas, bukan akun warga.
-  if (!isStaff(locals)) {
+  if (!isStaff(locals) || !can(izinEfektif(locals), 'kas', 'create')) {
     return json({ success: false, error: 'Forbidden: hanya pengurus RW/RT yang boleh mencatat kas RT.' }, { status: 403 });
   }
 
   try {
-    const body = await request.json();
+    const body = (await request.json().catch(() => null)) ?? {};
     const {
       rtId,
       namaKas,
@@ -32,17 +36,23 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       donaturPhone
     } = body;
 
-    const rtIdNum = Number(rtId);
+    const rtIdNum = bacaId(rtId);
     const nominalNum = Number(nominal);
 
     if (
-      !Number.isInteger(rtIdNum) ||
-      !Number.isFinite(nominalNum) ||
+      !rtIdNum ||
+      !Number.isInteger(nominalNum) ||
       nominalNum < 1 ||
       nominalNum > NOMINAL_MAKS ||
-      !keterangan
+      !keterangan ||
+      (tanggal && !tanggalValid(String(tanggal)))
     ) {
       return json({ success: false, error: 'Data transaksi RT tidak lengkap atau nominal tidak valid.' }, { status: 400 });
+    }
+
+    // Pengurus RT hanya boleh mencatat kas RT tugasnya.
+    if (!canAccessRt(scopeFromRole(locals), rtIdNum)) {
+      return json({ success: false, error: 'Anda tidak punya akses ke data RT lain.' }, { status: 403 });
     }
 
     // Pastikan RT yang dituju benar-benar ada (mencegah ID asal-asalan / IDOR).
@@ -54,8 +64,8 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     // Validasi kategori (opsional) supaya tidak gagal FK di tengah proses.
     let kategoriIdNum: number | null = null;
     if (kategoriId !== null && kategoriId !== undefined && kategoriId !== '') {
-      kategoriIdNum = Number(kategoriId);
-      if (!Number.isInteger(kategoriIdNum)) {
+      kategoriIdNum = bacaId(kategoriId);
+      if (!kategoriIdNum) {
         return json({ success: false, error: 'Kategori kas tidak valid.' }, { status: 400 });
       }
       const [kategoriRow] = await db
@@ -88,8 +98,8 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       ]
     });
 
-    const operator = locals.user?.name ?? locals.user?.id ?? 'Bendahara RT';
-    const tgl = tanggal || new Date().toISOString().slice(0, 10);
+    const operator = locals.user?.name ?? locals.user?.id ?? 'Pengurus RT';
+    const tgl = tanggal || tanggalWib();
 
     const [inserted] = await db
       .insert(transaksiKasRt)
@@ -118,8 +128,8 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       isSimulated: snapRes.isSimulated,
       transaksiId: inserted?.id
     });
-  } catch (err: any) {
+  } catch (err) {
     console.error('[Midtrans Charge Kas RT Error]:', err);
-    return json({ success: false, error: err?.message || 'Gagal memproses transaksi Midtrans' }, { status: 500 });
+    return json({ success: false, error: 'Gagal memproses transaksi Midtrans. Coba lagi beberapa saat.' }, { status: 500 });
   }
 };

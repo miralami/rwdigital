@@ -1,7 +1,8 @@
 import { db } from '$lib/server/db';
 import { warga, kk, rt, tagihan, jenisIuran, surat } from '$lib/server/db/schema';
-import { eq, desc, sql } from 'drizzle-orm';
+import { and, eq, desc, sql } from 'drizzle-orm';
 import { ambilPengumumanWarga } from '$lib/server/pengumuman-warga';
+import { tagihanBelumLunasKk } from '$lib/server/tagihan-kk';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals }) => {
@@ -37,8 +38,9 @@ export const load: PageServerLoad = async ({ locals }) => {
     };
   }
 
-  // Tagihan KK warga: yang belum dibayar ditampilkan paling atas di beranda.
-  const semuaTagihan = await db
+  // Tagihan KK warga: yang belum lunas ditampilkan paling atas di beranda.
+  const belumLunas = await tagihanBelumLunasKk(linkedWarga.kkId);
+  const [terakhirLunas] = await db
     .select({
       id: tagihan.id,
       periode: tagihan.periode,
@@ -48,11 +50,9 @@ export const load: PageServerLoad = async ({ locals }) => {
     })
     .from(tagihan)
     .innerJoin(jenisIuran, eq(tagihan.jenisIuranId, jenisIuran.id))
-    .where(eq(tagihan.kkId, linkedWarga.kkId))
-    .orderBy(desc(tagihan.periode));
-
-  const belumBayar = semuaTagihan.filter((t) => t.status === 'belum_bayar');
-  const terakhirLunas = semuaTagihan.find((t) => t.status === 'lunas') ?? null;
+    .where(and(eq(tagihan.kkId, linkedWarga.kkId), eq(tagihan.status, 'lunas')))
+    .orderBy(desc(tagihan.periode), desc(tagihan.id))
+    .limit(1);
 
   // Surat terbaru: cukup tiga, daftar lengkap ada di tab Surat.
   const suratTerakhir = await db
@@ -88,10 +88,10 @@ export const load: PageServerLoad = async ({ locals }) => {
       jumlahAnggota: Number(anggota?.jumlah ?? 0)
     },
     tagihan: {
-      jumlah: belumBayar.length,
-      total: belumBayar.reduce((t, row) => t + row.nominal, 0),
-      daftar: belumBayar.slice(0, 3),
-      terakhirLunas
+      jumlah: belumLunas.length,
+      total: belumLunas.reduce((t, row) => t + row.sisa, 0),
+      daftar: belumLunas.slice(0, 3),
+      terakhirLunas: terakhirLunas ?? null
     },
     pengumuman: listPengumuman,
     suratTerakhir

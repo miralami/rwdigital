@@ -15,7 +15,7 @@ import type { PageServerLoad, Actions } from './$types';
 const heroBackgroundSchema = z
   .string()
   .trim()
-  .max(300, 'Nilai latar terlalu panjang')
+  .max(255, 'Nilai latar terlalu panjang')
   .refine(
     (v) => v === '' || /^#[0-9a-fA-F]{3,8}$/.test(v) || /^\/uploads\/landing\/[\w.-]+$/.test(v),
     'Gunakan warna hex (#0f172a) atau unggah gambar.'
@@ -23,16 +23,16 @@ const heroBackgroundSchema = z
 
 const pengaturanSchema = z.object({
   heroJudul: z.string().trim().max(120, 'Judul terlalu panjang').optional().default(''),
-  heroSubjudul: z.string().trim().max(400, 'Subjudul terlalu panjang').optional().default(''),
+  heroSubjudul: z.string().trim().max(255, 'Subjudul maksimal 255 karakter').optional().default(''),
   heroBackground: heroBackgroundSchema.optional().default(''),
   sambutan: z.string().trim().max(1200, 'Sambutan terlalu panjang').optional().default(''),
   namaKetua: z.string().trim().max(100, 'Nama terlalu panjang').optional().default(''),
   visi: z.string().trim().max(1200, 'Visi terlalu panjang').optional().default(''),
   misi: z.string().trim().max(2000, 'Misi terlalu panjang').optional().default(''),
   sejarah: z.string().trim().max(3000, 'Sejarah terlalu panjang').optional().default(''),
-  alamat: z.string().trim().max(300, 'Alamat terlalu panjang').optional().default(''),
+  alamat: z.string().trim().max(255, 'Alamat maksimal 255 karakter').optional().default(''),
   telepon: z.string().trim().max(40, 'Telepon terlalu panjang').optional().default(''),
-  email: z.union([z.literal(''), z.email('Format email tidak valid')]).optional().default('')
+  email: z.union([z.literal(''), z.email('Format email tidak valid').max(120, 'Email terlalu panjang')]).optional().default('')
 });
 
 export const load: PageServerLoad = async ({ locals }) => {

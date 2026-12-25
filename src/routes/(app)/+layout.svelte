@@ -24,7 +24,7 @@
 
   // Menu mengikuti izin dari server: modul yang tidak boleh dibaca tidak
   // ditampilkan sama sekali, bukan cuma dinonaktifkan.
-  const nav = $derived(navStaf(data.izin, data.scopeKind));
+  const nav = $derived(navStaf(data.izin));
   const aktif = $derived(hrefAktif(page.url.pathname, nav.semua));
   const itemAktif = $derived(nav.semua.find((i) => i.href === aktif));
   const grupAktif = $derived(nav.grup.find((g) => g.items.some((i) => i.href === aktif)));
@@ -239,13 +239,6 @@
     background: var(--color-brand-50);
     color: var(--color-brand-700);
     font-weight: 600;
-  }
-
-  .header-actions {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    flex-shrink: 0;
   }
 
   /* ─── Konten ─── */

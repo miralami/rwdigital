@@ -4,24 +4,31 @@ import { z } from 'zod';
 import { fail, redirect } from '@sveltejs/kit';
 import { requirePermission } from '$lib/server/rbac';
 import { requireRtAccess, requireScope, scopeFromRole, visibleRt } from '$lib/server/scope';
+import {
+  galatDuplikat,
+  galatRelasi,
+  skemaNik,
+  skemaNoKk,
+  skemaTanggal
+} from '$lib/server/input';
 import type { PageServerLoad, Actions } from './$types';
 
 const kkSchema = z.object({
-  noKk: z.string().min(16, 'No. KK harus 16 digit').max(16, 'No. KK harus 16 digit'),
-  alamat: z.string().min(1, 'Alamat wajib diisi'),
-  rtId: z.coerce.number().int().positive('RT wajib dipilih'),
+  noKk: skemaNoKk,
+  alamat: z.string().trim().min(1, 'Alamat wajib diisi').max(200, 'Alamat maksimal 200 karakter'),
+  rtId: z.coerce.number().int().positive('RT wajib dipilih').max(2_147_483_647, 'RT wajib dipilih'),
   statusHuni: z.enum(['tetap', 'sementara']).default('tetap')
 });
 
 const anggotaSchema = z.object({
-  nik: z.string().min(16, 'NIK harus 16 digit').max(16, 'NIK harus 16 digit'),
-  nama: z.string().min(1, 'Nama wajib diisi'),
-  tempatLahir: z.string().min(1, 'Tempat lahir wajib diisi'),
-  tanggalLahir: z.string().min(1, 'Tanggal lahir wajib diisi'),
+  nik: skemaNik,
+  nama: z.string().trim().min(1, 'Nama wajib diisi').max(100, 'Nama maksimal 100 karakter'),
+  tempatLahir: z.string().trim().min(1, 'Tempat lahir wajib diisi').max(100, 'Tempat lahir maksimal 100 karakter'),
+  tanggalLahir: skemaTanggal('Tanggal lahir tidak valid'),
   jenisKelamin: z.enum(['L', 'P']),
   agama: z.string().min(1, 'Agama wajib diisi'),
-  pendidikan: z.string().optional(),
-  pekerjaan: z.string().optional(),
+  pendidikan: z.string().max(50).optional(),
+  pekerjaan: z.string().trim().max(100, 'Pekerjaan maksimal 100 karakter').optional(),
   statusPerkawinan: z.enum(['belum_kawin', 'kawin', 'cerai_hidup', 'cerai_mati']).default('belum_kawin'),
   statusHubunganKk: z.enum(['kepala_keluarga', 'istri', 'anak', 'lainnya']).default('kepala_keluarga')
 });
@@ -54,10 +61,12 @@ export const actions: Actions = {
 
     // Parse array of anggota from JSON or form fields
     const anggotaJson = formData.get('anggotaJson');
-    let rawAnggota: any[] = [];
+    let rawAnggota: unknown[] = [];
     if (anggotaJson && typeof anggotaJson === 'string') {
       try {
-        rawAnggota = JSON.parse(anggotaJson);
+        const isi: unknown = JSON.parse(anggotaJson);
+        if (!Array.isArray(isi)) throw new Error('bukan daftar');
+        rawAnggota = isi;
       } catch {
         return fail(400, { error: 'Format data anggota tidak valid.' });
       }
@@ -90,18 +99,33 @@ export const actions: Actions = {
       validatedAnggota.push(res.data);
     }
 
-    // Insert atomic
-    try {
-      const [{ id: newKkId }] = await db.insert(kk).values(kkResult.data).returning({ id: kk.id });
+    const nikUnik = new Set(validatedAnggota.map((a) => a.nik));
+    if (nikUnik.size !== validatedAnggota.length) {
+      return fail(400, { error: 'Ada NIK yang sama pada daftar anggota.' });
+    }
 
-      for (const a of validatedAnggota) {
-        await db.insert(warga).values({
-          ...a,
-          kkId: newKkId
-        });
+    // Satu transaksi: KK tidak boleh tersimpan tanpa anggotanya.
+    try {
+      await db.transaction(async (tx) => {
+        const [{ id: kkId }] = await tx
+          .insert(kk)
+          .values(kkResult.data)
+          .returning({ id: kk.id });
+        await tx.insert(warga).values(
+          validatedAnggota.map((a) => ({
+            ...a,
+            pendidikan: a.pendidikan || null,
+            pekerjaan: a.pekerjaan || null,
+            kkId
+          }))
+        );
+      });
+    } catch (err) {
+      if (galatDuplikat(err)) {
+        return fail(400, { error: 'Gagal menyimpan: No. KK atau NIK sudah terdaftar.' });
       }
-    } catch (err: any) {
-      return fail(400, { error: 'Gagal menyimpan: ' + (err.message || 'Duplikasi NIK atau No. KK.') });
+      if (galatRelasi(err)) return fail(400, { error: 'RT yang dipilih tidak ditemukan.' });
+      throw err;
     }
 
     redirect(303, '/kk');

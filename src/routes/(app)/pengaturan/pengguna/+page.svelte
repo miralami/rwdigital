@@ -108,12 +108,12 @@
 <div class="page-container">
   {#if activeTab === 'peran'}
     <PageHeader
-      title="Peran & Izin"
+      title="Peran & izin"
       subtitle="Buat peran baru dan atur izin tiap modul untuk setiap peran."
     />
   {:else}
     <PageHeader
-      title="Akun Pengguna"
+      title="Akun pengguna"
       subtitle="Kelola akun pengguna, peran, penugasan wilayah RT, dan tautan ke data warga."
     />
   {/if}
@@ -129,7 +129,7 @@
   {#if activeTab === 'pengguna'}
     {#if !data.bisaKelola}
       <p class="banner banner-info">
-        Hanya admin RW yang bisa mengelola akun pengguna.
+        Hanya Pengurus RW yang bisa mengelola akun pengguna.
       </p>
     {:else}
       {#if data.errorUser}
@@ -290,7 +290,7 @@
                       {/if}
                     </td>
                     {#if data.bisaAturRole || data.bisaHapus}
-                      <td class="aksi">
+                      <td><div class="row-actions aksi">
                         {#if data.bisaAturRole && !isAdminUtama(user.role)}
                           <form method="POST" action="?/ubahRole" class="inline">
                             <input type="hidden" name="userId" value={user.id} />
@@ -333,12 +333,12 @@
                             }}
                           >
                             <input type="hidden" name="userId" value={user.id} />
-                            <button type="submit" class="btn btn-ghost btn-sm btn-hapus">
+                            <button type="submit" class="btn btn-danger-ghost btn-sm">
                               Hapus
                             </button>
                           </form>
                         {/if}
-                      </td>
+                      </div></td>
                     {/if}
                   </tr>
                 {/each}
@@ -446,7 +446,7 @@
           <article class="card peran-card" class:expanded={isExpanded}>
             <header class="peran-head" onclick={() => togglePeran(p.id)} role="button" tabindex="0" onkeydown={(e) => { if (e.key === 'Enter') togglePeran(p.id); }}>
               <div class="peran-head-left">
-                <button type="button" class="btn-toggle-peran" aria-label={isExpanded ? 'Tutup matriks izin' : 'Buka matriks izin'}>
+                <button type="button" class="expand-btn" aria-label={isExpanded ? 'Tutup matriks izin' : 'Buka matriks izin'}>
                   {#if isExpanded}
                     <ChevronDown size={18} />
                   {:else}
@@ -486,7 +486,7 @@
                     <input type="hidden" name="id" value={p.id} />
                     <button
                       type="submit"
-                      class="btn btn-ghost btn-sm btn-hapus"
+                      class="btn btn-danger-ghost btn-sm"
                       disabled={p.jumlahPengguna > 0}
                       title={p.jumlahPengguna > 0 ? 'Pindahkan akun pemakai lebih dulu' : 'Hapus peran'}
                     >
@@ -570,7 +570,7 @@
 
                     {#if data.aksesPeran.update}
                       <div class="peran-simpan">
-                        <button type="submit" class="btn btn-primary btn-sm">Simpan Izin Peran</button>
+                        <button type="submit" class="btn btn-primary btn-sm">Simpan izin peran</button>
                       </div>
                     {/if}
                   </form>
@@ -585,123 +585,6 @@
 </div>
 
 <style>
-  .page-container {
-    max-width: 64rem;
-  }
-
-  .banner {
-    margin: 0 0 var(--space-4);
-    padding: var(--space-3) var(--space-4);
-    border-radius: var(--radius-md);
-    font-size: var(--text-sm);
-    border: 1px solid var(--color-border);
-  }
-
-  .banner-error {
-    border-color: color-mix(in oklab, var(--color-danger) 35%, transparent);
-    background: var(--color-danger-bg);
-    color: var(--color-danger);
-  }
-
-  .banner-sukses {
-    border-color: color-mix(in oklab, var(--color-success) 35%, transparent);
-    background: var(--color-success-bg);
-    color: var(--color-success);
-  }
-
-  .banner-info {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    background: var(--color-surface-muted);
-    color: var(--color-text-muted);
-  }
-
-  .form-card {
-    padding: var(--space-5);
-    margin-bottom: var(--space-4);
-  }
-
-  h2 {
-    margin: 0 0 var(--space-4);
-    font-size: var(--text-base);
-    font-weight: 600;
-  }
-
-  .form-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
-    gap: var(--space-3);
-  }
-
-  .field-lebar {
-    grid-column: 1 / -1;
-  }
-
-  .field {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-  }
-
-  label {
-    font-size: var(--text-xs);
-    font-weight: 600;
-    color: var(--color-text-muted);
-    text-transform: uppercase;
-    letter-spacing: var(--tracking-wide);
-  }
-
-  .required {
-    color: var(--color-danger);
-  }
-
-  .hint {
-    font-size: var(--text-xs);
-    color: var(--color-text-muted);
-  }
-
-  .form-actions {
-    display: flex;
-    justify-content: flex-end;
-    margin-top: var(--space-4);
-  }
-
-  .table-card {
-    padding: var(--space-5);
-    margin-bottom: var(--space-4);
-  }
-
-  .empty {
-    color: var(--color-text-muted);
-    font-size: var(--text-sm);
-    margin: 0;
-  }
-
-  .table-wrap {
-    overflow-x: auto;
-  }
-
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: var(--text-sm);
-  }
-
-  th,
-  td {
-    padding: var(--space-2) var(--space-3);
-    border-bottom: 1px solid var(--color-border);
-    text-align: left;
-    vertical-align: middle;
-  }
-
-  th {
-    font-size: var(--text-xs);
-    text-transform: uppercase;
-    letter-spacing: var(--tracking-wide);
-    color: var(--color-text-muted);
-  }
 
   tbody tr:last-child td {
     border-bottom: none;
@@ -709,11 +592,6 @@
 
   .font-bold {
     font-weight: 700;
-  }
-
-  .mono {
-    font-family: var(--font-mono, monospace);
-    font-size: var(--text-xs);
   }
 
   .muted {
@@ -745,7 +623,6 @@
 
   .input-role {
     width: 9rem;
-    min-height: var(--tap-min);
   }
 
   .tautkan {
@@ -766,20 +643,6 @@
     gap: var(--space-2);
     align-items: center;
     margin-top: var(--space-2);
-  }
-
-  .btn-sm {
-    min-height: var(--tap-min);
-    padding-inline: var(--space-3);
-    font-size: var(--text-sm);
-  }
-
-  .btn-hapus {
-    color: var(--color-danger);
-  }
-
-  .btn-hapus:hover {
-    background: var(--color-danger-bg);
   }
 
   /* ─── PERAN LIST (ACCORDION) ─── */
@@ -821,20 +684,6 @@
     align-items: center;
     gap: var(--space-3);
     flex: 1;
-  }
-
-  .btn-toggle-peran {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 1.75rem;
-    height: 1.75rem;
-    border: none;
-    background: var(--color-surface-muted);
-    border-radius: var(--radius-sm);
-    color: var(--color-text-muted);
-    cursor: pointer;
-    flex-shrink: 0;
   }
 
   .peran-identitas {

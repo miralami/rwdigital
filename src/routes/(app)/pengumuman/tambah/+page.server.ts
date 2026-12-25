@@ -1,51 +1,13 @@
 import { db } from '$lib/server/db';
 import { pengumuman, rw, notifikasi, warga, kk } from '$lib/server/db/schema';
-import { z } from 'zod';
 import { fail, redirect } from '@sveltejs/kit';
 import { requirePermission } from '$lib/server/rbac';
 import { requireScope, scopeFromRole } from '$lib/server/scope';
 import { saveUploadedFile, UploadError } from '$lib/server/storage';
 import { and, eq, isNotNull } from 'drizzle-orm';
+import { tambahPengumumanSchema } from '$lib/server/pengumuman-schema';
+import { tanggalWib } from '$lib/format';
 import type { PageServerLoad, Actions } from './$types';
-
-const pengumumanSchema = z
-  .object({
-    judul: z.string().min(1, 'Judul wajib diisi'),
-    isi: z.string().min(1, 'Isi wajib diisi'),
-    kategori: z.enum(['umum', 'kegiatan', 'keuangan', 'darurat']),
-    tanggalMulai: z.string().optional(),
-    tanggalSelesai: z.string().optional(),
-    tanggalMulaiEvent: z.string().optional(),
-    tanggalSelesaiEvent: z.string().optional(),
-    lokasi: z.string().optional(),
-    periodeUlang: z.enum(['sekali', 'mingguan', 'bulanan', 'kustom']).default('sekali'),
-    intervalHari: z.coerce.number().int().positive().optional(),
-    ditampilkan: z.boolean()
-  })
-  .refine(
-    (data) => {
-      if (data.tanggalSelesaiEvent && !data.tanggalMulaiEvent) {
-        return false;
-      }
-      return true;
-    },
-    {
-      message: 'Tanggal mulai event wajib diisi jika tanggal selesai event diisi',
-      path: ['tanggalMulaiEvent']
-    }
-  )
-  .refine(
-    (data) => {
-      if (data.tanggalMulaiEvent && data.tanggalSelesaiEvent) {
-        return data.tanggalSelesaiEvent >= data.tanggalMulaiEvent;
-      }
-      return true;
-    },
-    {
-      message: 'Tanggal selesai event tidak boleh sebelum tanggal mulai event',
-      path: ['tanggalSelesaiEvent']
-    }
-  );
 
 export const load: PageServerLoad = async () => {
   return {};
@@ -74,7 +36,7 @@ export const actions: Actions = {
       ditampilkan: formData.get('ditampilkan') === 'on'
     };
 
-    const result = pengumumanSchema.safeParse(rawValues);
+    const result = tambahPengumumanSchema.safeParse(rawValues);
 
     if (!result.success) {
       return fail(400, {
@@ -136,7 +98,14 @@ export const actions: Actions = {
 
     // Broadcast in-app & push notification to linked warga — hanya warga di RT
     // yang bersangkutan kalau pengumuman ini milik satu RT.
-    if (result.data.ditampilkan) {
+    // Tidak dikirim bila di luar jendela tayang: tautannya akan membuka daftar
+    // yang belum/tidak lagi memuat pengumuman ini.
+    const hariIni = tanggalWib();
+    const tayang =
+      result.data.ditampilkan &&
+      (!result.data.tanggalMulai || result.data.tanggalMulai <= hariIni) &&
+      (!result.data.tanggalSelesai || result.data.tanggalSelesai >= hariIni);
+    if (tayang) {
       const usersWarga = rtId
         ? await db
             .select({ userId: warga.userId })
@@ -152,7 +121,7 @@ export const actions: Actions = {
         .filter((w) => w.userId)
         .map((w) => ({
           userId: w.userId!,
-          judul: `Pengumuman: ${result.data.judul}`,
+          judul: `Pengumuman: ${result.data.judul}`.slice(0, 200),
           pesan: result.data.isi.slice(0, 140),
           tipe: result.data.kategori === 'darurat' ? ('bahaya' as const) : ('info' as const),
           tautan: '/portal/pengumuman',

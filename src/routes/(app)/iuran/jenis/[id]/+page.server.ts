@@ -2,15 +2,11 @@ import { db } from '$lib/server/db';
 import { jenisIuran, rt } from '$lib/server/db/schema';
 import { asc, eq } from 'drizzle-orm';
 import { fail, redirect } from '@sveltejs/kit';
-import { z } from 'zod';
 import { requirePermission } from '$lib/server/rbac';
 import { requireScope, scopeFromRole } from '$lib/server/scope';
-import { bacaFormJenis, jenisSchema } from '$lib/server/iuran-schema';
+import { bacaFormJenis, ubahJenisSchema } from '$lib/server/iuran-schema';
+import { bacaId } from '$lib/server/input';
 import type { PageServerLoad, Actions } from './$types';
-
-const ubahSchema = jenisSchema.extend({
-  id: z.coerce.number().int().positive('ID jenis iuran tidak valid')
-});
 
 function milikRt(
   row: { scope: string; rtId: number | null },
@@ -23,8 +19,8 @@ function milikRt(
 }
 
 export const load: PageServerLoad = async ({ params, locals }) => {
-  const id = Number(params.id);
-  if (!Number.isInteger(id) || id <= 0) redirect(302, '/iuran/jenis');
+  const id = bacaId(params.id);
+  if (!id) redirect(302, '/iuran/jenis');
 
   const scope = requireScope(scopeFromRole(locals));
   const [detail] = await db.select().from(jenisIuran).where(eq(jenisIuran.id, id));
@@ -46,7 +42,7 @@ export const actions: Actions = {
     requirePermission(locals, 'iuran', 'update');
     const scope = requireScope(scopeFromRole(locals));
 
-    const result = ubahSchema.safeParse({
+    const result = ubahJenisSchema.safeParse({
       ...bacaFormJenis(await request.formData()),
       id: params.id
     });

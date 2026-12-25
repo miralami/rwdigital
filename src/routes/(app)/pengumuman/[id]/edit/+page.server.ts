@@ -2,50 +2,14 @@ import { db } from '$lib/server/db';
 import { pengumuman } from '$lib/server/db/schema';
 import { eq } from 'drizzle-orm';
 import { fail, redirect } from '@sveltejs/kit';
-import { z } from 'zod';
 import { requirePermission } from '$lib/server/rbac';
 import { requireScope, scopeFromRole } from '$lib/server/scope';
+import { ubahPengumumanSchema } from '$lib/server/pengumuman-schema';
+import { bacaId } from '$lib/server/input';
 import type { PageServerLoad, Actions } from './$types';
 
-const editSchema = z
-  .object({
-    judul: z.string().min(1, 'Judul wajib diisi'),
-    isi: z.string().min(1, 'Isi wajib diisi'),
-    kategori: z.enum(['umum', 'kegiatan', 'keuangan', 'darurat']),
-    tanggalMulai: z.string().optional(),
-    tanggalSelesai: z.string().optional(),
-    tanggalMulaiEvent: z.string().optional(),
-    tanggalSelesaiEvent: z.string().optional(),
-    lokasi: z.string().optional(),
-    ditampilkan: z.boolean()
-  })
-  .refine(
-    (data) => {
-      if (data.tanggalSelesaiEvent && !data.tanggalMulaiEvent) {
-        return false;
-      }
-      return true;
-    },
-    {
-      message: 'Tanggal mulai event wajib diisi jika tanggal selesai event diisi',
-      path: ['tanggalMulaiEvent']
-    }
-  )
-  .refine(
-    (data) => {
-      if (data.tanggalMulaiEvent && data.tanggalSelesaiEvent) {
-        return data.tanggalSelesaiEvent >= data.tanggalMulaiEvent;
-      }
-      return true;
-    },
-    {
-      message: 'Tanggal selesai event tidak boleh sebelum tanggal mulai event',
-      path: ['tanggalSelesaiEvent']
-    }
-  );
-
 export const load: PageServerLoad = async ({ params, locals }) => {
-  const id = Number(params.id);
+  const id = bacaId(params.id);
   const scope = requireScope(scopeFromRole(locals));
   const [data] = await db.select().from(pengumuman).where(eq(pengumuman.id, id));
   if (!data) redirect(302, '/pengumuman');
@@ -59,7 +23,7 @@ export const actions: Actions = {
   default: async ({ params, request, locals }) => {
     requirePermission(locals, 'pengumuman', 'update');
     const scope = requireScope(scopeFromRole(locals));
-    const id = Number(params.id);
+    const id = bacaId(params.id);
 
     const [lama] = await db.select().from(pengumuman).where(eq(pengumuman.id, id));
     if (!lama) return fail(404, { error: 'Pengumuman tidak ditemukan.' });
@@ -81,7 +45,7 @@ export const actions: Actions = {
       ditampilkan: formData.get('ditampilkan') === 'on'
     };
 
-    const result = editSchema.safeParse(rawValues);
+    const result = ubahPengumumanSchema.safeParse(rawValues);
 
     if (!result.success) {
       return fail(400, {
@@ -101,7 +65,8 @@ export const actions: Actions = {
         tanggalMulaiEvent: result.data.tanggalMulaiEvent ?? null,
         tanggalSelesaiEvent: result.data.tanggalSelesaiEvent ?? null,
         lokasi: result.data.lokasi ?? null,
-        ditampilkan: result.data.ditampilkan
+        ditampilkan: result.data.ditampilkan,
+        updatedAt: new Date().toISOString()
       })
       .where(eq(pengumuman.id, id));
 

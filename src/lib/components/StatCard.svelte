@@ -38,10 +38,11 @@
   {href}
   class="stat-card variant-{variant}"
   class:is-link={!!href}
+  class:ada-ikon={!!Icon}
 >
   <span class="stat-title">{title}</span>
 
-  <span class="stat-value">{value}</span>
+  <span class="stat-value" style="--panjang: {Math.max(1, String(value).length)}">{value}</span>
 
   {#if description || trend}
     <span class="stat-foot">
@@ -71,6 +72,7 @@
     gap: 0.25rem;
     padding: var(--space-4) var(--space-5);
     min-width: 0;
+    container-type: inline-size;
     background: var(--color-surface);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-lg);
@@ -94,8 +96,14 @@
     color: var(--color-text-muted);
   }
 
+  /* Judul tidak boleh tertimpa ikon di pojok kanan. */
+  .ada-ikon .stat-title { padding-right: 1.75rem; }
+
   .stat-value {
-    font-size: var(--text-4xl);
+    --ukuran: var(--text-4xl);
+    /* Angka panjang mengecil mengikuti lebar kartu, supaya nominal rupiah
+       tidak terpotong di tengah angka ("Rp 1.556.00" / "0"). */
+    font-size: min(var(--ukuran), calc(172cqi / var(--panjang, 1)));
     font-weight: 700;
     line-height: 1.1;
     letter-spacing: -0.02em;
@@ -161,7 +169,7 @@
        identik dengan kartu biasa supaya baris KPI tetap seragam. */
   @media (max-width: 1023px) {
     .stat-card { padding: var(--space-4); }
-    .stat-value { font-size: var(--text-3xl); }
+    .stat-value { --ukuran: var(--text-3xl); }
 
     .variant-hero {
       background: var(--color-accent);

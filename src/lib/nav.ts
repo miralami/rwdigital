@@ -52,8 +52,6 @@ export interface NavGrup {
 /** Item staf dengan syarat tambahan: semua modul di `butuh` wajib bisa dibaca. */
 export interface NavItemStaf extends NavItem {
   butuh?: readonly string[];
-  /** Label khusus per scope, mis. "Kas RW" vs "Kas RT". */
-  labelScope?: Partial<Record<'all' | 'rt', string>>;
 }
 
 export const NAV_BERANDA: NavItemStaf = {
@@ -101,8 +99,9 @@ export const STAF_NAV_GRUP: { label: string | null; items: NavItemStaf[] }[] = [
     items: [
       {
         href: '/kas',
-        label: 'Kas',
-        labelScope: { all: 'Kas RW', rt: 'Kas RT' },
+        // Halaman ini hanya memuat buku Kas RW untuk semua peran: tab Kas RT
+        // disembunyikan (K-04, versi C), jadi labelnya tidak boleh "Kas RT".
+        label: 'Kas RW',
         shortLabel: 'Kas',
         icon: Wallet,
         modul: 'kas'
@@ -223,15 +222,11 @@ export function filterNav<T extends NavItem>(items: readonly T[], izin: Izin | n
 
 /** Susunan menu pengurus siap pakai untuk satu user. */
 export function navStaf(
-  izin: Izin | null | undefined,
-  scopeKind: 'all' | 'rt' | 'none' = 'all'
+  izin: Izin | null | undefined
 ): { grup: NavGrup[]; semua: NavItem[]; bottom: NavItem[] } {
   const grup: NavGrup[] = STAF_NAV_GRUP.map((g) => ({
     label: g.label,
-    items: filterNav(g.items, izin).map((item) => ({
-      ...item,
-      label: (scopeKind !== 'none' && item.labelScope?.[scopeKind]) || item.label
-    }))
+    items: filterNav(g.items, izin)
   })).filter((g) => g.items.length > 0);
 
   const semua = grup.flatMap((g) => g.items);

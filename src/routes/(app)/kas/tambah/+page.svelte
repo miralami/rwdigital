@@ -1,14 +1,20 @@
 <script lang="ts">
+  import ArrowLeft from '@lucide/svelte/icons/arrow-left';
+  import PageHeader from '$lib/components/PageHeader.svelte';
   import type { PageData } from './$types';
   let { data, form } = $props<{ data: PageData; form?: { error?: string } }>();
 </script>
 
-<div class="page-container">
-  <h1>Tambah transaksi</h1>
-  <p class="subtitle">Catat pemasukan atau pengeluaran kas RW.</p>
+<div class="page-container page-form">
+  <a href="/kas" class="back-link">
+    <ArrowLeft size={16} />
+    <span>Kembali ke kas</span>
+  </a>
+
+  <PageHeader title="Tambah transaksi" subtitle="Catat pemasukan atau pengeluaran kas RW." />
 
   {#if form?.error}
-    <p class="error-banner" role="alert">{form.error}</p>
+    <p class="banner banner-error" role="alert">{form.error}</p>
   {/if}
 
   <form method="POST" enctype="multipart/form-data" class="card form-card">
@@ -46,9 +52,9 @@
     </div>
 
     <div class="field">
-      <label for="buktiFile">Berkas Bukti Transaksi (Opsional)</label>
+      <label for="buktiFile">Berkas bukti transaksi (opsional)</label>
       <input id="buktiFile" name="buktiFile" class="input-base" type="file" accept="image/*,.pdf" />
-      <span class="field-hint">Foto nota, kuitansi, atau bukti transfer (SF-KS-03).</span>
+      <span class="field-hint">Foto nota, kuitansi, atau bukti transfer.</span>
     </div>
 
     <div class="form-actions">
@@ -57,63 +63,3 @@
     </div>
   </form>
 </div>
-
-<style>
-  .page-container {
-    max-width: 32rem;
-  }
-
-  h1 {
-    font-size: var(--text-2xl);
-    font-weight: 700;
-    line-height: var(--leading-tight);
-    letter-spacing: var(--tracking-tight);
-    color: var(--color-text);
-    margin: 0 0 var(--space-1);
-  }
-
-  .subtitle {
-    color: var(--color-text-muted);
-    font-size: var(--text-sm);
-    margin: 0 0 var(--space-6);
-  }
-
-  .form-card {
-    padding: var(--space-5);
-  }
-
-  .field {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    margin-bottom: var(--space-4);
-  }
-
-  label {
-    font-size: var(--text-sm);
-    font-weight: 500;
-  }
-
-  .required {
-    color: var(--color-danger);
-  }
-
-  .form-actions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: var(--space-2);
-    padding-top: var(--space-4);
-    border-top: 1px solid var(--color-border);
-  }
-
-  .error-banner {
-    margin: 0 0 var(--space-4);
-    padding: var(--space-3) var(--space-4);
-    border-radius: var(--radius-md);
-    border: 1px solid color-mix(in oklab, var(--color-danger) 35%, transparent);
-    background-color: var(--color-danger-bg);
-    color: var(--color-danger);
-    font-size: var(--text-sm);
-  }
-</style>

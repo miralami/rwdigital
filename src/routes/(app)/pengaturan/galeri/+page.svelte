@@ -20,7 +20,7 @@
   let dipilih = $state<Foto | null>(null);
 </script>
 
-<div class="page-container">
+<div class="page-container page-fokus">
   <PageHeader
     title="Galeri"
     subtitle="Foto kegiatan yang tampil di halaman publik. Foto terbaru tampil paling depan."
@@ -131,7 +131,7 @@
                   <input type="hidden" name="id" value={item.id} />
                   <button
                     type="submit"
-                    class="btn btn-secondary btn-sm btn-hapus"
+                    class="btn btn-danger-ghost btn-sm"
                     aria-label={`Hapus ${item.judul}`}
                     title="Hapus foto"
                   >
@@ -160,7 +160,7 @@
       </div>
 
       {#if data.bisaUbah}
-        <form method="POST" action="?/ubahGaleri" enctype="multipart/form-data" class="detail-form">
+        <form method="POST" action="?/ubahGaleri" enctype="multipart/form-data" class="form-modal">
           <input type="hidden" name="id" value={dipilih.id} />
 
           <div class="field">
@@ -199,7 +199,7 @@
             <span class="hint">Kosongkan kalau foto tidak diganti. Maksimal {data.batasFotoMb}MB.</span>
           </div>
 
-          <div class="detail-aksi">
+          <div class="modal-actions">
             <button type="button" class="btn btn-secondary" onclick={() => (dipilih = null)}>
               Batal
             </button>
@@ -210,7 +210,7 @@
         {#if dipilih.keterangan}
           <p class="detail-ket">{dipilih.keterangan}</p>
         {/if}
-        <div class="detail-aksi">
+        <div class="modal-actions">
           <button type="button" class="btn btn-secondary" onclick={() => (dipilih = null)}>
             Tutup
           </button>
@@ -221,84 +221,6 @@
 {/if}
 
 <style>
-  .page-container {
-    max-width: 64rem;
-  }
-
-  .banner {
-    margin: 0 0 var(--space-4);
-    padding: var(--space-3) var(--space-4);
-    border-radius: var(--radius-md);
-    font-size: var(--text-sm);
-    border: 1px solid var(--color-border);
-  }
-
-  .banner-error {
-    border-color: color-mix(in oklab, var(--color-danger) 35%, transparent);
-    background: var(--color-danger-bg);
-    color: var(--color-danger);
-  }
-
-  .banner-sukses {
-    border-color: color-mix(in oklab, var(--color-success) 35%, transparent);
-    background: var(--color-success-bg);
-    color: var(--color-success);
-  }
-
-  .form-card {
-    padding: var(--space-5);
-    margin-bottom: var(--space-5);
-  }
-
-  h2 {
-    margin: 0 0 var(--space-4);
-    font-size: var(--text-base);
-    font-weight: 600;
-  }
-
-  .form-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-    gap: var(--space-3);
-  }
-
-  .field-lebar {
-    grid-column: 1 / -1;
-  }
-
-  .field {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-  }
-
-  label {
-    font-size: var(--text-sm);
-    font-weight: 500;
-  }
-
-  .required {
-    color: var(--color-danger);
-  }
-
-  .hint {
-    font-size: var(--text-xs);
-    color: var(--color-text-muted);
-  }
-
-  .form-actions {
-    display: flex;
-    justify-content: flex-end;
-    margin-top: var(--space-4);
-  }
-
-  .empty {
-    padding: var(--space-8) var(--space-4);
-    text-align: center;
-    color: var(--color-text-muted);
-    font-size: var(--text-sm);
-    margin: 0;
-  }
 
   /* ─── Daftar foto ─── */
   .galeri-list {
@@ -391,21 +313,6 @@
     white-space: nowrap;
   }
 
-  .btn-sm {
-    min-height: var(--tap-min);
-    padding-inline: var(--space-3);
-    font-size: var(--text-xs);
-    gap: var(--space-1);
-  }
-
-  .btn-hapus {
-    color: var(--color-danger);
-  }
-
-  .btn-hapus:hover {
-    background: var(--color-danger-bg);
-  }
-
   /* Layar sempit: tombol turun ke baris sendiri di bawah foto + info. */
   @media (max-width: 44rem) {
     .foto-row {
@@ -449,39 +356,9 @@
     object-fit: contain;
   }
 
-  .detail-form {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-  }
-
-  .detail-form textarea {
-    resize: vertical;
-    font-family: inherit;
-  }
-
   .detail-ket {
     margin: 0;
     font-size: var(--text-sm);
     color: var(--color-text-muted);
-  }
-
-  .detail-aksi {
-    display: flex;
-    justify-content: flex-end;
-    gap: var(--space-2);
-    padding-top: var(--space-3);
-    border-top: 1px solid var(--color-border);
-  }
-
-  @media (max-width: 30rem) {
-    .detail-aksi {
-      flex-direction: column-reverse;
-    }
-
-    .detail-aksi .btn {
-      width: 100%;
-      justify-content: center;
-    }
   }
 </style>

@@ -8,7 +8,8 @@ import {
   kk,
   tagihan,
   jenisIuran,
-  pembayaran
+  pembayaran,
+  setoranRt
 } from '$lib/server/db/schema';
 import { eq, sql, desc, and, or } from 'drizzle-orm';
 import { fail } from '@sveltejs/kit';
@@ -17,7 +18,47 @@ import { getMidtransConfig } from '$lib/server/midtrans';
 import { permissionsOf, requirePermission } from '$lib/server/rbac';
 import { requireRtAccess, requireScope, scopeFromRole, visibleRt } from '$lib/server/scope';
 import { hitungPersentase, hitungRekapIuran, hitungSaldo } from '$lib/server/kas';
+import { AWALAN_REKAP_RT } from '$lib/server/setoran';
+import { bacaId, galatRelasi, skemaPeriode, tanggalValid } from '$lib/server/input';
+import { periodeWib, samarkanNomor, tanggalWib } from '$lib/format';
 import type { PageServerLoad, Actions } from './$types';
+
+const JENIS_KAS = ['pemasukan', 'pengeluaran'] as const;
+type JenisKas = (typeof JENIS_KAS)[number];
+
+class TagihanBerubah extends Error {}
+
+/** Kolom yang sama pada form Kas RW dan Kas RT; `error` berisi pesan untuk pengguna. */
+async function bacaFormKas(
+  formData: FormData
+): Promise<
+  | { error: string }
+  | { jenis: JenisKas; nominal: number; keterangan: string; kategoriId: number | null; tanggal: string }
+> {
+  const jenis = String(formData.get('jenis')) as JenisKas;
+  const nominal = Number(formData.get('nominal'));
+  const keterangan = String(formData.get('keterangan') || '').trim();
+  const tanggal = String(formData.get('tanggal') || tanggalWib());
+
+  if (!Number.isFinite(nominal) || nominal <= 0 || !keterangan) {
+    return { error: 'Nominal dan keterangan wajib diisi.' };
+  }
+  if (!JENIS_KAS.includes(jenis)) return { error: 'Jenis transaksi tidak valid.' };
+  if (!tanggalValid(tanggal)) return { error: 'Tanggal transaksi tidak valid.' };
+
+  let kategoriId: number | null = null;
+  if (formData.get('kategoriId')) {
+    const [kategori] = await db
+      .select({ id: kategoriKas.id })
+      .from(kategoriKas)
+      .where(eq(kategoriKas.id, bacaId(formData.get('kategoriId'))))
+      .limit(1);
+    if (!kategori) return { error: 'Kategori kas tidak ditemukan.' };
+    kategoriId = kategori.id;
+  }
+
+  return { jenis, nominal, keterangan, kategoriId, tanggal };
+}
 
 export const load: PageServerLoad = async ({ url, locals }) => {
   const midtransConfig = getMidtransConfig();
@@ -189,7 +230,7 @@ export const load: PageServerLoad = async ({ url, locals }) => {
     if (t.periode) periodeSet.add(t.periode);
   }
   const daftarPeriodeIuran = [...periodeSet].sort().reverse();
-  const periodeAktif = url.searchParams.get('periodeIuran') || daftarPeriodeIuran[0] || '2026-10';
+  const periodeAktif = url.searchParams.get('periodeIuran') || daftarPeriodeIuran[0] || periodeWib();
 
   // Rekap penerimaan iuran per RT untuk periode aktif
   const tagihanPeriodeIni = semuaTagihan.filter((t) => t.periode === periodeAktif);
@@ -220,6 +261,7 @@ export const load: PageServerLoad = async ({ url, locals }) => {
       create: izin.can('kas', 'create'),
       update: izin.can('kas', 'update'),
       delete: izin.can('kas', 'delete'),
+      batalkanRw: scope.kind === 'all' && izin.can('kas', 'update'),
       kelolaRw: scope.kind === 'all' && izin.can('kas', 'create'),
       kelolaKategori: scope.kind === 'all' && izin.can('kas', 'create'),
       setorRt: scope.kind === 'all' && izin.can('kas', 'create')
@@ -228,12 +270,19 @@ export const load: PageServerLoad = async ({ url, locals }) => {
     daftarRt,
     semuaKategori,
     // Kas RW
-    semuaTransaksiRw,
+    // Keterangan kas iuran memuat No. KK; hanya versi tersamar yang dikirim ke browser.
+    semuaTransaksiRw: semuaTransaksiRw.map((t) => ({
+      ...t,
+      keterangan: samarkanNomor(t.keterangan)
+    })),
     totalPemasukanRw,
     totalPengeluaranRw,
     saldoRw,
     // Kas RT (KU-01)
-    semuaTransaksiRt,
+    semuaTransaksiRt: semuaTransaksiRt.map((t) => ({
+      ...t,
+      keterangan: samarkanNomor(t.keterangan)
+    })),
     rekapSaldoRt,
     totalPemasukanRtAgregat,
     totalPengeluaranRtAgregat,
@@ -263,15 +312,8 @@ export const actions: Actions = {
       return fail(403, { errorKasRw: 'Hanya Pengurus RW yang dapat mencatat Kas RW.' });
     }
     const formData = await request.formData();
-    const jenis = String(formData.get('jenis')) as 'pemasukan' | 'pengeluaran';
-    const nominal = Number(formData.get('nominal'));
-    const keterangan = String(formData.get('keterangan') || '').trim();
-    const kategoriId = formData.get('kategoriId') ? Number(formData.get('kategoriId')) : null;
-    const tanggal = String(formData.get('tanggal') || new Date().toISOString().slice(0, 10));
-
-    if (!nominal || nominal <= 0 || !keterangan) {
-      return fail(400, { errorKasRw: 'Nominal dan keterangan wajib diisi.' });
-    }
+    const isi = await bacaFormKas(formData);
+    if ('error' in isi) return fail(400, { errorKasRw: isi.error });
 
     const [rwData] = await db.select().from(rw).limit(1);
     const buktiFile = formData.get('buktiFile') as File | null;
@@ -286,14 +328,10 @@ export const actions: Actions = {
       }
     }
 
-    const operator = locals.user?.name ?? locals.user?.id ?? 'Bendahara RW';
+    const operator = locals.user?.name ?? locals.user?.id ?? 'Pengurus RW';
 
     await db.insert(transaksiKas).values({
-      jenis,
-      nominal,
-      keterangan,
-      kategoriId,
-      tanggal,
+      ...isi,
       bukti: buktiPath,
       dicatatOleh: operator,
       rwId: rwData?.id ?? 1
@@ -308,11 +346,11 @@ export const actions: Actions = {
       return fail(403, { errorKasRw: 'Hanya Pengurus RW yang dapat membatalkan Kas RW.' });
     }
     const formData = await request.formData();
-    const id = Number(formData.get('transaksiId'));
+    const id = bacaId(formData.get('transaksiId'));
     const alasan = String(formData.get('alasan') || 'Koreksi pembukuan kas RW').trim();
     const operator = locals.user?.name ?? locals.user?.id ?? 'Pengurus RW';
 
-    if (!Number.isInteger(id) || id <= 0) {
+    if (!id) {
       return fail(400, { errorKasRw: 'ID transaksi tidak valid.' });
     }
     const [lama] = await db
@@ -322,6 +360,19 @@ export const actions: Actions = {
       .limit(1);
     if (!lama) return fail(404, { errorKasRw: 'Transaksi tidak ditemukan.' });
     if (lama.dibatalkan) return fail(400, { errorKasRw: 'Transaksi sudah dibatalkan.' });
+
+    // Setoran punya dua sisi (kas RT keluar, kas RW masuk). Membatalkan satu
+    // sisi saja membuat kedua buku tidak cocok.
+    const [setoran] = await db
+      .select({ id: setoranRt.id })
+      .from(setoranRt)
+      .where(eq(setoranRt.transaksiRwId, id))
+      .limit(1);
+    if (setoran) {
+      return fail(400, {
+        errorKasRw: 'Transaksi ini berasal dari setoran RT. Batalkan dari halaman Setoran RT.'
+      });
+    }
 
     await db
       .update(transaksiKas)
@@ -339,19 +390,13 @@ export const actions: Actions = {
   tambahKasRt: async ({ request, locals }) => {
     requirePermission(locals, 'kas', 'create');
     const formData = await request.formData();
-    const rtId = Number(formData.get('rtId'));
-    const namaKas = String(formData.get('namaKas') || 'Kas Sosial Kematian').trim();
-    const jenis = String(formData.get('jenis')) as 'pemasukan' | 'pengeluaran';
-    const nominal = Number(formData.get('nominal'));
-    const keterangan = String(formData.get('keterangan') || '').trim();
-    const kategoriId = formData.get('kategoriId') ? Number(formData.get('kategoriId')) : null;
-    const tanggal = String(formData.get('tanggal') || new Date().toISOString().slice(0, 10));
-
-    if (!rtId || !nominal || nominal <= 0 || !keterangan) {
-      return fail(400, { errorKasRt: 'RT, nominal, dan keterangan wajib diisi.' });
-    }
+    const rtId = bacaId(formData.get('rtId'));
+    const namaKas = String(formData.get('namaKas') || 'Kas Sosial Kematian').trim().slice(0, 100);
+    if (!rtId) return fail(400, { errorKasRt: 'RT, nominal, dan keterangan wajib diisi.' });
 
     requireRtAccess(scopeFromRole(locals), rtId);
+    const isi = await bacaFormKas(formData);
+    if ('error' in isi) return fail(400, { errorKasRt: isi.error });
 
     const buktiFile = formData.get('buktiFile') as File | null;
     let buktiPath: string | null = null;
@@ -365,19 +410,16 @@ export const actions: Actions = {
       }
     }
 
-    const operator = locals.user?.name ?? locals.user?.id ?? `Bendahara RT`;
+    const operator = locals.user?.name ?? locals.user?.id ?? 'Pengurus RT';
 
     await db.insert(transaksiKasRt).values({
+      ...isi,
       rtId,
       namaKas,
-      jenis,
-      nominal,
-      keterangan,
-      kategoriId,
-      tanggal,
       bukti: buktiPath,
       dicatatOleh: operator,
-      metodePembayaran: String(formData.get('metodePembayaran') || 'tunai')
+      // Transaksi Midtrans hanya dibuat lewat API charge, bukan form manual ini.
+      metodePembayaran: 'tunai'
     });
 
     return { successKasRt: true };
@@ -386,7 +428,7 @@ export const actions: Actions = {
   batalkanKasRt: async ({ request, locals }) => {
     requirePermission(locals, 'kas', 'update');
     const formData = await request.formData();
-    const id = Number(formData.get('transaksiId'));
+    const id = bacaId(formData.get('transaksiId'));
     const alasan = String(formData.get('alasan') || 'Koreksi pembukuan kas RT').trim();
     const operator = locals.user?.name ?? locals.user?.id ?? 'Pengurus RW';
 
@@ -405,6 +447,21 @@ export const actions: Actions = {
     }
 
     requireRtAccess(scopeFromRole(locals), transaksi.rtId);
+
+    if (transaksi.dibatalkan) {
+      return fail(400, { errorKasRt: 'Transaksi sudah dibatalkan.' });
+    }
+
+    const [setoran] = await db
+      .select({ id: setoranRt.id })
+      .from(setoranRt)
+      .where(eq(setoranRt.transaksiRtId, id))
+      .limit(1);
+    if (setoran) {
+      return fail(400, {
+        errorKasRt: 'Transaksi ini berasal dari setoran ke RW. Batalkan dari halaman Setoran RT.'
+      });
+    }
 
     if (
       transaksi.metodePembayaran === 'midtrans' &&
@@ -437,7 +494,7 @@ export const actions: Actions = {
       });
     }
     const formData = await request.formData();
-    const rtId = Number(formData.get('rtId'));
+    const rtId = bacaId(formData.get('rtId'));
     const periode = String(formData.get('periode') || '').trim();
     const rawJumlah = formData.get('jumlahKkDisetor');
     const jumlahKkDisetor = rawJumlah && String(rawJumlah).trim() !== '' ? Number(rawJumlah) : null;
@@ -445,17 +502,17 @@ export const actions: Actions = {
     if (!rtId) {
       return fail(400, { errorSetoran: 'Pilih RT yang menyetor.' });
     }
-    if (!periode || !/^\d{4}-\d{2}$/.test(periode)) {
+    if (!skemaPeriode.safeParse(periode).success) {
       return fail(400, { errorSetoran: 'Periode iuran wajib diisi dengan format YYYY-MM (misal: 2026-10).' });
     }
-    if (jumlahKkDisetor !== null && (isNaN(jumlahKkDisetor) || jumlahKkDisetor < 1)) {
-      return fail(400, { errorSetoran: 'Jumlah KK yang disetor harus berupa angka positif minimal 1.' });
+    if (jumlahKkDisetor !== null && (!Number.isInteger(jumlahKkDisetor) || jumlahKkDisetor < 1)) {
+      return fail(400, { errorSetoran: 'Jumlah KK yang disetor harus berupa bilangan bulat minimal 1.' });
     }
 
     requireRtAccess(scopeFromRole(locals), rtId);
 
     // Ambil tagihan yang belum lunas di RT tersebut dengan urutan deterministik (nomor KK lalu ID tagihan)
-    const baseQuery = db
+    const semuaBelumLunas = await db
       .select({ id: tagihan.id, nominal: tagihan.nominal, noKk: kk.noKk })
       .from(tagihan)
       .innerJoin(kk, eq(tagihan.kkId, kk.id))
@@ -468,13 +525,17 @@ export const actions: Actions = {
       )
       .orderBy(kk.noKk, tagihan.id);
 
-    const tagihanBelumLunas = jumlahKkDisetor ? await baseQuery.limit(jumlahKkDisetor) : await baseQuery;
+    // Batasnya jumlah KK, bukan jumlah tagihan: satu KK bisa punya beberapa jenis iuran.
+    const kkDisetor = new Set(
+      [...new Set(semuaBelumLunas.map((t) => t.noKk))].slice(0, jumlahKkDisetor ?? undefined)
+    );
+    const tagihanBelumLunas = semuaBelumLunas.filter((t) => kkDisetor.has(t.noKk));
 
     if (tagihanBelumLunas.length === 0) {
       return fail(400, { errorSetoran: `Tidak ada tagihan 'belum_bayar' untuk RT ini pada periode ${periode}.` });
     }
 
-    const operator = locals.user?.name ?? locals.user?.id ?? 'Bendahara RT';
+    const operator = locals.user?.name ?? locals.user?.id ?? 'Pengurus RW';
     const nowIso = new Date().toISOString();
 
     // Setoran RT adalah uang yang MASUK ke kas RW. Tanpa baris ini, tagihan
@@ -519,34 +580,45 @@ export const actions: Actions = {
 
     // Satu transaksi DB: kalau satu baris gagal, jangan sampai tagihan sudah
     // "lunas" tapi catatan pembayarannya tidak tersimpan.
-    await db.transaction(async (tx) => {
-      for (const item of tagihanBelumLunas) {
-        await tx
-          .update(tagihan)
-          .set({ status: 'lunas' })
-          .where(eq(tagihan.id, item.id));
+    try {
+      await db.transaction(async (tx) => {
+        for (const item of tagihanBelumLunas) {
+          const [dilunasi] = await tx
+            .update(tagihan)
+            .set({ status: 'lunas' })
+            .where(and(eq(tagihan.id, item.id), eq(tagihan.status, 'belum_bayar')))
+            .returning({ id: tagihan.id });
+          // Sudah dibayar lewat jalur lain sejak daftar dibaca: batalkan semuanya
+          // supaya total setoran tidak memuat uang yang sama dua kali.
+          if (!dilunasi) throw new TagihanBerubah();
 
-        await tx.insert(pembayaran).values({
-          tagihanId: item.id,
-          jumlah: item.nominal,
-          metodeBayar: 'tunai',
-          referensi: `REKAP-RT-${rtId}-${periode}`,
-          catatan: `Setoran kolektif rekap iuran warga RT (KK: ${item.noKk})`,
-          dibayarPada: nowIso,
-          dicatatOleh: operator
+          await tx.insert(pembayaran).values({
+            tagihanId: item.id,
+            jumlah: item.nominal,
+            metodeBayar: 'tunai',
+            referensi: `${AWALAN_REKAP_RT}${rtId}-${periode}`,
+            catatan: `Setoran kolektif rekap iuran warga RT (KK: ${item.noKk})`,
+            dibayarPada: nowIso,
+            dicatatOleh: operator
+          });
+        }
+
+        await tx.insert(transaksiKas).values({
+          jenis: 'pemasukan',
+          nominal: totalSetoran,
+          keterangan: `Setoran iuran RT ${nomorRtLabel} periode ${periode} (${kkDisetor.size} KK)`,
+          kategoriId,
+          tanggal: tanggalWib(),
+          dicatatOleh: operator,
+          rwId: rwData.id
         });
-      }
-
-      await tx.insert(transaksiKas).values({
-        jenis: 'pemasukan',
-        nominal: totalSetoran,
-        keterangan: `Setoran iuran RT ${nomorRtLabel} periode ${periode} (${tagihanBelumLunas.length} KK)`,
-        kategoriId,
-        tanggal: nowIso.slice(0, 10),
-        dicatatOleh: operator,
-        rwId: rwData.id
       });
-    });
+    } catch (err) {
+      if (err instanceof TagihanBerubah) {
+        return fail(409, { errorSetoran: 'Ada tagihan yang baru saja dibayar. Muat ulang lalu coba lagi.' });
+      }
+      throw err;
+    }
 
     return { successSetoran: true, jumlahTersetor: tagihanBelumLunas.length };
   },
@@ -564,6 +636,12 @@ export const actions: Actions = {
 
     if (!nama) {
       return fail(400, { errorKategori: 'Nama kategori wajib diisi.' });
+    }
+    if (nama.length > 100) {
+      return fail(400, { errorKategori: 'Nama kategori maksimal 100 karakter.' });
+    }
+    if (!JENIS_KAS.includes(jenis) || !['semua', 'rw', 'rt'].includes(scope)) {
+      return fail(400, { errorKategori: 'Jenis atau cakupan kategori tidak valid.' });
     }
 
     const [rwData] = await db.select().from(rw).limit(1);
@@ -584,7 +662,7 @@ export const actions: Actions = {
       return fail(403, { errorHapusKategori: 'Hanya Pengurus RW yang dapat mengelola kategori kas.' });
     }
     const formData = await request.formData();
-    const id = Number(formData.get('id'));
+    const id = bacaId(formData.get('id'));
 
     if (!id) {
       return fail(400, { errorHapusKategori: 'ID kategori tidak valid.' });
@@ -618,7 +696,8 @@ export const actions: Actions = {
     try {
       await db.delete(kategoriKas).where(eq(kategoriKas.id, id));
       return { successHapusKategori: true };
-    } catch (err: any) {
+    } catch (err) {
+      if (!galatRelasi(err)) throw err;
       return fail(400, {
         errorHapusKategori: 'Gagal menghapus kategori: terdapat data yang terkait pada database.'
       });

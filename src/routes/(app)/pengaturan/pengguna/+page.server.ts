@@ -7,6 +7,8 @@ import { z } from 'zod';
 import { permissionsOf, requirePermission } from '$lib/server/rbac';
 import { normalizeRole } from '$lib/server/guard';
 import { LABEL_AKSI, MODUL, normalisasiIzin, PERAN_DEFAULT, type Izin } from '$lib/akses';
+import { AkunError, buatAkunWarga, pesanAuth } from '$lib/server/akun';
+import { bacaId, galatRelasi } from '$lib/server/input';
 import type { PageServerLoad, Actions } from './$types';
 
 const POLA_SLUG = /^[a-z0-9][a-z0-9_-]*$/;
@@ -63,17 +65,41 @@ function metaDariForm(formData: FormData): { data?: { label: string; deskripsi: 
   };
 }
 
-function pesanError(err: unknown, fallback: string): string {
-  if (err && typeof err === 'object') {
-    const body = (err as { body?: { message?: string } }).body;
-    if (body?.message) return body.message;
-    const message = (err as { message?: string }).message;
-    if (message) return message;
-  }
-  return fallback;
+/** Peran yang benar-benar terdaftar di tabel `peran`. */
+async function peranAda(nama: string): Promise<boolean> {
+  const [baris] = await db
+    .select({ id: peran.id })
+    .from(peran)
+    .where(eq(peran.nama, nama))
+    .limit(1);
+  return Boolean(baris);
 }
 
-export const load: PageServerLoad = async ({ locals, request }) => {
+/**
+ * Simpan slug peran ke akun.
+ *
+ * Tidak lewat `auth.api.setRole`: plugin Better Auth hanya mengenal tiga peran
+ * bawaan, sehingga peran yang dibuat di halaman Peran & Izin selalu ditolak.
+ * Sumber kebenaran peran adalah tabel `peran`; izin pemanggil sudah diperiksa.
+ */
+async function simpanPeran(userId: string, role: string): Promise<boolean> {
+  const hasil = await db.execute(
+    sql`UPDATE "user" SET role = ${role}, "updatedAt" = now() WHERE id = ${userId}`
+  );
+  return (hasil.rowCount ?? 0) > 0;
+}
+
+/** Peran akun saat ini, atau null kalau akunnya tidak ada. */
+async function peranAkun(userId: string): Promise<string[] | null> {
+  const { rows } = await db.execute<{ role: string | null }>(
+    sql`SELECT role FROM "user" WHERE id = ${userId}`
+  );
+  return rows[0] ? normalizeRole(rows[0].role) : null;
+}
+
+const PESAN_AKUN_RW = 'Akun Pengurus RW tidak bisa diubah menjadi peran lain atau dihapus dari sini.';
+
+export const load: PageServerLoad = async ({ locals }) => {
   const izin = permissionsOf(locals);
   const bisaKelolaUser = izin.can('user', 'list');
   const bisaKelolaPeran = izin.can('peran', 'read');
@@ -111,11 +137,12 @@ export const load: PageServerLoad = async ({ locals, request }) => {
 
   if (bisaKelolaUser) {
     try {
-      const hasil = await auth.api.listUsers({
-        query: { limit: 200, sortBy: 'createdAt', sortDirection: 'desc' },
-        headers: request.headers
-      });
-      daftarUser = hasil.users;
+      // Dibaca langsung: izin sudah diperiksa lewat tabel `peran`, sedangkan
+      // `auth.api.listUsers` menolak semua peran selain `pengurus_rw`.
+      const { rows } = await db.execute<(typeof daftarUser)[number]>(
+        sql`SELECT id, name, email, role, "createdAt" FROM "user" ORDER BY "createdAt" DESC`
+      );
+      daftarUser = rows;
       for (const u of daftarUser) {
         const slugs = normalizeRole(u.role);
         for (const slug of slugs) {
@@ -123,7 +150,8 @@ export const load: PageServerLoad = async ({ locals, request }) => {
         }
       }
     } catch (err) {
-      errorUser = pesanError(err, 'Gagal memuat daftar pengguna.');
+      console.error('[pengguna] gagal memuat daftar:', err);
+      errorUser = 'Gagal memuat daftar pengguna.';
     }
 
     daftarRt = await db.select({ id: rt.id, nomor: rt.nomor }).from(rt).orderBy(rt.nomor);
@@ -203,27 +231,35 @@ export const actions: Actions = {
       return fail(400, { error: hasil.error.issues[0]?.message ?? 'Data akun tidak valid.' });
     }
 
-    const wargaId = hasil.data.wargaId ? Number(hasil.data.wargaId) : null;
-    const role = wargaId ? 'warga' : hasil.data.role;
+    const wargaId = hasil.data.wargaId ? bacaId(hasil.data.wargaId) : 0;
+    const { email, password, name, role } = hasil.data;
 
     try {
-      const userBaru = await auth.api.createUser({
-        body: {
-          email: hasil.data.email,
-          password: hasil.data.password,
-          name: hasil.data.name,
-          role: role as any
-        },
-        headers: request.headers
-      });
-
-      if (wargaId && userBaru?.user?.id) {
-        await db.update(warga).set({ userId: userBaru.user.id }).where(eq(warga.id, wargaId));
+      // Akun yang ditautkan ke data warga selalu berperan Warga.
+      if (wargaId) {
+        const [ada] = await db
+          .select({ id: warga.id })
+          .from(warga)
+          .where(eq(warga.id, wargaId))
+          .limit(1);
+        if (!ada) return fail(404, { error: 'Data warga tidak ditemukan.' });
+        await buatAkunWarga({ wargaId, nama: name, email, password });
+        return { sukses: `Akun ${email} berhasil dibuat.` };
       }
 
-      return { sukses: `Akun ${hasil.data.email} berhasil dibuat.` };
+      if (!(await peranAda(role))) return fail(400, { error: 'Role tidak ditemukan.' });
+
+      // Dibuat sebagai warga (tanpa hak apa pun di dashboard), baru dinaikkan:
+      // lihat catatan di `simpanPeran`.
+      const { user } = await auth.api.createUser({
+        body: { email, password, name, role: 'warga' }
+      });
+      await simpanPeran(user.id, role);
+
+      return { sukses: `Akun ${email} berhasil dibuat.` };
     } catch (err) {
-      return fail(400, { error: pesanError(err, 'Gagal membuat akun.') });
+      if (err instanceof AkunError) return fail(400, { error: err.message });
+      return fail(400, { error: pesanAuth(err, 'Gagal membuat akun.') });
     }
   },
 
@@ -236,33 +272,45 @@ export const actions: Actions = {
     if (!userId || !role) {
       return fail(400, { error: 'ID pengguna dan role wajib diisi.' });
     }
+    if (!(await peranAda(role))) return fail(400, { error: 'Role tidak ditemukan.' });
 
-    try {
-      await auth.api.setRole({
-        body: { userId, role: role as any },
-        headers: request.headers
-      });
-      return { sukses: 'Role pengguna diperbarui.' };
-    } catch (err) {
-      return fail(400, { error: pesanError(err, 'Gagal mengubah role.') });
+    const lama = await peranAkun(userId);
+    if (!lama) return fail(404, { error: 'Pengguna tidak ditemukan.' });
+    // UI sudah menyembunyikan tombolnya; server ikut menolak supaya RW tidak
+    // bisa kehilangan akun pengelola terakhirnya.
+    if (lama.includes('pengurus_rw') && role !== 'pengurus_rw') {
+      return fail(400, { error: PESAN_AKUN_RW });
     }
+
+    await simpanPeran(userId, role);
+    // Penugasan RT hanya bermakna untuk Pengurus RT.
+    if (role !== 'pengurus_rt') await db.delete(petugasRt).where(eq(petugasRt.userId, userId));
+    return { sukses: 'Role pengguna diperbarui.' };
   },
 
   aturRt: async ({ request, locals }) => {
     requirePermission(locals, 'user', 'set-role');
     const formData = await request.formData();
     const userId = String(formData.get('userId') ?? '');
-    const rtId = Number(formData.get('rtId'));
+    const rtId = bacaId(formData.get('rtId'));
 
-    if (!userId || !Number.isInteger(rtId) || rtId <= 0) {
+    if (!userId || !rtId) {
       return fail(400, { error: 'Pengguna dan RT wajib dipilih.' });
     }
 
-    const [ada] = await db.select({ id: petugasRt.id }).from(petugasRt).where(eq(petugasRt.userId, userId));
-    if (ada) {
-      await db.update(petugasRt).set({ rtId }).where(eq(petugasRt.userId, userId));
-    } else {
-      await db.insert(petugasRt).values({ userId, rtId });
+    if (!(await peranAkun(userId))) return fail(404, { error: 'Pengguna tidak ditemukan.' });
+
+    try {
+      await db
+        .insert(petugasRt)
+        .values({ userId, rtId })
+        .onConflictDoUpdate({
+          target: petugasRt.userId,
+          set: { rtId, updatedAt: new Date().toISOString() }
+        });
+    } catch (err) {
+      if (!galatRelasi(err)) throw err;
+      return fail(400, { error: 'RT yang dipilih tidak ditemukan.' });
     }
 
     return { sukses: 'Penugasan RT disimpan.' };
@@ -285,18 +333,35 @@ export const actions: Actions = {
     requirePermission(locals, 'user', 'set-role');
     const formData = await request.formData();
     const userId = String(formData.get('userId') ?? '');
-    const wargaId = Number(formData.get('wargaId'));
+    const wargaId = bacaId(formData.get('wargaId'));
 
-    if (!userId || !Number.isInteger(wargaId) || wargaId <= 0) {
+    if (!userId || !wargaId) {
       return fail(400, { error: 'Pengguna dan warga wajib dipilih.' });
     }
 
-    await db.update(warga).set({ userId: null }).where(eq(warga.userId, userId));
-    await db.update(warga).set({ userId }).where(eq(warga.id, wargaId));
+    const lama = await peranAkun(userId);
+    if (!lama) return fail(404, { error: 'Pengguna tidak ditemukan.' });
+    // Menautkan mengubah peran menjadi Warga, jadi akun Pengurus RW tidak boleh.
+    if (lama.includes('pengurus_rw')) return fail(400, { error: PESAN_AKUN_RW });
 
-    try {
-      await auth.api.setRole({ body: { userId, role: 'warga' }, headers: request.headers });
-    } catch {}
+    const [target] = await db
+      .select({ userId: warga.userId })
+      .from(warga)
+      .where(eq(warga.id, wargaId))
+      .limit(1);
+    if (!target) return fail(404, { error: 'Data warga tidak ditemukan.' });
+    if (target.userId && target.userId !== userId) {
+      return fail(400, { error: 'Warga ini sudah tertaut ke akun lain. Lepas tautannya dulu.' });
+    }
+
+    await db.transaction(async (tx) => {
+      await tx.update(warga).set({ userId: null }).where(eq(warga.userId, userId));
+      await tx.update(warga).set({ userId }).where(eq(warga.id, wargaId));
+      await tx.delete(petugasRt).where(eq(petugasRt.userId, userId));
+      await tx.execute(
+        sql`UPDATE "user" SET role = 'warga', "updatedAt" = now() WHERE id = ${userId}`
+      );
+    });
 
     return { sukses: 'Akun berhasil ditautkan ke data warga.' };
   },
@@ -304,9 +369,9 @@ export const actions: Actions = {
   lepas: async ({ request, locals }) => {
     requirePermission(locals, 'user', 'set-role');
     const formData = await request.formData();
-    const wargaId = Number(formData.get('wargaId'));
+    const wargaId = bacaId(formData.get('wargaId'));
 
-    if (!Number.isInteger(wargaId) || wargaId <= 0) {
+    if (!wargaId) {
       return fail(400, { error: 'ID warga tidak valid.' });
     }
 
@@ -323,14 +388,21 @@ export const actions: Actions = {
       return fail(400, { error: 'ID pengguna tidak valid.' });
     }
 
-    try {
-      await db.update(warga).set({ userId: null }).where(eq(warga.userId, userId));
-      await db.delete(petugasRt).where(eq(petugasRt.userId, userId));
-      await auth.api.removeUser({ body: { userId }, headers: request.headers });
-      return { sukses: 'Pengguna dihapus.' };
-    } catch (err) {
-      return fail(400, { error: pesanError(err, 'Gagal menghapus pengguna.') });
+    const lama = await peranAkun(userId);
+    if (!lama) return fail(404, { error: 'Pengguna tidak ditemukan.' });
+    if (lama.includes('pengurus_rw')) return fail(400, { error: PESAN_AKUN_RW });
+
+    if (userId === locals.user?.id) {
+      return fail(400, { error: 'Anda tidak bisa menghapus akun sendiri.' });
     }
+
+    // Sesi & kredensial ikut terhapus (ON DELETE CASCADE).
+    await db.transaction(async (tx) => {
+      await tx.update(warga).set({ userId: null }).where(eq(warga.userId, userId));
+      await tx.delete(petugasRt).where(eq(petugasRt.userId, userId));
+      await tx.execute(sql`DELETE FROM "user" WHERE id = ${userId}`);
+    });
+    return { sukses: 'Pengguna dihapus.' };
   },
 
   // ─── PERAN ACTIONS ───
@@ -339,7 +411,7 @@ export const actions: Actions = {
     const formData = await request.formData();
     const nama = String(formData.get('nama') ?? '').trim().toLowerCase();
 
-    if (!nama || !POLA_SLUG.test(nama)) {
+    if (!nama || nama.length > 40 || !POLA_SLUG.test(nama)) {
       return fail(400, { error: 'Slug peran tidak valid.' });
     }
 
@@ -366,9 +438,9 @@ export const actions: Actions = {
   ubahPeran: async ({ request, locals }) => {
     requirePermission(locals, 'peran', 'update');
     const formData = await request.formData();
-    const id = Number(formData.get('id'));
+    const id = bacaId(formData.get('id'));
 
-    if (!Number.isInteger(id) || id <= 0) return fail(400, { error: 'ID peran tidak valid.' });
+    if (!id) return fail(400, { error: 'ID peran tidak valid.' });
 
     const [baris] = await db.select().from(peran).where(eq(peran.id, id)).limit(1);
     if (!baris) return fail(404, { error: 'Peran tidak ditemukan.' });
@@ -391,13 +463,23 @@ export const actions: Actions = {
   hapusPeran: async ({ request, locals }) => {
     requirePermission(locals, 'peran', 'delete');
     const formData = await request.formData();
-    const id = Number(formData.get('id'));
+    const id = bacaId(formData.get('id'));
 
-    if (!Number.isInteger(id) || id <= 0) return fail(400, { error: 'ID peran tidak valid.' });
+    if (!id) return fail(400, { error: 'ID peran tidak valid.' });
 
     const [baris] = await db.select().from(peran).where(eq(peran.id, id)).limit(1);
     if (!baris) return fail(404, { error: 'Peran tidak ditemukan.' });
     if (baris.superadmin || baris.sistem) return fail(403, { error: 'Peran bawaan sistem tidak bisa dihapus.' });
+
+    // Akun dengan peran yang sudah tidak ada kehilangan semua akses tanpa pesan.
+    const { rows: pemakai } = await db.execute<{ jumlah: number }>(
+      sql`SELECT count(*) AS jumlah FROM "user" WHERE ${baris.nama} = ANY(string_to_array(replace(role, ' ', ''), ','))`
+    );
+    if (Number(pemakai[0]?.jumlah ?? 0) > 0) {
+      return fail(400, {
+        error: `Peran "${baris.label}" masih dipakai pengguna. Pindahkan penggunanya ke peran lain dulu.`
+      });
+    }
 
     await db.delete(peran).where(eq(peran.id, id));
     return { sukses: `Peran "${baris.label}" dihapus.` };

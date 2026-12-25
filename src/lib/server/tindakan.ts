@@ -14,7 +14,7 @@ import { and, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 import { permissionsOf } from '$lib/server/rbac';
 import { scopeFromRole, visibleRt, type DataScope } from '$lib/server/scope';
 import { hitungSetoranRt, sisaPorsi } from '$lib/server/setoran';
-import { formatRupiah } from '$lib/format';
+import { formatRupiah, periodeWib, labelPeriode } from '$lib/format';
 
 /**
  * Daftar pekerjaan yang menunggu pengurus.
@@ -40,20 +40,10 @@ function filterRt(scope: DataScope) {
   return sql`0 = 1`;
 }
 
-/** Periode `YYYY-MM` bulan sebelum `tanggal`. */
+/** Periode `YYYY-MM` bulan sebelum `tanggal`, menurut kalender WIB. */
 export function periodeBulanLalu(tanggal = new Date()): string {
-  const d = new Date(Date.UTC(tanggal.getUTCFullYear(), tanggal.getUTCMonth() - 1, 1));
-  return d.toISOString().slice(0, 7);
-}
-
-const NAMA_BULAN = [
-  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
-];
-
-export function labelPeriode(periode: string): string {
-  const [tahun, bulan] = periode.split('-').map(Number);
-  return `${NAMA_BULAN[(bulan ?? 1) - 1] ?? periode} ${tahun}`;
+  const [tahun, bulan] = periodeWib(tanggal).split('-').map(Number);
+  return new Date(Date.UTC(tahun, bulan - 2, 1)).toISOString().slice(0, 7);
 }
 
 export async function hitungTindakan(locals: App.Locals): Promise<TindakanItem[]> {
@@ -189,14 +179,4 @@ export async function hitungTindakan(locals: App.Locals): Promise<TindakanItem[]
   }
 
   return hasil;
-}
-
-/** Jumlah KK yang punya tagihan belum dibayar, dipakai dashboard. */
-export async function hitungKkMenunggak(scope: DataScope): Promise<number> {
-  const [row] = await db
-    .select({ jumlah: sql<number>`count(distinct ${tagihan.kkId})` })
-    .from(tagihan)
-    .innerJoin(kk, eq(tagihan.kkId, kk.id))
-    .where(and(eq(tagihan.status, 'belum_bayar'), filterRt(scope)));
-  return Number(row?.jumlah ?? 0);
 }

@@ -8,21 +8,19 @@ import {
   paketIuranItem,
   rt
 } from '$lib/server/db/schema';
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, or } from 'drizzle-orm';
 import { fail } from '@sveltejs/kit';
 import { z } from 'zod';
 import { requirePermission } from '$lib/server/rbac';
 import { requireScope, scopeFromRole, visibleRt } from '$lib/server/scope';
 import { bolehDitagihKeRt, jatuhTempoPeriode, kkAktifDari } from '$lib/server/iuran';
+import { idOpsional } from '$lib/server/iuran-schema';
+import { skemaPeriode } from '$lib/server/input';
+import { simpanTagihanBaru } from '$lib/server/tagihan-bulanan';
 import type { PageServerLoad, Actions } from './$types';
 
-const idOpsional = z.preprocess(
-  (nilai) => (nilai === '' || nilai === null || nilai === undefined ? undefined : nilai),
-  z.coerce.number().int().positive().optional()
-);
-
 const generateSchema = z.object({
-  periode: z.string().regex(/^\d{4}-\d{2}$/, 'Periode harus format YYYY-MM'),
+  periode: skemaPeriode,
   rtId: idOpsional,
   paketId: idOpsional,
   jenisIds: z.array(z.coerce.number().int().positive()).default([])
@@ -34,6 +32,12 @@ export const load: PageServerLoad = async ({ locals }) => {
   const semuaJenis = await db
     .select()
     .from(jenisIuran)
+    // Pengurus RT tidak melihat jenis iuran milik RT lain.
+    .where(
+      scope.kind === 'rt'
+        ? or(isNull(jenisIuran.rtId), eq(jenisIuran.rtId, scope.rtId))
+        : undefined
+    )
     .orderBy(asc(jenisIuran.id));
 
   const semuaPaket = await db
@@ -144,6 +148,16 @@ export const actions: Actions = {
       });
     }
 
+    // Jenis milik satu RT tidak bisa ditagihkan ke RT lain.
+    const milikRtLain = jenisTerpilih.filter(
+      (j) => rtTarget !== null && j.rtId !== null && j.rtId !== rtTarget
+    );
+    if (milikRtLain.length > 0) {
+      return fail(400, {
+        error: `Jenis berikut milik RT lain: ${milikRtLain.map((j) => j.nama).join(', ')}.`
+      });
+    }
+
     // ── 2. Kumpulkan KK aktif (punya minimal satu warga aktif) ──────────────
     const barisWarga = await db
       .select({ kkId: kk.id, rtId: kk.rtId, aktif: warga.aktif })
@@ -169,9 +183,9 @@ export const actions: Actions = {
     const kunciAda = new Set(sudahAda.map((t) => `${t.kkId}-${t.jenisIuranId}`));
     const jatuhTempo = jatuhTempoPeriode(periode);
 
-    const barisBaru = [...kkAktif.keys()].flatMap((kkId) =>
+    const kandidat = [...kkAktif].flatMap(([kkId, rtId]) =>
       jenisTerpilih
-        .filter((jenis) => !kunciAda.has(`${kkId}-${jenis.id}`))
+        .filter((jenis) => jenis.rtId === null || jenis.rtId === rtId)
         .map((jenis) => ({
           kkId,
           jenisIuranId: jenis.id,
@@ -182,14 +196,11 @@ export const actions: Actions = {
           jatuhTempo
         }))
     );
+    const barisBaru = kandidat.filter((row) => !kunciAda.has(`${row.kkId}-${row.jenisIuranId}`));
 
-    // Pecah insert agar tidak menabrak batas jumlah parameter query.
-    for (let i = 0; i < barisBaru.length; i += 100) {
-      await db.insert(tagihan).values(barisBaru.slice(i, i + 100)).onConflictDoNothing();
-    }
+    const dibuat = await simpanTagihanBaru(barisBaru);
 
     // ── 4. Ringkasan untuk ditampilkan kembali ke pengguna ──────────────────
-    const kandidat = kkAktif.size * jenisTerpilih.length;
     const totalNominal = barisBaru.reduce((jumlah, row) => jumlah + row.nominal, 0);
     const totalPorsiRw = barisBaru.reduce((jumlah, row) => jumlah + row.porsiRw, 0);
 
@@ -199,8 +210,8 @@ export const actions: Actions = {
         rtTarget,
         jumlahKkAktif: kkAktif.size,
         jumlahJenis: jenisTerpilih.length,
-        dibuat: barisBaru.length,
-        dilewati: kandidat - barisBaru.length,
+        dibuat,
+        dilewati: kandidat.length - dibuat,
         totalNominal,
         totalPorsiRw
       }

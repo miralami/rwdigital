@@ -11,8 +11,12 @@ const ajukanSuratSchema = z.object({
   jenis: z.enum(['skck', 'sktm', 'domisili', 'usaha', 'umum'], {
     message: 'Pilih jenis surat yang valid'
   }),
-  keperluan: z.string().min(5, 'Keperluan harus diisi minimal 5 karakter'),
-  keterangan: z.string().optional()
+  keperluan: z
+    .string({ message: 'Keperluan wajib diisi' })
+    .trim()
+    .min(5, 'Keperluan harus diisi minimal 5 karakter')
+    .max(200, 'Keperluan maksimal 200 karakter'),
+  keterangan: z.string().trim().max(1000, 'Keterangan maksimal 1000 karakter').optional()
 });
 
 export const load: PageServerLoad = async ({ locals }) => {

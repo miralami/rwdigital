@@ -337,7 +337,7 @@ C('PT-07', 'Portal Warga', 'Pembaruan Data', 'Negatif', 'Ajukan pembaruan tanpa 
 
 C('PT-08', 'Portal Warga', 'Pembaruan Data', 'Positif', 'Ajukan pembaruan data warga valid',
   'Login warga, tidak ada permintaan aktif', ['Buka /portal/perbaruan', 'Ubah pekerjaan', 'Kirim'], 'Permintaan dibuat status diajukan',
-  async () => { const c = await makeCtx('warga@rw.id', 'warga123'); const r = await go(c, '/portal/perbaruan?/ajukan', 'POST', { pekerjaan: 'Karyawan Swasta' }); await c.dispose(); return { ok: isOk(r), evidence: `${r.status} ${payload(r).slice(0, 160)}` }; });
+  async () => { const c = await makeCtx('warga@rw.id', 'warga123'); const r = await go(c, '/portal/perbaruan?/ajukan', 'POST', { pekerjaan: 'Wiraswasta' }); await c.dispose(); return { ok: isOk(r), evidence: `${r.status} ${payload(r).slice(0, 160)}` }; });
 
 C('PT-09', 'Portal Warga', 'Pembaruan Data', 'Negatif', 'Ajukan pembaruan kedua saat masih ada yang aktif',
   'Sudah ada permintaan aktif dari PT-08', ['Kirim permintaan baru'], 'Ditolak 409, tunggu permintaan selesai',

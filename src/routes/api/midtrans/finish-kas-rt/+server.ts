@@ -5,19 +5,22 @@ import { transaksiKasRt } from '$lib/server/db/schema';
 import { eq } from 'drizzle-orm';
 import { checkMidtransTransactionStatus } from '$lib/server/midtrans';
 import { isStaff } from '$lib/server/guard';
+import { dibatalkanMenurut, statusDariMidtrans } from '$lib/server/pembayaran-online';
+import { can, izinEfektif } from '$lib/server/rbac';
+import { canAccessRt, scopeFromRole } from '$lib/server/scope';
 
 export const POST: RequestHandler = async ({ request, locals }) => {
   if (!locals.user) {
     return json({ success: false, error: 'Unauthorized: Sesi login diperlukan.' }, { status: 401 });
   }
 
-  if (!isStaff(locals)) {
+  if (!isStaff(locals) || !can(izinEfektif(locals), 'kas', 'create')) {
     return json({ success: false, error: 'Forbidden: hanya pengurus RW/RT yang boleh menyinkronkan status pembayaran.' }, { status: 403 });
   }
 
   try {
-    const body = await request.json();
-    const { orderId, paymentType } = body;
+    const body = (await request.json().catch(() => null)) ?? {};
+    const orderId = typeof body.orderId === 'string' ? body.orderId : '';
 
     if (!orderId) {
       return json({ success: false, error: 'Order ID wajib diisi.' }, { status: 400 });
@@ -31,6 +34,15 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 
     if (!existing) {
       return json({ success: false, error: 'Transaksi tidak ditemukan.' }, { status: 404 });
+    }
+
+    if (!canAccessRt(scopeFromRole(locals), existing.rtId)) {
+      return json({ success: false, error: 'Anda tidak punya akses ke data RT lain.' }, { status: 403 });
+    }
+
+    // Sudah lunas (mis. webhook lebih dulu tiba): tidak perlu dicek ulang.
+    if (existing.midtransStatus === 'settlement') {
+      return json({ success: true, status: 'settlement', isLunas: true });
     }
 
     // Verifikasi status riil ke server Midtrans
@@ -56,14 +68,9 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       }
     }
 
-    let statusFinal = checkRes.transactionStatus || 'pending';
-    if (statusFinal === 'capture') {
-      statusFinal = checkRes.fraudStatus === 'challenge' ? 'challenge' : 'settlement';
-    }
-
-    const typeStr = checkRes.paymentType || paymentType || existing.midtransPaymentType || 'midtrans';
+    const statusFinal = statusDariMidtrans(checkRes.transactionStatus, checkRes.fraudStatus);
+    const typeStr = checkRes.paymentType || existing.midtransPaymentType || 'midtrans';
     const isLunas = statusFinal === 'settlement';
-    const isBatal = statusFinal === 'cancel' || statusFinal === 'expire' || statusFinal === 'deny';
 
     await db
       .update(transaksiKasRt)
@@ -73,13 +80,13 @@ export const POST: RequestHandler = async ({ request, locals }) => {
         bukti: isLunas
           ? `Midtrans ${typeStr.toUpperCase()} (Lunas - ${orderId})`
           : `Midtrans ${typeStr.toUpperCase()} (${statusFinal} - ${orderId})`,
-        dibatalkan: isBatal
+        dibatalkan: dibatalkanMenurut(statusFinal, existing.dibatalkan)
       })
       .where(eq(transaksiKasRt.id, existing.id));
 
     return json({ success: true, status: statusFinal, isLunas });
-  } catch (err: any) {
+  } catch (err) {
     console.error('[Midtrans Finish Kas RT Error]:', err);
-    return json({ success: false, error: err?.message || 'Gagal menyelesaikan transaksi Midtrans' }, { status: 500 });
+    return json({ success: false, error: 'Gagal menyelesaikan transaksi Midtrans' }, { status: 500 });
   }
 };

@@ -4,6 +4,8 @@ import { eq } from 'drizzle-orm';
 import { fail } from '@sveltejs/kit';
 import { requirePermission } from '$lib/server/rbac';
 import { requireScope, scopeFromRole } from '$lib/server/scope';
+import { pisahBarisCsv } from '$lib/server/csv';
+import { tanggalValid } from '$lib/server/input';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async () => {
@@ -21,7 +23,8 @@ export const actions: Actions = {
       return fail(400, { error: 'Pilih berkas CSV untuk diimpor.' });
     }
 
-    const text = await file.text();
+    // BOM UTF-8 dari Excel akan menempel di nama kolom pertama bila tidak dibuang.
+    const text = (await file.text()).replace(/^\uFEFF/, '');
     const rawLines = text.split(/\r?\n/).filter((l) => l.trim().length > 0);
 
     if (rawLines.length <= 1) {
@@ -51,7 +54,7 @@ export const actions: Actions = {
       nomorRtTugas = rtTugas.nomor;
     }
 
-    const header = rawLines[0].toLowerCase().split(',').map((h) => h.trim().replace(/^["']|["']$/g, ''));
+    const header = pisahBarisCsv(rawLines[0].toLowerCase());
     const rows = rawLines.slice(1);
 
     let berhasilCount = 0;
@@ -59,7 +62,7 @@ export const actions: Actions = {
 
     for (let i = 0; i < rows.length; i++) {
       const lineNum = i + 2;
-      const cols = rows[i].split(',').map((c) => c.trim().replace(/^["']|["']$/g, ''));
+      const cols = pisahBarisCsv(rows[i]);
       if (cols.length < 4 || cols.every((c) => !c)) continue;
 
       const rowObj: Record<string, string> = {};
@@ -77,7 +80,7 @@ export const actions: Actions = {
       const agama = rowObj['agama'] || cols[7] || 'Islam';
       const statusPerkawinan = (rowObj['status_kawin'] || cols[8] || 'belum_kawin') as any;
       const statusHubunganKk = (rowObj['hubungan_kk'] || cols[9] || 'lainnya') as any;
-      const alamat = rowObj['alamat'] || cols[10] || 'Lingkungan RW 01';
+      const alamat = rowObj['alamat'] || cols[10] || `Lingkungan ${defaultRw.nama}`;
       // Nilai lama 'kontrak'/'kos' di file CSV lama dianggap 'sementara'.
       const statusHuniMentah = (rowObj['status_huni'] || cols[11] || 'tetap').trim().toLowerCase();
       const statusHuni: 'tetap' | 'sementara' = ['sementara', 'kontrak', 'kos'].includes(statusHuniMentah)
@@ -91,6 +94,29 @@ export const actions: Actions = {
 
       if (!/^\d{16}$/.test(noKk)) {
         errorList.push({ baris: lineNum, pesan: `No. KK "${noKk}" tidak valid (harus tepat 16 digit angka)` });
+        continue;
+      }
+
+      if (!nama) {
+        errorList.push({ baris: lineNum, pesan: 'Nama wajib diisi.' });
+        continue;
+      }
+
+      if (nama.length > 100 || tempatLahir.length > 100 || agama.length > 50 || alamat.length > 200) {
+        errorList.push({ baris: lineNum, pesan: 'Nama, tempat lahir, agama, atau alamat terlalu panjang.' });
+        continue;
+      }
+
+      if (!tanggalValid(tanggalLahir)) {
+        errorList.push({
+          baris: lineNum,
+          pesan: `Tanggal lahir "${tanggalLahir}" tidak valid (gunakan format YYYY-MM-DD)`
+        });
+        continue;
+      }
+
+      if (!Number.isInteger(nomorRt) || nomorRt < 1 || nomorRt > 99) {
+        errorList.push({ baris: lineNum, pesan: 'Nomor RT tidak valid (1 sampai 99).' });
         continue;
       }
 
@@ -170,8 +196,10 @@ export const actions: Actions = {
         });
 
         berhasilCount++;
-      } catch (err: any) {
-        errorList.push({ baris: lineNum, pesan: `Gagal menyimpan baris: ${err.message}` });
+      } catch (err) {
+        // Pesan driver memuat query beserta NIK, jadi hanya dicatat di log server.
+        console.error(`[impor] baris ${lineNum} gagal:`, err instanceof Error ? err.name : err);
+        errorList.push({ baris: lineNum, pesan: 'Gagal menyimpan baris ini.' });
       }
     }
 

@@ -56,12 +56,13 @@
   }
 </script>
 
+<div class="page-container">
 <!-- 1. Header & Actions -->
-<PageHeader title="Keluarga & Kependudukan" subtitle="Manajemen Kartu Keluarga (KK), data warga, dan rekapitulasi demografis.">
+<PageHeader title="Keluarga & kependudukan" subtitle="Manajemen Kartu Keluarga (KK), data warga, dan rekapitulasi demografis.">
   <div class="header-actions">
-    <a href="/kk/pembaruan" class="btn btn-secondary btn-notif">
+    <a href="/kk/pembaruan" class="btn btn-secondary">
       <ClipboardEdit size={16} />
-      <span>Permintaan Pembaruan</span>
+      <span>Permintaan pembaruan</span>
       {#if data.pembaruanCounts.pending > 0}
         <span class="badge-count count-pending">{data.pembaruanCounts.pending}</span>
       {/if}
@@ -110,11 +111,11 @@
   </div>
 
   <div class="dash-cols">
-    <Card title="Piramida Penduduk">
+    <Card title="Piramida penduduk">
       <PiramidaPenduduk data={data.demografi.piramidaUsia} />
     </Card>
 
-    <Card title="Distribusi Status Huni & Wilayah RT">
+    <Card title="Distribusi status huni & wilayah RT">
       <DistribusiHunian huni={data.demografi.huni} rekapRt={data.demografi.rekapRt} />
     </Card>
   </div>
@@ -134,7 +135,7 @@
     </div>
 
     <div class="filter-group">
-      <label for="filter-rt" class="filter-label">Filter RT:</label>
+      <label for="filter-rt">Wilayah</label>
       <select id="filter-rt" bind:value={filterRt} class="filter-select">
         <option value="semua">Semua RT ({data.semuaRt.length} RT)</option>
         {#each data.semuaRt as rtItem}
@@ -154,7 +155,7 @@
         {@const isOpen = expandedKk[k.id] ?? false}
         <div class="kk-card" class:expanded={isOpen}>
           <!-- Card Header (Baris KK) -->
-          <div class="kk-header" onclick={() => toggleKk(k.id)} role="button" tabindex="0" onkeydown={(e) => { if (e.key === 'Enter') toggleKk(k.id); }}>
+          <div class="kk-header" onclick={() => toggleKk(k.id)} role="button" tabindex="0" onkeydown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) toggleKk(k.id); }}>
             <button type="button" class="expand-btn" aria-label={isOpen ? 'Tutup daftar anggota' : 'Buka daftar anggota'}>
               {#if isOpen}
                 <ChevronDown size={18} />
@@ -185,7 +186,7 @@
           {#if isOpen}
             <div class="kk-body">
               <div class="table-wrap">
-                <table class="anggota-table">
+                <table>
                   <thead>
                     <tr>
                       <th>NIK</th>
@@ -212,13 +213,15 @@
                             <span class="badge variant-default">Nonaktif</span>
                           {/if}
                         </td>
-                        <td class="text-right aksi-cell">
-                          <a href="/kk/{a.id}" class="btn-icon" title="Detail Warga">
+                        <td>
+                          <div class="row-actions">
+                          <a href="/kk/{a.id}" class="btn btn-icon" title="Detail Warga" aria-label={`Detail ${a.nama}`}>
                             <Eye size={15} />
                           </a>
-                          <a href="/kk/{a.id}/edit" class="btn-icon" title="Edit Warga">
+                          <a href="/kk/{a.id}/edit" class="btn btn-icon" title="Edit Warga" aria-label={`Edit ${a.nama}`}>
                             <Pencil size={15} />
                           </a>
+                          </div>
                         </td>
                       </tr>
                     {/each}
@@ -232,59 +235,15 @@
     {/if}
   </div>
 </section>
+</div>
 
 <style>
-  .header-actions {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    flex-wrap: wrap;
-  }
-
-  .btn-notif {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-  }
-
-  .badge-count {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: var(--text-2xs);
-    font-weight: 700;
-    padding: 0.1rem 0.4rem;
-    border-radius: var(--radius-full);
-    line-height: 1;
-  }
-
-  .count-pending {
-    background: var(--color-warning-bg);
-    color: var(--color-warning);
-    border: 1px solid var(--color-warning);
-  }
-
-  .count-done {
-    background: var(--color-success-bg);
-    color: var(--color-success);
-    border: 1px solid var(--color-success);
-  }
 
   /* ─── Demografi Section ─── */
   .demografi-container {
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
-    margin-bottom: var(--space-6);
-    padding-bottom: var(--space-6);
-    border-bottom: 2px dashed var(--color-border);
-  }
-
-  .stats-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
-    gap: var(--space-3);
   }
 
   .dash-cols {
@@ -304,60 +263,6 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
-  }
-
-  .section-toolbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-4);
-    flex-wrap: wrap;
-  }
-
-  .search-box {
-    position: relative;
-    flex: 1 1 18rem;
-    max-width: 28rem;
-  }
-
-  .search-box :global(.search-icon) {
-    position: absolute;
-    left: var(--space-3);
-    top: 50%;
-    transform: translateY(-50%);
-    color: var(--color-text-muted);
-    pointer-events: none;
-  }
-
-  .search-input {
-    width: 100%;
-    padding: var(--space-2) var(--space-3) var(--space-2) 2.25rem;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    background: var(--color-surface);
-    color: var(--color-text);
-    font-size: var(--text-sm);
-  }
-
-  .filter-group {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-  }
-
-  .filter-label {
-    font-size: var(--text-sm);
-    font-weight: 500;
-    color: var(--color-text-muted);
-  }
-
-  .filter-select {
-    padding: var(--space-2) var(--space-3);
-    border-radius: var(--radius-md);
-    border: 1px solid var(--color-border);
-    background: var(--color-surface);
-    color: var(--color-text);
-    font-size: var(--text-sm);
   }
 
   /* ─── KK Cards List ─── */
@@ -391,21 +296,6 @@
     padding: var(--space-3) var(--space-4);
     cursor: pointer;
     user-select: none;
-  }
-
-  .expand-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 1.75rem;
-    height: 1.75rem;
-    padding: 0;
-    border: none;
-    background: var(--color-surface-muted);
-    border-radius: var(--radius-sm);
-    color: var(--color-text-muted);
-    cursor: pointer;
-    flex-shrink: 0;
   }
 
   .kk-main-info {
@@ -458,72 +348,8 @@
     padding: var(--space-3) var(--space-4);
   }
 
-  .table-wrap {
-    overflow-x: auto;
-  }
-
-  .anggota-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: var(--text-xs);
-  }
-
-  .anggota-table th,
-  .anggota-table td {
-    padding: var(--space-2) var(--space-3);
-    text-align: left;
-    border-bottom: 1px solid var(--color-border);
-  }
-
-  .anggota-table th {
-    font-weight: 600;
-    color: var(--color-text-muted);
-    text-transform: uppercase;
-    letter-spacing: var(--tracking-wide);
-    font-size: var(--text-2xs);
-  }
-
-  .anggota-table tbody tr:last-child td {
-    border-bottom: none;
-  }
-
-  .mono {
-    font-family: var(--font-mono, monospace);
-  }
-
   .font-medium {
     font-weight: 600;
-  }
-
-  .text-right {
-    text-align: right;
-  }
-
-  .aksi-cell {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: var(--space-1);
-  }
-
-  .btn-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 1.75rem;
-    height: 1.75rem;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--color-border);
-    background: var(--color-surface);
-    color: var(--color-text-muted);
-    text-decoration: none;
-    transition: all 0.15s ease;
-  }
-
-  .btn-icon:hover {
-    color: var(--color-brand-600);
-    border-color: var(--color-brand-300);
-    background: var(--color-brand-50);
   }
 
   .empty-state {

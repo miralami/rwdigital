@@ -4,6 +4,7 @@ import { desc, eq, isNull, or } from 'drizzle-orm';
 import { fail, redirect } from '@sveltejs/kit';
 import { requirePermission } from '$lib/server/rbac';
 import { requireScope, scopeFromRole } from '$lib/server/scope';
+import { bacaId } from '$lib/server/input';
 import type { PageServerLoad, Actions } from './$types';
 
 /** Pemetaan pengumuman yang boleh disentuh akun ini. */
@@ -40,6 +41,8 @@ export const load: PageServerLoad = async ({ locals }) => {
   return {
     semuaPengumuman: semuaPengumuman.map((p) => ({
       ...p,
+      // Pengurus RT hanya membaca pengumuman RW; tombol ubah disembunyikan.
+      bisaUbah: bolehUbah(scope, p),
       nomorRt: p.rtId ? (nomorRt.get(p.rtId) ?? null) : null
     }))
   };
@@ -50,7 +53,7 @@ export const actions: Actions = {
     requirePermission(locals, 'pengumuman', 'delete');
     const scope = requireScope(scopeFromRole(locals));
     const formData = await request.formData();
-    const id = Number(formData.get('id'));
+    const id = bacaId(formData.get('id'));
 
     if (!id) return fail(400, { error: 'ID pengumuman tidak valid.' });
 
@@ -69,7 +72,7 @@ export const actions: Actions = {
     requirePermission(locals, 'pengumuman', 'update');
     const scope = requireScope(scopeFromRole(locals));
     const formData = await request.formData();
-    const id = Number(formData.get('id'));
+    const id = bacaId(formData.get('id'));
 
     if (!id) return fail(400, { error: 'ID pengumuman tidak valid.' });
 

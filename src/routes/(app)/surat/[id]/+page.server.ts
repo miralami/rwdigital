@@ -9,7 +9,7 @@ import {
   ttdPejabat,
   notifikasi
 } from '$lib/server/db/schema';
-import { and, count, eq, isNull, ilike, like } from 'drizzle-orm';
+import { and, count, eq, ilike, inArray, isNull, like } from 'drizzle-orm';
 import { fail, redirect } from '@sveltejs/kit';
 import { permissionsOf, requirePermission } from '$lib/server/rbac';
 import { requireRtAccess, requireScope, scopeFromRole } from '$lib/server/scope';
@@ -21,6 +21,8 @@ import {
   sudahTtd,
   type PihakTtd
 } from '$lib/server/surat-ttd';
+import { bacaId, galatDuplikat } from '$lib/server/input';
+import { tanggalWib } from '$lib/format';
 import type { PageServerLoad, Actions } from './$types';
 
 const BULAN_INDO = [
@@ -29,17 +31,6 @@ const BULAN_INDO = [
 ];
 
 type Pihak = PihakTtd;
-
-/** Error saat nomor surat bentrok dengan baris lain (unique index `nomor_surat`). */
-function bentrokNomor(err: unknown): boolean {
-  // Postgres melempar SQLSTATE 23505 (unique_violation). Drizzle membungkus
-  // error driver di `cause`, jadi periksa keduanya.
-  const kode = err as { code?: string; cause?: { code?: string } } | null;
-  if (kode?.code === '23505' || kode?.cause?.code === '23505') return true;
-
-  const pesan = err instanceof Error ? err.message : String(err);
-  return /duplicate key.*surat_nomor_surat/i.test(pesan);
-}
 
 /**
  * Ambil surat + RT pemiliknya. Dipakai semua aksi supaya setiap perubahan
@@ -77,7 +68,12 @@ async function suratDenganWilayah(id: number) {
  * login. Gambar TTD berasal dari akun yang menekan tombol; URL-nya disalin ke
  * surat sebagai snapshot supaya dokumen lama tidak berubah saat TTD diganti.
  */
-async function identitasPenandaTangan(pihak: Pihak, rtId: number, locals: App.Locals) {
+async function identitasPenandaTangan(
+  pihak: Pihak,
+  rtId: number,
+  rtNomor: number,
+  locals: App.Locals
+) {
   const userId = locals.user?.id ?? 'system';
   const [ttd] = await db
     .select({ url: ttdPejabat.url })
@@ -111,7 +107,7 @@ async function identitasPenandaTangan(pihak: Pihak, rtId: number, locals: App.Lo
 
     return {
       nama: fallback?.nama ?? locals.user?.name ?? 'Ketua RT',
-      jabatan: fallback?.jabatan ?? `Ketua RT ${String(rtId).padStart(2, '0')}`,
+      jabatan: fallback?.jabatan ?? `Ketua RT ${String(rtNomor).padStart(2, '0')}`,
       url: ttd?.url ?? null
     };
   }
@@ -147,7 +143,8 @@ async function kirimNotifikasi(
   await db.insert(notifikasi).values({
     userId,
     judul,
-    pesan,
+    // Kolom `pesan` maksimal 255 karakter; alasan penolakan bisa lebih panjang.
+    pesan: pesan.length > 250 ? `${pesan.slice(0, 249)}…` : pesan,
     tipe,
     tautan: '/portal/surat',
     channel: 'in_app'
@@ -155,7 +152,7 @@ async function kirimNotifikasi(
 }
 
 export const load: PageServerLoad = async ({ params, locals }) => {
-  const id = Number(params.id);
+  const id = bacaId(params.id);
   const scope = requireScope(scopeFromRole(locals));
   const izin = permissionsOf(locals);
 
@@ -246,8 +243,8 @@ export const actions: Actions = {
     const pihak = pihakTtdDariScope(scope);
     if (!pihak) return fail(403, { error: 'Akun ini tidak berhak menandatangani surat.' });
 
-    const id = Number(params.id);
-    if (!Number.isInteger(id) || id <= 0) {
+    const id = bacaId(params.id);
+    if (!id) {
       return fail(400, { error: 'ID surat tidak valid.' });
     }
 
@@ -275,14 +272,10 @@ export const actions: Actions = {
     }
     if (sudahTtd(pihak, data)) return { success: true };
 
-    const identitas = await identitasPenandaTangan(pihak, data.rtId, locals);
+    const identitas = await identitasPenandaTangan(pihak, data.rtId, data.rtNomor, locals);
     const sekarang = new Date();
     const waktu = sekarang.toISOString();
     const userId = locals.user?.id ?? 'system';
-
-    const rtSelesai = data.butuhTtdRt ? (pihak === 'rt' ? true : Boolean(data.ttdRtPada)) : true;
-    const rwSelesai = data.butuhTtdRw ? (pihak === 'rw' ? true : Boolean(data.ttdRwPada)) : true;
-    const lengkap = rtSelesai && rwSelesai;
 
     const tandaTangan =
       pihak === 'rt'
@@ -301,55 +294,59 @@ export const actions: Actions = {
             ttdRwJabatan: identitas.jabatan
           };
 
-    const dasar = {
-      ...tandaTangan,
-      // Verifikasi pertama dicatat sebagai jejak; TTD tetap bisa berjalan
-      // paralel, jadi pihak kedua tidak menimpa jejak ini.
-      diverifikasiOleh: data.diverifikasiOleh ?? userId,
-      diverifikasiPada: data.diverifikasiOleh ? undefined : waktu
-    };
-
-    if (!lengkap) {
-      await db
-        .update(surat)
-        .set({ ...dasar, status: 'menunggu_ttd' })
-        .where(eq(surat.id, id));
-
-      await kirimNotifikasi(
-        data.wargaUserId,
-        'Surat sedang ditandatangani',
-        `Surat Anda sudah ditandatangani oleh ${identitas.jabatan} dan menunggu pihak lain.`,
-        'info'
-      );
-
-      return { success: true, status: 'menunggu_ttd' };
-    }
-
-    // Semua TTD yang diminta lengkap → nomor baru terbit di langkah ini.
     // Tanggal terbit dan nomor surat mengikuti waktu WIB, bukan zona waktu server
     // (Vercel berjalan dalam UTC, sehingga TTD pukul 00.00–06.59 WIB tercatat sehari lebih awal).
-    const tanggalTerbit = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(sekarang);
+    const tanggalTerbit = tanggalWib(sekarang);
     const [thnStr, blnStr] = tanggalTerbit.split('-');
-    const thn = Number(thnStr);
     const bln = BULAN_INDO[Number(blnStr) - 1];
-    const prefixPeriode = `${thnStr}-${blnStr}`;
-
-    const [hitungan] = await db
-      .select({ jumlah: count() })
-      .from(surat)
-      .where(and(eq(surat.status, 'terbit'), like(surat.tanggalTerbit, `${prefixPeriode}%`)));
-    const urutAwal = Number(hitungan?.jumlah ?? 0);
-
     const rwNumber = /(\d+)/.exec(data.rwNama ?? '')?.[1] ?? '1';
     const nomorRw = rwNumber.padStart(2, '0');
     const nomorRt = String(data.rtNomor).padStart(2, '0');
 
-    for (let percobaan = 0; percobaan < 25; percobaan += 1) {
-      const urut = urutAwal + 1 + percobaan;
-      const nomorSurat = `${nomorRt}/${nomorRw}/${bln}/${thn}/${String(urut).padStart(5, '0')}`;
+    /**
+     * Baris surat dikunci lalu dibaca ulang. Tanpa kunci, RT dan RW yang
+     * menandatangani bersamaan sama-sama mengira pihak lain belum selesai, dan
+     * surat tertahan di `menunggu_ttd` walau kedua tanda tangan sudah ada.
+     */
+    const proses = (percobaan: number) =>
+      db.transaction(async (tx) => {
+        const [kini] = await tx.select().from(surat).where(eq(surat.id, id)).for('update');
+        if (!kini) return { jenis: 'hilang' as const };
+        if (kini.status === 'terbit') return { jenis: 'terbit' as const, nomorSurat: kini.nomorSurat, baru: false };
+        if (kini.status === 'ditolak') return { jenis: 'ditolak' as const };
+        if (sudahTtd(pihak, kini)) return { jenis: 'sudah' as const };
 
-      try {
-        await db
+        const rtSelesai = !kini.butuhTtdRt || pihak === 'rt' || Boolean(kini.ttdRtPada);
+        const rwSelesai = !kini.butuhTtdRw || pihak === 'rw' || Boolean(kini.ttdRwPada);
+
+        const dasar = {
+          ...tandaTangan,
+          // Verifikasi pertama dicatat sebagai jejak; TTD tetap bisa berjalan
+          // paralel, jadi pihak kedua tidak menimpa jejak ini.
+          diverifikasiOleh: kini.diverifikasiOleh ?? userId,
+          diverifikasiPada: kini.diverifikasiPada ?? waktu,
+          updatedAt: waktu
+        };
+
+        if (!rtSelesai || !rwSelesai) {
+          await tx
+            .update(surat)
+            .set({ ...dasar, status: 'menunggu_ttd' })
+            .where(eq(surat.id, id));
+          return { jenis: 'menunggu' as const };
+        }
+
+        // Semua TTD yang diminta lengkap → nomor baru terbit di langkah ini.
+        const [hitungan] = await tx
+          .select({ jumlah: count() })
+          .from(surat)
+          .where(
+            and(eq(surat.status, 'terbit'), like(surat.tanggalTerbit, `${thnStr}-${blnStr}%`))
+          );
+        const urut = Number(hitungan?.jumlah ?? 0) + 1 + percobaan;
+        const nomorSurat = `${nomorRt}/${nomorRw}/${bln}/${thnStr}/${String(urut).padStart(5, '0')}`;
+
+        await tx
           .update(surat)
           .set({
             ...dasar,
@@ -360,23 +357,52 @@ export const actions: Actions = {
             tanggalTerbit
           })
           .where(eq(surat.id, id));
+        return { jenis: 'terbit' as const, nomorSurat, baru: true };
+      });
 
-        await kirimNotifikasi(
-          data.wargaUserId,
-          'Surat telah terbit',
-          `Surat Anda sudah lengkap ditandatangani. Nomor: ${nomorSurat}.`,
-          'sukses'
-        );
-
-        return { success: true, nomorSurat, status: 'terbit' };
+    // Nomor bisa bentrok dengan surat lain yang terbit bersamaan; transaksi
+    // diulang dengan nomor berikutnya.
+    let hasil: Awaited<ReturnType<typeof proses>> | null = null;
+    for (let percobaan = 0; percobaan < 25 && !hasil; percobaan += 1) {
+      try {
+        hasil = await proses(percobaan);
       } catch (err) {
-        if (!bentrokNomor(err)) throw err;
+        if (!galatDuplikat(err)) throw err;
       }
     }
 
-    return fail(409, {
-      error: 'Gagal menentukan nomor surat yang unik. Coba tandatangani ulang.'
-    });
+    if (!hasil) {
+      return fail(409, {
+        error: 'Gagal menentukan nomor surat yang unik. Coba tandatangani ulang.'
+      });
+    }
+
+    switch (hasil.jenis) {
+      case 'hilang':
+        return fail(404, { error: 'Surat tidak ditemukan.' });
+      case 'ditolak':
+        return fail(400, { error: 'Surat yang sudah ditolak tidak bisa ditandatangani.' });
+      case 'sudah':
+        return { success: true };
+      case 'menunggu':
+        await kirimNotifikasi(
+          data.wargaUserId,
+          'Surat sedang ditandatangani',
+          `Surat Anda sudah ditandatangani oleh ${identitas.jabatan} dan menunggu pihak lain.`,
+          'info'
+        );
+        return { success: true, status: 'menunggu_ttd' };
+      case 'terbit':
+        if (hasil.baru) {
+          await kirimNotifikasi(
+            data.wargaUserId,
+            'Surat telah terbit',
+            `Surat Anda sudah lengkap ditandatangani. Nomor: ${hasil.nomorSurat}.`,
+            'sukses'
+          );
+        }
+        return { success: true, nomorSurat: hasil.nomorSurat, status: 'terbit' };
+    }
   },
 
   tolak: async ({ params, request, locals }) => {
@@ -385,8 +411,8 @@ export const actions: Actions = {
     const pihak = pihakTtdDariScope(scope);
     if (!pihak) return fail(403, { error: 'Akun ini tidak berhak menolak surat.' });
 
-    const id = Number(params.id);
-    if (!Number.isInteger(id) || id <= 0) {
+    const id = bacaId(params.id);
+    if (!id) {
       return fail(400, { error: 'ID surat tidak valid.' });
     }
 
@@ -414,10 +440,12 @@ export const actions: Actions = {
     }
 
     const formData = await request.formData();
-    const alasan = String(formData.get('catatan') || 'Dokumen persyaratan tidak lengkap').trim();
+    const alasan = String(formData.get('catatan') || 'Dokumen persyaratan tidak lengkap')
+      .trim()
+      .slice(0, 1000);
     const userId = locals.user?.id ?? 'system';
 
-    await db
+    const [ditolak] = await db
       .update(surat)
       .set({
         status: 'ditolak',
@@ -427,7 +455,12 @@ export const actions: Actions = {
         // Surat yang ditolak tidak boleh membawa nomor.
         nomorSurat: null
       })
-      .where(eq(surat.id, id));
+      // Diperiksa ulang di UPDATE: surat bisa terbit di antara pembacaan dan penolakan.
+      .where(and(eq(surat.id, id), inArray(surat.status, ['diajukan', 'menunggu_ttd'])))
+      .returning({ id: surat.id });
+    if (!ditolak) {
+      return fail(400, { error: 'Surat yang sudah terbit atau ditolak tidak bisa diubah lagi.' });
+    }
 
     await kirimNotifikasi(
       data.wargaUserId,

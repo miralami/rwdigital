@@ -8,15 +8,17 @@ import {
   pembayaran
 } from '$lib/server/db/schema';
 import { and, desc, eq, inArray } from 'drizzle-orm';
-import { fail, redirect } from '@sveltejs/kit';
+import { fail } from '@sveltejs/kit';
 import { z } from 'zod';
 import { requirePermission } from '$lib/server/rbac';
 import { requireRtAccess, requireScope, scopeFromRole } from '$lib/server/scope';
-import { catatPembayaran, hitungSisa } from '$lib/server/pembayaran';
+import { catatPembayaranTx, hitungSisa, PembayaranError } from '$lib/server/pembayaran';
+import { bacaId } from '$lib/server/input';
+import { tanggalWib } from '$lib/format';
 import type { PageServerLoad, Actions } from './$types';
 
 const tolakSchema = z.object({
-  id: z.coerce.number().int().positive(),
+  id: z.coerce.number().int().positive().max(2_147_483_647),
   alasanTolak: z.string().trim().max(300, 'Alasan terlalu panjang').optional()
 });
 
@@ -89,8 +91,8 @@ export const actions: Actions = {
     const scope = requireScope(scopeFromRole(locals));
 
     const formData = await request.formData();
-    const id = Number(formData.get('id'));
-    if (!Number.isInteger(id) || id <= 0) {
+    const id = bacaId(formData.get('id'));
+    if (!id) {
       return fail(400, { error: 'Konfirmasi tidak valid.' });
     }
 
@@ -102,8 +104,7 @@ export const actions: Actions = {
         metodeBayar: konfirmasiBayar.metodeBayar,
         catatan: konfirmasiBayar.catatan,
         status: konfirmasiBayar.status,
-        rtId: kk.rtId,
-        nominal: tagihan.nominal
+        rtId: kk.rtId
       })
       .from(konfirmasiBayar)
       .innerJoin(tagihan, eq(konfirmasiBayar.tagihanId, tagihan.id))
@@ -117,43 +118,41 @@ export const actions: Actions = {
 
     requireRtAccess(scope, konfirmasi.rtId);
 
-    const sudahBayar = await db
-      .select({ jumlah: pembayaran.jumlah })
-      .from(pembayaran)
-      .where(eq(pembayaran.tagihanId, konfirmasi.tagihanId));
-    const sisa = hitungSisa(
-      konfirmasi.nominal,
-      sudahBayar.reduce((total, row) => total + row.jumlah, 0)
-    );
+    // Status konfirmasi dan pembayaran berubah bersama: dua klik "Terima" yang
+    // hampir bersamaan tidak boleh mencatat pembayaran dua kali.
+    try {
+      const diproses = await db.transaction(async (tx) => {
+        const [diterima] = await tx
+          .update(konfirmasiBayar)
+          .set({
+            status: 'diterima',
+            diprosesOleh: locals.user?.id ?? null,
+            diprosesPada: new Date().toISOString()
+          })
+          .where(and(eq(konfirmasiBayar.id, id), eq(konfirmasiBayar.status, 'menunggu')))
+          .returning({ id: konfirmasiBayar.id });
+        if (!diterima) return false;
 
-    if (konfirmasi.jumlah > sisa) {
-      return fail(400, {
-        error: `Jumlah konfirmasi melebihi sisa tagihan (Rp${sisa.toLocaleString('id-ID')}). Tolak dan minta warga mengajukan ulang.`
+        await catatPembayaranTx(tx, {
+          tagihanId: konfirmasi.tagihanId,
+          jumlah: konfirmasi.jumlah,
+          metodeBayar: konfirmasi.metodeBayar,
+          dibayarPada: tanggalWib(),
+          operator: locals.user?.name ?? locals.user?.id ?? 'Pengurus',
+          batasiSisa: true,
+          catatan: konfirmasi.catatan
+            ? `Konfirmasi warga #${konfirmasi.id}: ${konfirmasi.catatan}`
+            : `Konfirmasi warga #${konfirmasi.id}`
+        });
+        return true;
       });
+      if (!diproses) return fail(400, { error: 'Konfirmasi ini sudah diproses.' });
+    } catch (err) {
+      if (err instanceof PembayaranError) {
+        return fail(400, { error: `${err.message} Tolak dan minta warga mengajukan ulang.` });
+      }
+      throw err;
     }
-
-    const hariIni = new Date().toISOString().slice(0, 10);
-    const sekarang = new Date().toISOString();
-
-    await catatPembayaran({
-      tagihanId: konfirmasi.tagihanId,
-      jumlah: konfirmasi.jumlah,
-      metodeBayar: konfirmasi.metodeBayar,
-      dibayarPada: hariIni,
-      operator: locals.user?.id ?? 'sistem',
-      catatan: konfirmasi.catatan
-        ? `Konfirmasi warga #${konfirmasi.id}: ${konfirmasi.catatan}`
-        : `Konfirmasi warga #${konfirmasi.id}`
-    });
-
-    await db
-      .update(konfirmasiBayar)
-      .set({
-        status: 'diterima',
-        diprosesOleh: locals.user?.id ?? null,
-        diprosesPada: sekarang
-      })
-      .where(eq(konfirmasiBayar.id, id));
 
     return { sukses: 'Konfirmasi pembayaran berhasil disetujui.' };
   },
@@ -192,17 +191,17 @@ export const actions: Actions = {
 
     requireRtAccess(scope, konfirmasi.rtId);
 
-    const sekarang = new Date().toISOString();
-
-    await db
+    const [ditolak] = await db
       .update(konfirmasiBayar)
       .set({
         status: 'ditolak',
         alasanTolak: alasanTolak || null,
         diprosesOleh: locals.user?.id ?? null,
-        diprosesPada: sekarang
+        diprosesPada: new Date().toISOString()
       })
-      .where(eq(konfirmasiBayar.id, id));
+      .where(and(eq(konfirmasiBayar.id, id), eq(konfirmasiBayar.status, 'menunggu')))
+      .returning({ id: konfirmasiBayar.id });
+    if (!ditolak) return fail(400, { error: 'Konfirmasi ini sudah diproses.' });
 
     return { sukses: 'Konfirmasi pembayaran ditolak.' };
   }

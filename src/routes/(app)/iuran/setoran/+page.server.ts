@@ -6,30 +6,34 @@ import { z } from 'zod';
 import { requirePermission, permissionsOf } from '$lib/server/rbac';
 import { requireRtAccess, requireScope, scopeFromRole, visibleRt } from '$lib/server/scope';
 import { saveUploadedFile, UploadError } from '$lib/server/storage';
-import { batalkanSetoran, catatSetoran, hitungSetoranRt, sisaPorsi } from '$lib/server/setoran';
+import {
+  batalkanSetoran,
+  catatSetoran,
+  hitungSetoranRt,
+  SetoranError,
+  sisaPorsi
+} from '$lib/server/setoran';
+import { skemaPeriode, skemaTanggal } from '$lib/server/input';
+import { periodeWib } from '$lib/format';
 import type { PageServerLoad, Actions } from './$types';
 
 const setorSchema = z.object({
-  rtId: z.coerce.number().int().positive('RT tidak valid'),
-  periode: z.string().regex(/^\d{4}-\d{2}$/, 'Periode harus format YYYY-MM'),
-  tanggal: z.string().min(1, 'Tanggal setor wajib diisi'),
+  rtId: z.coerce.number().int().positive('RT tidak valid').max(2_147_483_647, 'RT tidak valid'),
+  periode: skemaPeriode,
+  tanggal: skemaTanggal('Tanggal setor tidak valid'),
   catatan: z.string().trim().max(300, 'Catatan terlalu panjang').optional()
 });
 
 const batalSchema = z.object({
-  id: z.coerce.number().int().positive(),
+  id: z.coerce.number().int().positive().max(2_147_483_647),
   alasan: z.string().trim().max(300, 'Alasan terlalu panjang').optional()
 });
-
-function bulanIni(): string {
-  return new Date().toISOString().slice(0, 7);
-}
 
 export const load: PageServerLoad = async ({ url, locals }) => {
   requirePermission(locals, 'kas', 'read');
   const scope = requireScope(scopeFromRole(locals));
 
-  const periode = url.searchParams.get('periode') || bulanIni();
+  const periode = skemaPeriode.safeParse(url.searchParams.get('periode')).data ?? periodeWib();
   const [rwData] = await db.select().from(rw).limit(1);
   const rwId = rwData?.id ?? 1;
 
@@ -63,10 +67,10 @@ export const load: PageServerLoad = async ({ url, locals }) => {
   );
 
   const nomorRt = new Map(daftarRt.map((item) => [item.id, item.nomor]));
-  const riwayat = setoranPeriode.map((s) => ({
-    ...s,
-    nomorRt: nomorRt.get(s.rtId) ?? s.rtId
-  }));
+  // Pengurus RT hanya melihat riwayat setoran RT-nya sendiri.
+  const riwayat = setoranPeriode
+    .filter((s) => nomorRt.has(s.rtId))
+    .map((s) => ({ ...s, nomorRt: nomorRt.get(s.rtId) ?? s.rtId }));
 
   return {
     periode,
@@ -117,9 +121,8 @@ export const actions: Actions = {
         operator: locals.user?.name ?? locals.user?.id ?? 'Pengurus RW'
       });
     } catch (err) {
-      return fail(400, {
-        error: err instanceof Error ? err.message : 'Setoran gagal dicatat.'
-      });
+      if (err instanceof SetoranError) return fail(400, { error: err.message });
+      throw err;
     }
 
     redirect(303, `/iuran/setoran?periode=${parsed.data.periode}`);
@@ -155,9 +158,8 @@ export const actions: Actions = {
         locals.user?.name ?? locals.user?.id ?? 'Pengurus RW'
       );
     } catch (err) {
-      return fail(400, {
-        error: err instanceof Error ? err.message : 'Setoran gagal dibatalkan.'
-      });
+      if (err instanceof SetoranError) return fail(400, { error: err.message });
+      throw err;
     }
 
     redirect(303, `/iuran/setoran?periode=${setoran.periode}`);

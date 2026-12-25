@@ -2,7 +2,8 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { db } from '$lib/server/db';
 import { tagihan, jenisIuran, kk, warga, pembayaran, pembayaranOnline } from '$lib/server/db/schema';
-import { eq, inArray } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
+import { bacaId } from '$lib/server/input';
 import { createMidtransSnapTransaction, getMidtransConfig } from '$lib/server/midtrans';
 import { hitungSisa } from '$lib/server/pembayaran';
 
@@ -12,11 +13,13 @@ export const POST: RequestHandler = async ({ request, locals }) => {
   }
 
   try {
-    const body = await request.json();
-    const tagihanId = Number(body.tagihanId);
-    const jumlahInput = body.jumlah !== undefined ? Number(body.jumlah) : undefined;
+    const body = await request.json().catch(() => null);
+    const tagihanId = bacaId(body?.tagihanId);
+    // Rupiah penuh: Midtrans menolak nominal pecahan dan nominal yang ditagih
+    // harus sama persis dengan yang tercatat.
+    const jumlahInput = Math.round(Number(body?.jumlah));
 
-    if (!Number.isInteger(tagihanId) || tagihanId <= 0) {
+    if (!tagihanId) {
       return json({ success: false, error: 'Tagihan tidak valid.' }, { status: 400 });
     }
 
@@ -69,7 +72,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       return json({ success: false, error: 'Tagihan ini sudah tidak memiliki sisa.' }, { status: 400 });
     }
 
-    const bayarNominal = jumlahInput && jumlahInput > 0 ? Math.min(jumlahInput, sisa) : sisa;
+    const bayarNominal = jumlahInput > 0 ? Math.min(jumlahInput, sisa) : sisa;
     if (bayarNominal < 1000) {
       return json({ success: false, error: 'Nominal pembayaran minimal Rp1.000.' }, { status: 400 });
     }
@@ -88,7 +91,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       itemDetails: [
         {
           id: `TGH-${tagihanId}`,
-          price: Math.round(bayarNominal),
+          price: bayarNominal,
           quantity: 1,
           name: `${tagihanItem.namaJenis} (${tagihanItem.periode})`.slice(0, 50)
         }
@@ -115,8 +118,8 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       clientKey: config.clientKey,
       snapUrl: config.snapUrl
     });
-  } catch (err: any) {
+  } catch (err) {
     console.error('Error in charge-iuran:', err);
-    return json({ success: false, error: err.message || 'Gagal membuat transaksi pembayaran.' }, { status: 500 });
+    return json({ success: false, error: 'Gagal membuat transaksi pembayaran. Coba lagi beberapa saat.' }, { status: 500 });
   }
 };

@@ -37,7 +37,8 @@
     justify-content: space-between;
     gap: var(--space-4);
     flex-wrap: wrap;
-    margin-bottom: var(--space-6);
+    /* Di dalam .page-container jaraknya sudah diatur oleh gap. */
+    margin-bottom: var(--jarak-header, var(--space-6));
   }
 
   .page-header-text {

@@ -10,7 +10,7 @@
   import PengumumanList from '$lib/components/PengumumanList.svelte';
   import Badge from '$lib/components/Badge.svelte';
   import EmptyState from '$lib/components/EmptyState.svelte';
-  import { formatRupiah, inisial } from '$lib/format';
+  import { formatRupiah, inisial, labelPeriode } from '$lib/format';
   import { labelStatusSurat, langkahSurat, namaJenisSurat } from '$lib/surat-status';
   import type { PageData } from './$types';
 
@@ -20,7 +20,7 @@
 </script>
 
 <div class="beranda">
-  <h1 class="sr-only">Beranda Portal Warga</h1>
+  <h1 class="sr-only">Beranda portal warga</h1>
 
   <!-- 1. Pengumuman (urutan beranda = urutan menu) -->
   <section id="info" class="card" aria-labelledby="info-judul">
@@ -41,7 +41,7 @@
   </section>
 
   {#if !data.terhubung}
-    <p class="banner">
+    <p class="banner banner-warning">
       <Info size={16} aria-hidden="true" />
       <span>Akun Anda belum terhubung dengan data warga. Hubungi pengurus RT/RW untuk penautan akun.</span>
     </p>
@@ -49,13 +49,13 @@
     <!-- 2. Iuran -->
     <section id="iuran" class="tagihan" class:lunas={!adaTagihan} aria-labelledby="tagihan-judul">
       <p class="tagihan-label" id="tagihan-judul">
-        {adaTagihan ? 'Tagihan belum dibayar' : 'Status iuran'}
+        {adaTagihan ? 'Tagihan belum lunas' : 'Status iuran'}
       </p>
       {#if adaTagihan}
         <p class="tagihan-nominal">{formatRupiah(data.tagihan.total)}</p>
         <ul class="tagihan-list">
           {#each data.tagihan.daftar as t (t.id)}
-            <li><span>{t.namaJenis} · {t.periode}</span><span>{formatRupiah(t.nominal)}</span></li>
+            <li><span>{t.namaJenis} · {labelPeriode(t.periode)}</span><span>{formatRupiah(t.sisa)}</span></li>
           {/each}
           {#if data.tagihan.jumlah > data.tagihan.daftar.length}
             <li class="lainnya">+{data.tagihan.jumlah - data.tagihan.daftar.length} tagihan lain</li>
@@ -72,7 +72,7 @@
         </p>
         {#if data.tagihan.terakhirLunas}
           <p class="tagihan-meta">
-            Terakhir: {data.tagihan.terakhirLunas.namaJenis} · {data.tagihan.terakhirLunas.periode}
+            Terakhir: {data.tagihan.terakhirLunas.namaJenis} · {labelPeriode(data.tagihan.terakhirLunas.periode)}
           </p>
         {/if}
         <a href="/portal/iuran" class="tagihan-link">Lihat riwayat pembayaran <ChevronRight size={16} aria-hidden="true" /></a>
@@ -149,17 +149,6 @@
     flex-direction: column;
     gap: var(--space-4);
   }
-
-  .banner {
-    display: flex;
-    gap: var(--space-2);
-    margin: 0;
-    padding: var(--space-3);
-    border-radius: var(--radius-md);
-    background: var(--color-warning-bg);
-    font-size: var(--text-sm);
-  }
-  .banner :global(svg) { flex-shrink: 0; margin-top: 2px; color: var(--color-warning); }
 
   /* ─── Tagihan ─── */
   .tagihan {

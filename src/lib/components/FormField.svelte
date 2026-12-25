@@ -64,12 +64,13 @@
     display: flex;
     flex-direction: column;
     gap: 0.375rem;
-    margin-bottom: var(--space-5);
+    min-width: 0;
   }
 
   label {
     font-size: var(--text-sm);
     font-weight: 600;
+    line-height: var(--leading-snug);
     color: var(--color-text);
   }
 
@@ -78,8 +79,12 @@
     margin-left: 0.125rem;
   }
 
-  /* :global() karena control juga bisa datang dari `children` (select/textarea). */
-  :global(input), :global(select), :global(textarea) {
+  /* :global() karena control juga bisa datang dari `children` (select/textarea),
+     tapi selalu di dalam .form-field: tanpa itu aturan ini bocor ke seluruh
+     input di halaman lain begitu komponen ini pernah dimuat. */
+  .form-field :global(input),
+  .form-field :global(select),
+  .form-field :global(textarea) {
     width: 100%;
     min-height: 2.5rem;
     padding: 0.5rem var(--space-3);
@@ -94,7 +99,9 @@
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
   }
 
-  :global(input:focus), :global(select:focus), :global(textarea:focus) {
+  .form-field :global(input:focus),
+  .form-field :global(select:focus),
+  .form-field :global(textarea:focus) {
     border-color: var(--color-accent);
     box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-accent) 18%, transparent);
   }

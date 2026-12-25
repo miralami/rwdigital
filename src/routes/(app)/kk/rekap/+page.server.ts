@@ -6,7 +6,7 @@ import { requireScope, scopeFromRole } from '$lib/server/scope';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals }) => {
-  // Pengurus RT hanya menerima rekap wilayahnya; admin & bendahara melihat RW.
+  // Pengurus RT hanya menerima rekap wilayahnya; Pengurus RW melihat seluruh RW.
   const scope = requireScope(scopeFromRole(locals));
   const filterRt = scope.kind === 'rt' ? eq(kk.rtId, scope.rtId) : undefined;
 
@@ -20,7 +20,8 @@ export const load: PageServerLoad = async ({ locals }) => {
     })
     .from(rt)
     .leftJoin(kk, eq(kk.rtId, rt.id))
-    .leftJoin(warga, eq(warga.kkId, kk.id))
+    // Hanya warga aktif, sama dengan rekap jenis kelamin dan usia di bawah.
+    .leftJoin(warga, and(eq(warga.kkId, kk.id), eq(warga.aktif, true)))
     .where(scope.kind === 'rt' ? eq(rt.id, scope.rtId) : undefined)
     .groupBy(rt.id, rt.nomor)
     .orderBy(rt.nomor);

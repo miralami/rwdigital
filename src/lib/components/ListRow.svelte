@@ -75,6 +75,11 @@
 {/if}
 
 <style>
+  .list-row-text > :global(.badge) {
+    align-self: flex-start;
+    margin-top: var(--space-1);
+  }
+
   .list-row {
     display: flex;
     align-items: center;

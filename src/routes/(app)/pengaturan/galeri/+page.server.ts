@@ -5,6 +5,7 @@ import { fail } from '@sveltejs/kit';
 import { z } from 'zod';
 import { permissionsOf, requirePermission } from '$lib/server/rbac';
 import { saveUploadedFile, UploadError, UPLOAD_MAX_BYTES } from '$lib/server/storage';
+import { bacaId } from '$lib/server/input';
 import type { PageServerLoad, Actions } from './$types';
 
 /**
@@ -75,8 +76,8 @@ export const actions: Actions = {
     requirePermission(locals, 'landing', 'update');
 
     const formData = await request.formData();
-    const id = Number(formData.get('id'));
-    if (!Number.isInteger(id) || id <= 0) {
+    const id = bacaId(formData.get('id'));
+    if (!id) {
       return fail(400, { error: 'ID foto tidak valid.' });
     }
 
@@ -121,8 +122,8 @@ export const actions: Actions = {
     requirePermission(locals, 'landing', 'update');
 
     const formData = await request.formData();
-    const id = Number(formData.get('id'));
-    if (!Number.isInteger(id) || id <= 0) {
+    const id = bacaId(formData.get('id'));
+    if (!id) {
       return fail(400, { error: 'ID foto tidak valid.' });
     }
 
@@ -143,8 +144,8 @@ export const actions: Actions = {
     requirePermission(locals, 'landing', 'delete');
 
     const formData = await request.formData();
-    const id = Number(formData.get('id'));
-    if (!Number.isInteger(id) || id <= 0) {
+    const id = bacaId(formData.get('id'));
+    if (!id) {
       return fail(400, { error: 'ID foto tidak valid.' });
     }
 

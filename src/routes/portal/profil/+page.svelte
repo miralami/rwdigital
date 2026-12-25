@@ -58,11 +58,11 @@
   );
 </script>
 
-<div class="profil-page">
+<div class="page-container">
   <h1 class="sr-only">Profil</h1>
 
   {#if !data.warga}
-    <p class="banner">
+    <p class="banner banner-warning">
       <Info size={16} aria-hidden="true" />
       <span>Akun ini belum ditautkan ke data warga. Hubungi pengurus RT/RW untuk sinkronisasi.</span>
     </p>
@@ -153,22 +153,6 @@
 </div>
 
 <style>
-  .profil-page {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
-  }
-
-  .banner {
-    display: flex;
-    gap: var(--space-2);
-    margin: 0;
-    padding: var(--space-3);
-    border-radius: var(--radius-md);
-    background: var(--color-warning-bg);
-    font-size: var(--text-sm);
-  }
-  .banner :global(svg) { flex-shrink: 0; margin-top: 2px; color: var(--color-warning); }
 
   .identitas {
     display: flex;
@@ -245,21 +229,7 @@
     gap: var(--space-3) var(--space-4);
     margin: 0;
   }
-
-  .field { min-width: 0; }
   .field-wide { grid-column: 1 / -1; }
-
-  .field dt {
-    font-size: var(--text-xs);
-    color: var(--color-text-muted);
-  }
-  .field dd {
-    margin: 2px 0 0;
-    font-size: var(--text-sm);
-    font-weight: 600;
-    overflow-wrap: anywhere;
-  }
-  .mono { font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
 
   .anggota {
     margin: 0;
@@ -317,13 +287,6 @@
     font-size: var(--text-xs);
     color: var(--color-text-muted);
     font-variant-numeric: tabular-nums;
-  }
-
-  .hint {
-    margin: 0;
-    font-size: var(--text-xs);
-    color: var(--color-text-muted);
-    text-align: center;
   }
 
   @media (max-width: 479px) {

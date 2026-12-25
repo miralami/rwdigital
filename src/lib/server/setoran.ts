@@ -4,13 +4,29 @@ import {
   kk,
   jenisIuran,
   pembayaran,
+  rt,
   rw,
   setoranRt,
   tagihan,
   transaksiKas,
   transaksiKasRt
 } from '$lib/server/db/schema';
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, isNull, notLike, or } from 'drizzle-orm';
+import { galatDuplikat } from '$lib/server/input';
+
+/** Setoran ditolak karena aturan bisnis; pesannya aman ditampilkan. */
+export class SetoranError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'SetoranError';
+  }
+}
+
+/**
+ * Awalan referensi pembayaran dari rekap kolektif di halaman Kas. Uangnya
+ * langsung masuk kas RW penuh, jadi tidak boleh disetor lagi dari kas RT.
+ */
+export const AWALAN_REKAP_RT = 'REKAP-RT-';
 
 /**
  * Porsi RW yang benar-benar terkumpul dari satu tagihan.
@@ -102,9 +118,12 @@ export async function hitungSetoranRt(rtId: number, periode: string): Promise<Ri
     .select({ tagihanId: pembayaran.tagihanId, jumlah: pembayaran.jumlah })
     .from(pembayaran)
     .where(
-      inArray(
-        pembayaran.tagihanId,
-        baris.map((b) => b.id)
+      and(
+        inArray(
+          pembayaran.tagihanId,
+          baris.map((b) => b.id)
+        ),
+        or(isNull(pembayaran.referensi), notLike(pembayaran.referensi, `${AWALAN_REKAP_RT}%`))
       )
     );
 
@@ -149,7 +168,7 @@ export type HasilSetoran = {
 export async function catatSetoran(input: CatatSetoranInput): Promise<HasilSetoran> {
   const ringkasan = await hitungSetoranRt(input.rtId, input.periode);
   if (ringkasan.porsiRw <= 0) {
-    throw new Error('Belum ada porsi RW yang bisa disetor untuk periode ini.');
+    throw new SetoranError('Belum ada porsi RW yang bisa disetor untuk periode ini.');
   }
 
   const [aktif] = await db
@@ -165,11 +184,17 @@ export async function catatSetoran(input: CatatSetoranInput): Promise<HasilSetor
     .limit(1);
 
   if (aktif) {
-    throw new Error('RT ini sudah menyetor porsi RW untuk periode tersebut.');
+    throw new SetoranError('RT ini sudah menyetor porsi RW untuk periode tersebut.');
   }
 
   const [rwData] = await db.select().from(rw).limit(1);
   const rwId = rwData?.id ?? 1;
+  const [rtData] = await db
+    .select({ nomor: rt.nomor })
+    .from(rt)
+    .where(eq(rt.id, input.rtId))
+    .limit(1);
+  if (!rtData) throw new SetoranError('RT tidak ditemukan.');
 
   let kategori = await db
     .select({ id: kategoriKas.id })
@@ -191,7 +216,7 @@ export async function catatSetoran(input: CatatSetoranInput): Promise<HasilSetor
       .limit(1);
   }
 
-  const hasil = await db.transaction(async (tx) => {
+  return db.transaction(async (tx) => {
     const [keluar] = await tx
       .insert(transaksiKasRt)
       .values({
@@ -211,7 +236,7 @@ export async function catatSetoran(input: CatatSetoranInput): Promise<HasilSetor
       .values({
         jenis: 'pemasukan',
         nominal: ringkasan.porsiRw,
-        keterangan: `Setoran porsi RW dari RT periode ${input.periode}`,
+        keterangan: `Setoran porsi RW dari RT ${String(rtData.nomor).padStart(2, '0')} periode ${input.periode}`,
         kategoriId: kategori[0]?.id ?? null,
         tanggal: input.tanggal,
         bukti: input.bukti || null,
@@ -237,9 +262,13 @@ export async function catatSetoran(input: CatatSetoranInput): Promise<HasilSetor
       .returning({ id: setoranRt.id });
 
     return { id: setoran.id, porsiRw: ringkasan.porsiRw, totalTerkumpul: ringkasan.totalTerkumpul };
+  }).catch((err: unknown) => {
+    // Dua permintaan bersamaan: indeks unik (rt, periode) menolak yang kedua.
+    if (galatDuplikat(err)) {
+      throw new SetoranError('RT ini sudah menyetor porsi RW untuk periode tersebut.');
+    }
+    throw err;
   });
-
-  return hasil;
 }
 
 /**
@@ -254,18 +283,20 @@ export async function batalkanSetoran(
   operator: string
 ): Promise<void> {
   const [setoran] = await db.select().from(setoranRt).where(eq(setoranRt.id, id)).limit(1);
-  if (!setoran) throw new Error('Setoran tidak ditemukan.');
-  if (setoran.dibatalkan) throw new Error('Setoran ini sudah dibatalkan.');
+  if (!setoran) throw new SetoranError('Setoran tidak ditemukan.');
+  if (setoran.dibatalkan) throw new SetoranError('Setoran ini sudah dibatalkan.');
 
   await db.transaction(async (tx) => {
-    await tx
+    const [batal] = await tx
       .update(setoranRt)
       .set({
         dibatalkan: true,
         alasanBatal: alasan,
         dibatalkanOleh: operator
       })
-      .where(eq(setoranRt.id, id));
+      .where(and(eq(setoranRt.id, id), eq(setoranRt.dibatalkan, false)))
+      .returning({ id: setoranRt.id });
+    if (!batal) throw new SetoranError('Setoran ini sudah dibatalkan.');
 
     if (setoran.transaksiRtId) {
       await tx

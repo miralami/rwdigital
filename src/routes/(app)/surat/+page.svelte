@@ -2,7 +2,7 @@
   import { goto } from '$app/navigation';
   import DataTable from '$lib/components/DataTable.svelte';
   import PageHeader from '$lib/components/PageHeader.svelte';
-  import { maskNik, formatTanggal } from '$lib/format';
+  import { maskNik, formatTanggal, escapeHtml, periodeWib } from '$lib/format';
   import type { PageData } from './$types';
 
   let { data, form } = $props<{
@@ -17,22 +17,22 @@
     {
       key: 'nomorSurat',
       label: 'No. Surat',
-      render: (row: any) => row.nomorSurat ?? '<span class="text-muted">—</span>'
+      render: (row: any) => row.nomorSurat ? escapeHtml(row.nomorSurat) : '<span class="text-muted">—</span>'
     },
     {
       key: 'namaWarga',
       label: 'Pemohon',
-      render: (row: any) => `<div><span class="font-medium">${row.namaWarga}</span><br><span class="text-xs text-muted">${maskNik(row.nikWarga)}</span></div>`
+      render: (row: any) => `<div><span class="font-medium">${escapeHtml(row.namaWarga)}</span><br><span class="text-xs text-muted">${maskNik(row.nikWarga)}</span></div>`
     },
     {
       key: 'jenis',
       label: 'Jenis Surat',
-      render: (row: any) => `<span class="badge variant-brand">Surat ${row.jenis.toUpperCase()}</span>`
+      render: (row: any) => `<span class="badge variant-brand">Surat ${escapeHtml(row.jenis.toUpperCase())}</span>`
     },
     {
       key: 'nomorRt',
       label: 'RT',
-      render: (row: any) => `RT ${row.nomorRt}`
+      render: (row: any) => `RT ${String(row.nomorRt).padStart(2, '0')}`
     },
     {
       key: 'createdAt',
@@ -84,7 +84,7 @@
   );
 
   const daftarPeriode = $derived(
-    [...new Set<string>(data.semuaSurat.map((row: any) => String(row.createdAt).slice(0, 7)))]
+    [...new Set<string>(data.semuaSurat.map((row: any) => periodeWib(new Date(row.createdAt))))]
       .filter((p) => /^\d{4}-\d{2}$/.test(p))
       .sort()
       .reverse()
@@ -92,7 +92,7 @@
 
   const dataTersaring = $derived(
     data.semuaSurat.filter((row: any) => {
-      const periode = String(row.createdAt).slice(0, 7);
+      const periode = periodeWib(new Date(row.createdAt));
       return (
         (filterStatus === 'semua' || row.status === filterStatus) &&
         (filterJenis === 'semua' || row.jenis === filterJenis) &&
@@ -112,8 +112,9 @@
   }
 </script>
 
+<div class="page-container">
 <PageHeader
-  title="Pelayanan Surat-Menyurat"
+  title="Pelayanan surat-menyurat"
   subtitle="Daftar pengajuan permohonan surat pengantar dan surat keterangan warga."
 />
 
@@ -126,7 +127,7 @@
       <div class="card aset-card">
         <div class="aset-head">
           <div>
-            <h2 class="ttd-title">Tanda Tangan Elektronik</h2>
+            <h2 class="ttd-title">Tanda tangan elektronik</h2>
             <p class="ttd-desc">
               {#if data.ttdUrl}
                 Tersimpan. Dipakai otomatis setiap Anda menandatangani surat sebagai
@@ -157,15 +158,15 @@
               required
             />
             <span class="hint">PNG transparan disarankan. Maksimal 2MB.</span>
-            <button type="submit" class="btn btn-primary btn-sm">Simpan TTD</button>
+            <button type="submit" class="btn btn-primary">Simpan TTD</button>
           </form>
         {/if}
 
         {#if form?.error}
-          <p class="ttd-banner ttd-error" role="alert">{form.error}</p>
+          <p class="banner banner-error" role="alert">{form.error}</p>
         {/if}
         {#if form?.sukses}
-          <p class="ttd-banner ttd-sukses" role="status">{form.sukses}</p>
+          <p class="banner banner-sukses" role="status">{form.sukses}</p>
         {/if}
       </div>
     {/if}
@@ -174,7 +175,7 @@
       <div class="card aset-card">
         <div class="aset-head">
           <div>
-            <h2 class="ttd-title">Kop Surat</h2>
+            <h2 class="ttd-title">Kop surat</h2>
             <p class="ttd-desc">
               Logo dan nama provinsi di kop. Berlaku untuk semua surat RW dan RT.
             </p>
@@ -191,7 +192,8 @@
           </button>
         {:else}
           <form method="POST" action="?/simpanKop" enctype="multipart/form-data" class="ttd-form">
-            <label class="field-label" for="kop-provinsi">Provinsi</label>
+            <div class="field">
+            <label for="kop-provinsi">Provinsi</label>
             <input
               id="kop-provinsi"
               name="provinsi"
@@ -201,7 +203,9 @@
               placeholder="Jawa Barat"
               value={data.kop?.provinsi ?? ''}
             />
-            <label class="field-label" for="kop-logo">
+            </div>
+            <div class="field">
+            <label for="kop-logo">
               Logo {data.kop?.logoUrl ? '(kosongkan kalau tidak diganti)' : ''}
             </label>
             <input
@@ -212,54 +216,55 @@
               class="input-base"
             />
             <span class="hint">PNG/JPG/WEBP, maksimal 2MB.</span>
-            <button type="submit" class="btn btn-primary btn-sm">Simpan kop</button>
+            </div>
+            <button type="submit" class="btn btn-primary">Simpan kop</button>
           </form>
         {/if}
 
         {#if form?.kopError}
-          <p class="ttd-banner ttd-error" role="alert">{form.kopError}</p>
+          <p class="banner banner-error" role="alert">{form.kopError}</p>
         {/if}
         {#if form?.kopSukses}
-          <p class="ttd-banner ttd-sukses" role="status">{form.kopSukses}</p>
+          <p class="banner banner-sukses" role="status">{form.kopSukses}</p>
         {/if}
       </div>
     {/if}
   </div>
 {/if}
 
-<div class="filter-bar" role="group" aria-label="Filter daftar surat">
-  <label class="filter-item">
-    <span>Status</span>
-    <select class="input-base" bind:value={filterStatus}>
+<div class="filters-card" role="group" aria-label="Filter daftar surat">
+  <div class="filter-group">
+    <label for="filter-status">Status</label>
+    <select id="filter-status" class="filter-select" bind:value={filterStatus}>
       <option value="semua">Semua status</option>
       {#each Object.entries(LABEL_STATUS) as [nilai, label] (nilai)}
         <option value={nilai}>{label}</option>
       {/each}
     </select>
-  </label>
+  </div>
 
-  <label class="filter-item">
-    <span>Jenis</span>
-    <select class="input-base" bind:value={filterJenis}>
+  <div class="filter-group">
+    <label for="filter-jenis">Jenis</label>
+    <select id="filter-jenis" class="filter-select" bind:value={filterJenis}>
       <option value="semua">Semua jenis</option>
       {#each daftarJenis as jenis (jenis)}
         <option value={jenis}>Surat {jenis.toUpperCase()}</option>
       {/each}
     </select>
-  </label>
+  </div>
 
-  <label class="filter-item">
-    <span>Periode</span>
-    <select class="input-base" bind:value={filterPeriode}>
+  <div class="filter-group">
+    <label for="filter-periode">Periode</label>
+    <select id="filter-periode" class="filter-select" bind:value={filterPeriode}>
       <option value="semua">Semua periode</option>
       {#each daftarPeriode as periode (periode)}
         <option value={periode}>{labelPeriode(periode)}</option>
       {/each}
     </select>
-  </label>
+  </div>
 
   {#if adaFilter}
-    <button type="button" class="btn btn-secondary btn-sm filter-reset" onclick={resetFilter}>
+    <button type="button" class="btn btn-ghost" onclick={resetFilter}>
       Reset filter
     </button>
   {/if}
@@ -272,21 +277,14 @@
   onRowClick={handleRowClick}
   emptyMessage={adaFilter ? 'Tidak ada surat yang cocok dengan filter.' : 'Belum ada pengajuan surat.'}
 />
+</div>
 
 <style>
-  .filter-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    gap: var(--space-3);
-    margin-bottom: var(--space-4);
-  }
 
   .aset-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
     gap: var(--space-4);
-    margin-bottom: var(--space-4);
   }
 
   .aset-card {
@@ -312,16 +310,6 @@
     flex-shrink: 0;
   }
 
-  .field-label {
-    font-size: var(--text-sm);
-    font-weight: 500;
-  }
-
-  .hint {
-    font-size: var(--text-xs);
-    color: var(--color-text-muted);
-  }
-
   .ttd-title {
     margin: 0 0 var(--space-1);
     font-size: var(--text-base);
@@ -343,42 +331,10 @@
   .ttd-form {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
+    gap: var(--space-3);
+    align-items: flex-start;
     width: 100%;
   }
 
-  .ttd-banner {
-    width: 100%;
-    margin: 0;
-    font-size: var(--text-sm);
-    padding: var(--space-2) var(--space-3);
-    border-radius: var(--radius-md);
-  }
-
-  .ttd-error {
-    background: var(--color-danger-bg);
-    color: var(--color-danger);
-  }
-
-  .ttd-sukses {
-    background: var(--color-success-bg);
-    color: var(--color-success);
-  }
-
-  .filter-item {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    min-width: 10rem;
-    font-size: var(--text-sm);
-    font-weight: 500;
-  }
-
-  .filter-item .input-base {
-    min-height: var(--tap-min);
-  }
-
-  .filter-reset {
-    min-height: var(--tap-min);
-  }
+  .ttd-form .field { width: 100%; }
 </style>

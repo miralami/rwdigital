@@ -1,35 +1,42 @@
 <script lang="ts">
+  import PageHeader from '$lib/components/PageHeader.svelte';
   import type { PageData } from './$types';
   import Badge from '$lib/components/Badge.svelte';
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
   import CircleCheckBig from '@lucide/svelte/icons/circle-check-big';
-  import { formatRupiah } from '$lib/format';
-  let { data } = $props<{ data: PageData }>();
+  import { formatRupiah, formatTanggal, labelPeriode, maskNoKk } from '$lib/format';
+  let { data, form } = $props<{
+    data: PageData;
+    form?: { error?: string; errors?: Record<string, string[]> };
+  }>();
+  const galat = $derived(form?.error ?? Object.values<string[]>(form?.errors ?? {})[0]?.[0] ?? '');
+
+  const LABEL_METODE: Record<string, string> = { tunai: 'Tunai', transfer: 'Transfer', qris: 'QRIS' };
   const d = $derived(data.detail);
 </script>
 
-<div class="page-container">
+<div class="page-container page-form">
   <a href="/iuran" class="back-link">
     <ArrowLeft size={16} />
-    <span>Kembali</span>
+    <span>Kembali ke tagihan iuran</span>
   </a>
 
-  <div class="card info-card">
-    <div class="info-header">
-      <h1>{d.namaJenisIuran}</h1>
+  <PageHeader title={d.namaJenisIuran} subtitle="Tagihan periode {labelPeriode(d.periode)}">
       {#if d.status === 'lunas'}
         <Badge variant="success">Lunas</Badge>
       {:else if d.status === 'sebagian'}
         <Badge variant="warning">Sebagian</Badge>
       {:else}
-        <Badge variant="danger">Belum Bayar</Badge>
+        <Badge variant="danger">Belum bayar</Badge>
       {/if}
-    </div>
+  </PageHeader>
+
+  <div class="card panel">
 
     <dl class="info-grid">
       <div class="info-item">
         <dt class="label-caps">No. KK</dt>
-        <dd>{d.noKk}</dd>
+        <dd>{maskNoKk(d.noKk)}</dd>
       </div>
       <div class="info-item">
         <dt class="label-caps">Alamat</dt>
@@ -37,7 +44,7 @@
       </div>
       <div class="info-item">
         <dt class="label-caps">Periode</dt>
-        <dd>{d.periode}</dd>
+        <dd>{labelPeriode(d.periode)}</dd>
       </div>
       <div class="info-item">
         <dt class="label-caps">Tagihan</dt>
@@ -57,10 +64,13 @@
   {#if data.sisaTagihan > 0}
     <div class="card form-card">
       <h2>Catat pembayaran</h2>
+      {#if galat}
+        <p class="banner banner-error" role="alert">{galat}</p>
+      {/if}
       <form method="POST">
         <div class="field">
           <label for="jumlah">Jumlah bayar (Rp) <span class="required">*</span></label>
-          <input id="jumlah" name="jumlah" class="input-base" type="number" min="0" step="1000" placeholder={String(data.sisaTagihan)} required />
+          <input id="jumlah" name="jumlah" class="input-base" type="number" min="1" step="1" max={data.sisaTagihan} placeholder={String(data.sisaTagihan)} required />
         </div>
         <div class="field">
           <label for="metodeBayar">Metode pembayaran <span class="required">*</span></label>
@@ -89,17 +99,17 @@
       </form>
     </div>
   {:else}
-    <p class="success-card">
+    <p class="banner banner-sukses">
       <CircleCheckBig size={18} aria-hidden="true" />
       <span>Tagihan ini sudah lunas</span>
     </p>
   {/if}
 
   {#if data.riwayatPembayaran.length > 0}
-    <section class="riwayat-section">
-      <h2>Riwayat pembayaran</h2>
+    <section class="page-section">
+      <h2 class="section-heading">Riwayat pembayaran</h2>
       <div class="card table-wrap">
-        <table class="riwayat-table">
+        <table>
           <thead>
             <tr>
               <th class="label-caps">Tanggal</th>
@@ -111,9 +121,9 @@
           <tbody>
             {#each data.riwayatPembayaran as p}
               <tr>
-                <td>{p.dibayarPada}</td>
+                <td>{formatTanggal(p.dibayarPada)}</td>
                 <td>{formatRupiah(p.jumlah)}</td>
-                <td>{p.metodeBayar}</td>
+                <td>{LABEL_METODE[p.metodeBayar] ?? p.metodeBayar}</td>
                 <td>{p.catatan ?? '—'}</td>
               </tr>
             {/each}
@@ -125,162 +135,9 @@
 </div>
 
 <style>
-  .page-container {
-    max-width: 40rem;
-  }
-
-  .back-link {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    min-height: var(--tap-min);
-    margin-bottom: var(--space-4);
-    color: var(--color-text-muted);
-    text-decoration: none;
-    font-size: var(--text-sm);
-    font-weight: 500;
-    transition: color 0.15s ease;
-  }
-
-  .back-link:hover {
-    color: var(--color-accent);
-  }
-
-  .back-link:focus-visible {
-    outline: 2px solid var(--color-accent);
-    outline-offset: 2px;
-    border-radius: var(--radius-xs);
-  }
-
-  .info-card {
-    padding: var(--space-5);
-    margin-bottom: var(--space-6);
-  }
-
-  .info-header {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: var(--space-3);
-    margin-bottom: var(--space-4);
-  }
-
-  h1 {
-    font-size: var(--text-xl);
-    font-weight: 700;
-    line-height: var(--leading-tight);
-    letter-spacing: var(--tracking-tight);
-    margin: 0;
-    overflow-wrap: anywhere;
-  }
-
-  .info-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(10rem, 100%), 1fr));
-    gap: var(--space-4);
-    margin: 0;
-  }
-
-  .info-item dt {
-    margin-bottom: var(--space-1);
-  }
-
-  .info-item dd {
-    margin: 0;
-    font-size: var(--text-sm);
-    color: var(--color-text);
-    overflow-wrap: anywhere;
-  }
 
   .sisa {
     color: var(--color-danger);
     font-weight: 600;
-  }
-
-  .form-card {
-    padding: var(--space-5);
-    margin-bottom: var(--space-6);
-  }
-
-  h2 {
-    font-size: var(--text-base);
-    font-weight: 600;
-    margin: 0 0 var(--space-4);
-  }
-
-  .field {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    margin-bottom: var(--space-4);
-  }
-
-  label {
-    font-size: var(--text-sm);
-    font-weight: 500;
-  }
-
-  .required {
-    color: var(--color-danger);
-  }
-
-  .form-actions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: var(--space-2);
-    padding-top: var(--space-4);
-    border-top: 1px solid var(--color-border);
-  }
-
-  .success-card {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-2);
-    margin: 0 0 var(--space-6);
-    padding: var(--space-4);
-    border-radius: var(--radius-md);
-    background-color: var(--color-success-bg);
-    border: 1px solid color-mix(in oklab, var(--color-success) 30%, transparent);
-    color: var(--color-success);
-    font-size: var(--text-sm);
-    font-weight: 600;
-  }
-
-  .success-card :global(svg) {
-    flex-shrink: 0;
-  }
-
-  .riwayat-section h2 {
-    margin: 0 0 var(--space-3);
-  }
-
-  /* Tabel melebar sendiri, halaman tidak pernah scroll horizontal. */
-  .table-wrap {
-    overflow-x: auto;
-  }
-
-  .riwayat-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: var(--text-sm);
-  }
-
-  .riwayat-table th {
-    text-align: left;
-    padding: var(--space-3) var(--space-4);
-    background: var(--color-surface-muted);
-    border-bottom: 1px solid var(--color-border);
-  }
-
-  .riwayat-table td {
-    padding: var(--space-3) var(--space-4);
-    border-bottom: 1px solid var(--color-border);
-    overflow-wrap: anywhere;
-  }
-
-  .riwayat-table tbody tr:last-child td {
-    border-bottom: none;
   }
 </style>

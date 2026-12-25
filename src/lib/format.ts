@@ -5,6 +5,30 @@
 
 const LOCALE = 'id-ID';
 
+/**
+ * Seluruh tanggal ditampilkan dan dicatat dalam WIB. Tanpa zona eksplisit,
+ * server (Vercel = UTC) dan browser bisa memberi tanggal berbeda untuk nilai
+ * yang sama, dan transaksi pukul 00.00–06.59 WIB tercatat sehari lebih awal.
+ */
+export const ZONA_WAKTU = 'Asia/Jakarta';
+
+const isoWibFormatter = new Intl.DateTimeFormat('en-CA', {
+  timeZone: ZONA_WAKTU,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit'
+});
+
+/** Tanggal WIB `YYYY-MM-DD`. Tanpa argumen = hari ini. */
+export function tanggalWib(waktu: Date = new Date()): string {
+  return isoWibFormatter.format(waktu);
+}
+
+/** Periode WIB `YYYY-MM`. Tanpa argumen = bulan ini. */
+export function periodeWib(waktu: Date = new Date()): string {
+  return tanggalWib(waktu).slice(0, 7);
+}
+
 const rupiahFormatter = new Intl.NumberFormat(LOCALE, {
   style: 'currency',
   currency: 'IDR',
@@ -56,7 +80,12 @@ function toDate(nilai: string | number | Date | null | undefined): Date | null {
 export function formatTanggal(nilai: string | number | Date | null | undefined): string {
   const d = toDate(nilai);
   if (!d) return '—';
-  return new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' }).format(d);
+  return new Intl.DateTimeFormat(LOCALE, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: ZONA_WAKTU
+  }).format(d);
 }
 
 /** "Senin, 28 September 2026" */
@@ -67,14 +96,42 @@ export function formatTanggalPanjang(nilai: string | number | Date | null | unde
     weekday: 'long',
     day: 'numeric',
     month: 'long',
-    year: 'numeric'
+    year: 'numeric',
+    timeZone: ZONA_WAKTU
   }).format(d);
+}
+
+/** Tanggal + jam WIB, mis. "28 Okt 2026, 14.05". */
+export function formatTanggalWaktu(nilai: string | number | Date | null | undefined): string {
+  const d = toDate(nilai);
+  if (!d) return '—';
+  const jam = new Intl.DateTimeFormat(LOCALE, {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: ZONA_WAKTU
+  })
+    .format(d)
+    .replace(':', '.');
+  return `${formatTanggal(d)}, ${jam}`;
+}
+
+const NAMA_BULAN = [
+  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+];
+
+/** "2026-10" -> "Oktober 2026". Nilai yang bukan periode dikembalikan apa adanya. */
+export function labelPeriode(periode: string): string {
+  const [tahun, bulan] = periode.split('-');
+  const nama = NAMA_BULAN[Number(bulan) - 1];
+  return nama ? `${nama} ${tahun}` : periode;
 }
 
 const DAY_MS = 86_400_000;
 
+/** Awal hari menurut kalender WIB, dipakai untuk selisih hari. */
 function midnight(d: Date): number {
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  return Date.parse(`${tanggalWib(d)}T00:00:00Z`);
 }
 
 /**
@@ -132,16 +189,19 @@ export function maskNoKk(noKk?: string | null): string {
   return maskNik(noKk);
 }
 
+/** Samarkan setiap deret 16 digit (NIK/No. KK) di dalam teks bebas, mis. keterangan kas. */
+export function samarkanNomor(teks: string): string {
+  return teks.replace(/(?<!\d)\d{16}(?!\d)/g, (nomor) => maskNik(nomor));
+}
+
 export type StatusEvent = 'akan_datang' | 'berlangsung' | 'selesai';
 
 function parseBatasTanggal(dateStr: string, akhirHari: boolean): Date | null {
   const clean = dateStr.trim();
   if (!clean) return null;
   if (/^\d{4}-\d{2}-\d{2}$/.test(clean)) {
-    const [y, m, d] = clean.split('-').map(Number);
-    return akhirHari
-      ? new Date(y, m - 1, d, 23, 59, 59, 999)
-      : new Date(y, m - 1, d, 0, 0, 0, 0);
+    const batas = new Date(`${clean}T${akhirHari ? '23:59:59.999' : '00:00:00.000'}+07:00`);
+    return Number.isNaN(batas.getTime()) ? null : batas;
   }
   const d = new Date(clean);
   return Number.isNaN(d.getTime()) ? null : d;
@@ -234,6 +294,8 @@ export function escapeHtml(str: unknown): string {
 export function safeUrl(url: unknown): string {
   if (!url || typeof url !== 'string') return '#';
   const clean = url.trim();
+  // `//host` adalah tautan ke situs lain, bukan path di aplikasi ini.
+  if (clean.startsWith('//')) return '#';
   if (clean.startsWith('/') || clean.startsWith('http://') || clean.startsWith('https://')) {
     return escapeHtml(clean);
   }
@@ -250,5 +312,3 @@ export function csvCell(value: unknown): string {
   const aman = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
   return `"${aman.replace(/"/g, '""')}"`;
 }
-
-

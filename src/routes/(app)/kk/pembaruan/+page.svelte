@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PageHeader from '$lib/components/PageHeader.svelte';
   import { enhance } from '$app/forms';
   import ClipboardEdit from '@lucide/svelte/icons/clipboard-edit';
   import CircleCheckBig from '@lucide/svelte/icons/circle-check-big';
@@ -25,8 +26,8 @@
   const currentFilter = $derived(activeFilterOverride ?? activeFilter);
 
   const statusOpts = [
-    { val: 'diajukan',     label: 'Menunggu Tinjau' },
-    { val: 'diverifikasi', label: 'Sudah Diverifikasi' },
+    { val: 'diajukan',     label: 'Menunggu tinjau' },
+    { val: 'diverifikasi', label: 'Sudah diverifikasi' },
     { val: 'disetujui',    label: 'Disetujui' },
     { val: 'ditolak',      label: 'Ditolak' }
   ];
@@ -66,37 +67,35 @@
   <title>Permintaan Pembaruan Data – Pengurus</title>
 </svelte:head>
 
-<div class="pembaruan-page">
-  <div class="header-bar">
-    <a href="/kk" class="back-link">
-      <ArrowLeft size={16} />
-      <span>Data Warga</span>
-    </a>
-  </div>
+<div class="page-container page-fokus">
+  <a href="/kk" class="back-link">
+    <ArrowLeft size={16} />
+    <span>Kembali ke data keluarga</span>
+  </a>
 
-  <div class="page-title">
-    <ClipboardEdit size={22} class="title-icon" />
-    <div>
-      <h1 class="title">Permintaan Pembaruan Data Warga</h1>
-      <p class="subtitle">Tinjau dan setujui atau tolak permintaan perubahan data yang diajukan warga.</p>
-    </div>
-  </div>
+  <PageHeader
+    title="Permintaan pembaruan data"
+    subtitle="Tinjau dan setujui atau tolak permintaan perubahan data yang diajukan warga."
+  />
 
+  {#if form?.error}
+    <div class="banner banner-error" role="alert">{form.error}</div>
+  {/if}
   {#if form?.success}
-    <div class="success-banner" role="status">
+    <div class="banner banner-sukses" role="status">
       <CircleCheckBig size={16} />
       <span>Tindakan berhasil diterapkan.</span>
     </div>
   {/if}
 
   <!-- Filter tab -->
-  <div class="filter-tabs" role="tablist" aria-label="Filter status permintaan">
+  <div class="tabs" role="tablist" aria-label="Filter status permintaan">
     {#each statusOpts as opt}
       {@const count = data.permintaan.filter((p: typeof data.permintaan[number]) => p.status === opt.val).length}
       <button
         type="button"
         role="tab"
-        class="filter-tab"
+        class="tab-btn"
         class:active={currentFilter === opt.val}
         aria-selected={currentFilter === opt.val}
         onclick={() => (activeFilterOverride = opt.val)}
@@ -104,7 +103,7 @@
         {opt.label}
         <!-- Disetujui/ditolak sudah final, tidak perlu angka penanda. -->
         {#if count > 0 && (opt.val === 'diajukan' || opt.val === 'diverifikasi')}
-          <span class="tab-count">{count}</span>
+          <span class="tab-badge badge-pending">{count}</span>
         {/if}
       </button>
     {/each}
@@ -151,7 +150,7 @@
               {#if diff.length > 0}
                 <div class="diff-section">
                   <p class="diff-title label-caps">Perubahan yang Diusulkan</p>
-                  <table class="diff-table">
+                  <div class="table-wrap"><table>
                     <thead>
                       <tr>
                         <th>Kolom</th>
@@ -168,7 +167,7 @@
                         </tr>
                       {/each}
                     </tbody>
-                  </table>
+                  </table></div>
                 </div>
               {/if}
 
@@ -201,12 +200,12 @@
                 >
                   <input type="hidden" name="id" value={req.id} />
 
-                  <div class="catatan-field">
-                    <label class="field-label" for="catatan-{req.id}">Catatan Pengurus (opsional)</label>
+                  <div class="field">
+                    <label class="field-label" for="catatan-{req.id}">Catatan pengurus (opsional)</label>
                     <textarea
                       id="catatan-{req.id}"
                       name="catatanPengurus"
-                      class="field-textarea"
+                      class="input-base"
                       rows="2"
                       placeholder="Tulis catatan atau alasan penolakan…"
                     ></textarea>
@@ -218,7 +217,7 @@
                         type="submit"
                         name="aksi"
                         value="verifikasi"
-                        class="btn btn-secondary btn-sm"
+                        class="btn btn-secondary"
                         disabled={submitting === req.id}
                       >
                         <ShieldCheck size={14} />
@@ -229,17 +228,17 @@
                       type="submit"
                       name="aksi"
                       value="setujui"
-                      class="btn btn-primary btn-sm"
+                      class="btn btn-primary"
                       disabled={submitting === req.id}
                     >
                       <CircleCheckBig size={14} />
-                      Setujui & Terapkan
+                      Setujui & terapkan
                     </button>
                     <button
                       type="submit"
                       name="aksi"
                       value="tolak"
-                      class="btn btn-danger btn-sm"
+                      class="btn btn-danger"
                       disabled={submitting === req.id}
                     >
                       <XCircle size={14} />
@@ -275,108 +274,6 @@
 </div>
 
 <style>
-  .pembaruan-page {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
-  }
-
-  .header-bar {
-    display: flex;
-    align-items: center;
-  }
-
-  .back-link {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    font-size: var(--text-sm);
-    color: var(--color-text-secondary);
-    text-decoration: none;
-  }
-
-  .page-title {
-    display: flex;
-    align-items: flex-start;
-    gap: var(--space-3);
-  }
-
-  .page-title :global(svg) {
-    color: var(--color-brand-600);
-    flex-shrink: 0;
-    margin-top: 0.15rem;
-  }
-
-  .title {
-    margin: 0;
-    font-size: var(--text-xl);
-    font-weight: 800;
-    color: var(--color-text);
-    letter-spacing: var(--tracking-tight);
-  }
-
-  .subtitle {
-    margin: var(--space-1) 0 0;
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
-  }
-
-  .success-banner {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    padding: var(--space-3);
-    border-radius: var(--radius-md);
-    background: color-mix(in srgb, var(--color-success) 10%, transparent);
-    border: 1px solid var(--color-success);
-    font-size: var(--text-sm);
-    color: var(--color-text);
-  }
-  .success-banner :global(svg) { color: var(--color-success); }
-
-  /* ─── Filter tabs ─── */
-  .filter-tabs {
-    display: flex;
-    gap: var(--space-1);
-    border-bottom: 1px solid var(--color-border);
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  .filter-tab {
-    display: flex;
-    align-items: center;
-    gap: var(--space-1);
-    padding: var(--space-2) var(--space-3);
-    font-size: var(--text-sm);
-    font-weight: 500;
-    color: var(--color-text-muted);
-    background: none;
-    border: none;
-    border-bottom: 2px solid transparent;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: color 0.15s, border-color 0.15s;
-  }
-
-  .filter-tab.active {
-    color: var(--color-brand-600);
-    border-bottom-color: var(--color-brand-600);
-  }
-
-  .tab-count {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 1.2rem;
-    height: 1.2rem;
-    padding: 0 0.3rem;
-    font-size: var(--text-xs);
-    font-weight: 700;
-    background: var(--color-brand-600);
-    color: #fff;
-    border-radius: var(--radius-full);
-  }
 
   /* ─── Request cards ─── */
   .request-list {
@@ -476,29 +373,6 @@
     margin: 0;
   }
 
-  .diff-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: var(--text-sm);
-  }
-
-  .diff-table th {
-    padding: var(--space-2) var(--space-3);
-    background: var(--color-surface-muted);
-    border-bottom: 1px solid var(--color-border);
-    text-align: left;
-    font-size: var(--text-xs);
-    font-weight: 600;
-    color: var(--color-text-muted);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-  }
-
-  .diff-table td {
-    padding: var(--space-2) var(--space-3);
-    border-bottom: 1px solid var(--color-border);
-  }
-
   .diff-field { font-weight: 600; color: var(--color-text); }
   .diff-lama { color: var(--color-text-muted); }
   .diff-baru { font-weight: 600; color: var(--color-brand-600); }
@@ -523,45 +397,10 @@
     gap: var(--space-3);
   }
 
-  .catatan-field {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-  }
-
-  .field-label {
-    font-size: var(--text-sm);
-    font-weight: 600;
-    color: var(--color-text);
-  }
-
-  .field-textarea {
-    font-family: inherit;
-    font-size: var(--text-sm);
-    padding: var(--space-2) var(--space-3);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    background: var(--color-surface);
-    color: var(--color-text);
-    resize: vertical;
-    outline: none;
-  }
-
-  .field-textarea:focus {
-    border-color: var(--color-brand-600);
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-brand-600) 20%, transparent);
-  }
-
   .aksi-btns {
     display: flex;
     gap: var(--space-2);
     flex-wrap: wrap;
-  }
-
-  .btn-danger {
-    background: var(--color-danger);
-    color: #fff;
-    border-color: var(--color-danger);
   }
 
   /* ─── Status info ─── */

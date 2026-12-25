@@ -1,6 +1,7 @@
 <script lang="ts">
-  import { signIn, authClient } from '$lib/auth-client';
+  import { signIn } from '$lib/auth-client';
   import { goto } from '$app/navigation';
+  import { tanggalWib } from '$lib/format';
   import Building2 from '@lucide/svelte/icons/building-2';
   import Mail from '@lucide/svelte/icons/mail';
   import Lock from '@lucide/svelte/icons/lock';
@@ -23,7 +24,7 @@
     if (bg.startsWith('#')) return `background-color: ${bg};`;
     return `background-image: url(${JSON.stringify(bg)});`;
   });
-  const tahun = new Date().getFullYear();
+  const tahun = Number(tanggalWib().slice(0, 4));
 
   // Form states
   let email = $state('');
@@ -62,24 +63,15 @@
     loading = false;
   }
 
-  async function handleLupaPassword(e: SubmitEvent) {
+  function handleLupaPassword(e: SubmitEvent) {
     e.preventDefault();
     loading = true;
     resetForm();
 
-    try {
-      const res = await (authClient as any).forgetPassword({
-        email,
-        redirectTo: '/login?reset=sukses'
-      });
-      if (res.error) {
-        error = res.error.message ?? 'Gagal memproses permintaan reset password.';
-      } else {
-        successMsg = `Instruksi reset kata sandi telah dikirimkan ke email ${email}. Silakan periksa kotak masuk atau spam email Anda.`;
-      }
-    } catch (err: any) {
-      error = err.message || 'Terjadi kesalahan saat meminta reset kata sandi.';
-    }
+    // Layanan email belum dikonfigurasi, jadi tautan reset tidak pernah sampai.
+    // Beri tahu apa adanya daripada menyatakan email sudah terkirim.
+    error =
+      'Pemulihan lewat email belum tersedia. Hubungi Pengurus RT atau RW Anda untuk mendapatkan kata sandi baru.';
     loading = false;
   }
 
@@ -118,6 +110,7 @@
 
 <svelte:head>
   <title>Masuk — RW Digital</title>
+  <meta name="robots" content="noindex" />
 </svelte:head>
 
 <div class="login-page">
@@ -135,18 +128,18 @@
       <div class="login-card">
         {#if mode === 'masuk'}
           <div class="card-header">
-            <h2>Masuk ke Akun</h2>
+            <h2>Masuk ke akun</h2>
             <p>Silakan masukkan kredensial terdaftar untuk melanjutkan.</p>
           </div>
 
           {#if error}
-            <div class="login-banner banner-error" role="alert">
+            <div class="banner banner-error" role="alert">
               <AlertCircle size={16} />
               <span>{error}</span>
             </div>
           {/if}
           {#if successMsg}
-            <div class="login-banner banner-success" role="status">
+            <div class="banner banner-sukses" role="status">
               <CheckCircle2 size={16} />
               <span>{successMsg}</span>
             </div>
@@ -154,13 +147,14 @@
 
           <form onsubmit={handleLogin} class="login-form">
             <div class="field">
-              <label for="email">Alamat Email</label>
+              <label for="email">Alamat email</label>
               <div class="input-wrap">
                 <span class="input-icon">
                   <Mail size={16} />
                 </span>
                 <input
                   id="email"
+                  class="input-base"
                   type="email"
                   bind:value={email}
                   required
@@ -172,10 +166,10 @@
 
             <div class="field">
               <div class="label-row">
-                <label for="password">Kata Sandi</label>
+                <label for="password">Kata sandi</label>
                 <button
                   type="button"
-                  class="link-btn"
+                  class="link"
                   onclick={() => { mode = 'lupa'; resetForm(); }}
                 >
                   Lupa kata sandi?
@@ -187,6 +181,7 @@
                 </span>
                 <input
                   id="password"
+                  class="input-base"
                   type="password"
                   bind:value={password}
                   required
@@ -196,12 +191,12 @@
               </div>
             </div>
 
-            <button type="submit" disabled={loading} class="btn-submit">
+            <button type="submit" disabled={loading} class="btn btn-primary btn-lg btn-block">
               {#if loading}
                 <Loader2 size={16} class="spinner" />
                 <span>Memverifikasi...</span>
               {:else}
-                <span>Masuk ke Sistem</span>
+                <span>Masuk ke sistem</span>
                 <ArrowRight size={16} />
               {/if}
             </button>
@@ -213,35 +208,35 @@
 
           <button
             type="button"
-            class="btn-secondary-full"
+            class="btn btn-secondary btn-block"
             onclick={() => { mode = 'klaim'; resetForm(); }}
           >
             <UserCheck size={16} />
-            <span>Warga Baru? Klaim Akun Kependudukan</span>
+            <span>Warga baru? Klaim akun</span>
           </button>
 
         {:else if mode === 'lupa'}
           <div class="card-header">
             <button
               type="button"
-              class="back-inline-btn"
+              class="link kembali"
               onclick={() => { mode = 'masuk'; resetForm(); }}
             >
               <ArrowLeft size={16} />
               <span>Kembali ke login</span>
             </button>
-            <h2>Pemulihan Kata Sandi</h2>
+            <h2>Pemulihan kata sandi</h2>
             <p>Masukkan alamat email akun warga Anda untuk menerima instruksi reset.</p>
           </div>
 
           {#if error}
-            <div class="login-banner banner-error" role="alert">
+            <div class="banner banner-error" role="alert">
               <AlertCircle size={16} />
               <span>{error}</span>
             </div>
           {/if}
           {#if successMsg}
-            <div class="login-banner banner-success" role="status">
+            <div class="banner banner-sukses" role="status">
               <CheckCircle2 size={16} />
               <span>{successMsg}</span>
             </div>
@@ -249,29 +244,30 @@
 
           <form onsubmit={handleLupaPassword} class="login-form">
             <div class="field">
-              <label for="reset-email">Email Terdaftar</label>
+              <label for="reset-email">Email terdaftar</label>
               <div class="input-wrap">
                 <span class="input-icon">
                   <Mail size={16} />
                 </span>
                 <input
                   id="reset-email"
+                  class="input-base"
                   type="email"
                   bind:value={email}
                   required
                   placeholder="nama@email.com"
                 />
               </div>
-              <span class="hint-text">Tautan pemulihan akan dikirimkan ke alamat email terdaftar saat klaim.</span>
+              <span class="hint">Tautan pemulihan akan dikirimkan ke alamat email terdaftar saat klaim.</span>
             </div>
 
-            <button type="submit" disabled={loading} class="btn-submit">
+            <button type="submit" disabled={loading} class="btn btn-primary btn-lg btn-block">
               {#if loading}
                 <Loader2 size={16} class="spinner" />
                 <span>Mengirimkan...</span>
               {:else}
                 <KeyRound size={16} />
-                <span>Kirim Tautan Reset</span>
+                <span>Kirim tautan reset</span>
               {/if}
             </button>
           </form>
@@ -280,18 +276,18 @@
           <div class="card-header">
             <button
               type="button"
-              class="back-inline-btn"
+              class="link kembali"
               onclick={() => { mode = 'masuk'; resetForm(); }}
             >
               <ArrowLeft size={16} />
               <span>Kembali ke login</span>
             </button>
-            <h2>Klaim Akun Warga</h2>
+            <h2>Klaim akun warga</h2>
             <p>Verifikasi data NIK &amp; daftarkan email pribadi untuk aktivasi akun warga.</p>
           </div>
 
           {#if error}
-            <div class="login-banner banner-error" role="alert">
+            <div class="banner banner-error" role="alert">
               <AlertCircle size={16} />
               <span>{error}</span>
             </div>
@@ -299,13 +295,13 @@
 
           <form onsubmit={handleKlaimAkun} class="login-form">
             <div class="field">
-              <label for="nik">Nomor Induk Kependudukan (NIK)</label>
+              <label for="nik">Nomor induk kependudukan (NIK)</label>
               <input
                 id="nik"
                 type="text"
                 maxlength="16"
                 bind:value={klaimNik}
-                class="input-plain"
+                class="input-base"
                 required
                 placeholder="16 digit NIK sesuai KTP"
               />
@@ -318,56 +314,56 @@
                 type="text"
                 maxlength="16"
                 bind:value={klaimNoKk}
-                class="input-plain"
+                class="input-base"
                 required
                 placeholder="16 digit Nomor KK"
               />
             </div>
 
             <div class="field">
-              <label for="tglLahir">Tanggal Lahir</label>
+              <label for="tglLahir">Tanggal lahir</label>
               <input
                 id="tglLahir"
                 type="date"
                 bind:value={klaimTglLahir}
-                class="input-plain"
+                class="input-base"
                 required
               />
             </div>
 
             <div class="field">
-              <label for="kemail">Alamat Email Aktif</label>
+              <label for="kemail">Alamat email aktif</label>
               <input
                 id="kemail"
                 type="email"
                 bind:value={klaimEmail}
-                class="input-plain"
+                class="input-base"
                 required
                 placeholder="email.aktif@gmail.com"
               />
-              <span class="hint-text">Digunakan untuk menerima pemberitahuan iuran &amp; pemulihan kata sandi.</span>
+              <span class="hint">Digunakan untuk menerima pemberitahuan iuran &amp; pemulihan kata sandi.</span>
             </div>
 
             <div class="field">
-              <label for="kpass">Buat Kata Sandi Baru</label>
+              <label for="kpass">Buat kata sandi baru</label>
               <input
                 id="kpass"
                 type="password"
                 minlength="6"
                 bind:value={klaimPassword}
-                class="input-plain"
+                class="input-base"
                 required
                 placeholder="Minimal 6 karakter"
               />
             </div>
 
-            <button type="submit" disabled={loading} class="btn-submit">
+            <button type="submit" disabled={loading} class="btn btn-primary btn-lg btn-block">
               {#if loading}
                 <Loader2 size={16} class="spinner" />
-                <span>Memverifikasi Data...</span>
+                <span>Memverifikasi data...</span>
               {:else}
                 <UserCheck size={16} />
-                <span>Aktivasi Akun Saya</span>
+                <span>Aktivasi akun saya</span>
               {/if}
             </button>
           </form>
@@ -507,25 +503,6 @@
     text-align: center;
   }
 
-  .back-inline-btn {
-    display: flex;
-    align-items: center;
-    gap: 0.35rem;
-    width: fit-content;
-    background: transparent;
-    border: none;
-    padding: 0;
-    margin: 0 auto 0.75rem 0;
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: var(--color-brand-700);
-    cursor: pointer;
-  }
-
-  .back-inline-btn:hover {
-    text-decoration: underline;
-  }
-
   .card-header h2 {
     font-size: 1.375rem;
     font-weight: 800;
@@ -541,72 +518,16 @@
     line-height: 1.4;
   }
 
-  .login-banner {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.625rem;
-    padding: 0.75rem;
-    border-radius: var(--radius-lg);
-    font-size: 0.8125rem;
-    margin-bottom: 1.25rem;
-    line-height: 1.4;
-  }
-
-  .banner-error {
-    background: var(--color-danger-subtle);
-    color: var(--color-danger);
-    border: 1px solid var(--color-danger-border);
-  }
-
-  .banner-success {
-    background: var(--color-success-bg);
-    color: var(--color-success);
-    border: 1px solid var(--color-success);
-  }
-
   .login-form {
     display: flex;
     flex-direction: column;
     gap: 1rem;
   }
 
-  .field {
-    display: flex;
-    flex-direction: column;
-    gap: 0.375rem;
-  }
-
   .label-row {
     display: flex;
     justify-content: space-between;
     align-items: center;
-  }
-
-  .link-btn {
-    background: none;
-    border: none;
-    padding: 0;
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: var(--color-brand-700);
-    cursor: pointer;
-  }
-
-  .link-btn:hover {
-    text-decoration: underline;
-  }
-
-  label {
-    font-size: 0.8125rem;
-    font-weight: 600;
-    color: var(--color-text-primary);
-    padding-left: 0.25rem;
-  }
-
-  .hint-text {
-    font-size: 0.7rem;
-    color: var(--color-text-secondary);
-    padding-left: 0.25rem;
   }
 
   /* Input bentuk pil, putih solid di atas kartu kaca. */
@@ -618,61 +539,14 @@
 
   .input-icon {
     position: absolute;
-    left: 1rem;
+    left: 0.75rem;
     color: var(--color-text-secondary);
     pointer-events: none;
     display: flex;
   }
 
-  .input-wrap input,
-  .input-plain {
-    width: 100%;
-    padding: 0.7rem 1rem;
-    border: 1px solid var(--color-border);
-    border-radius: 999px;
-    background: var(--color-surface);
-    color: var(--color-text-primary);
-    font-size: 0.875rem;
-    transition: border-color 0.15s ease, box-shadow 0.15s ease;
-  }
 
-  .input-wrap input {
-    padding-left: 2.6rem;
-  }
 
-  .input-wrap input:focus,
-  .input-plain:focus {
-    outline: none;
-    border-color: var(--color-brand-600);
-    box-shadow: 0 0 0 3px oklch(0.55 0.22 255 / 0.18);
-  }
-
-  .btn-submit {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    width: 100%;
-    padding: 0.75rem;
-    border-radius: 999px;
-    background: var(--color-brand-700);
-    color: #fff;
-    font-size: 0.875rem;
-    font-weight: 600;
-    border: none;
-    cursor: pointer;
-    transition: background 0.15s ease;
-    margin-top: 0.5rem;
-  }
-
-  .btn-submit:hover:not(:disabled) {
-    background: var(--color-brand-800);
-  }
-
-  .btn-submit:disabled {
-    opacity: 0.7;
-    cursor: not-allowed;
-  }
 
   .card-divider {
     display: flex;
@@ -693,28 +567,6 @@
 
   .card-divider span {
     padding: 0 0.6rem;
-  }
-
-  .btn-secondary-full {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    width: 100%;
-    padding: 0.7rem;
-    border-radius: 999px;
-    background: var(--color-surface-muted);
-    border: 1px solid var(--color-border);
-    color: var(--color-brand-900);
-    font-size: 0.8125rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background 0.15s ease, color 0.15s ease;
-  }
-
-  .btn-secondary-full:hover {
-    background: var(--color-brand-50);
-    color: var(--color-brand-700);
   }
 
   .login-footer {
@@ -744,5 +596,22 @@
   @keyframes spin {
     from { transform: rotate(0deg); }
     to { transform: rotate(360deg); }
+  }
+
+  .input-wrap .input-base { padding-left: 2.5rem; }
+  .login-form .input-base { min-height: 2.75rem; }
+  .login-form .btn { margin-top: var(--space-2); }
+  .login-card :global(.banner) { margin-bottom: var(--space-4); }
+  .label-row label {
+    font-size: var(--text-sm);
+    font-weight: 600;
+    line-height: var(--leading-snug);
+  }
+  .login-card .link { font-size: var(--text-xs); }
+  .kembali {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin-bottom: var(--space-3);
   }
 </style>

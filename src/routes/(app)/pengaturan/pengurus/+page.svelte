@@ -27,7 +27,7 @@
   }
 </script>
 
-<div class="page-container">
+<div class="page-container page-fokus">
   <PageHeader
     title="Kepengurusan"
     subtitle="Susun bagan pengurus RW dan tiap RT. Foto dipakai di landing page publik."
@@ -141,7 +141,8 @@
                     {wilayah(item.nomorRt)}
                   </Badge>
                 </td>
-                <td class="aksi">
+                <td>
+                    <div class="row-actions">
                   {#if data.bisaUbah}
                     <button
                       type="button"
@@ -162,10 +163,11 @@
                       }}
                     >
                       <input type="hidden" name="id" value={item.id} />
-                      <button type="submit" class="btn btn-ghost btn-sm btn-hapus">Hapus</button>
+                      <button type="submit" class="btn btn-danger-ghost btn-sm">Hapus</button>
                     </form>
                   {/if}
-                </td>
+                </div>
+                  </td>
               </tr>
             {/each}
           </tbody>
@@ -181,7 +183,7 @@
       method="POST"
       action="?/ubah"
       enctype="multipart/form-data"
-      class="modal-edit-form"
+      class="form-modal"
     >
       <input type="hidden" name="id" value={editingItem.id} />
 
@@ -211,7 +213,7 @@
       </div>
 
       <div class="field">
-        <label for="edit-nama">Nama Lengkap <span class="required">*</span></label>
+        <label for="edit-nama">Nama lengkap <span class="required">*</span></label>
         <input
           id="edit-nama"
           name="nama"
@@ -224,7 +226,7 @@
       </div>
 
       <div class="field">
-        <label for="edit-foto">Ganti Foto (opsional)</label>
+        <label for="edit-foto">Ganti foto (opsional)</label>
         <input
           id="edit-foto"
           name="foto"
@@ -236,120 +238,13 @@
 
       <div class="modal-actions">
         <button type="button" class="btn btn-secondary" onclick={() => (editingItem = null)}>Batal</button>
-        <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+        <button type="submit" class="btn btn-primary">Simpan perubahan</button>
       </div>
     </form>
   </Modal>
 {/if}
 
 <style>
-  .page-container {
-    max-width: 60rem;
-  }
-
-  .banner {
-    margin: 0 0 var(--space-4);
-    padding: var(--space-3) var(--space-4);
-    border-radius: var(--radius-md);
-    font-size: var(--text-sm);
-    border: 1px solid var(--color-border);
-  }
-
-  .banner-error {
-    border-color: color-mix(in oklab, var(--color-danger) 35%, transparent);
-    background: var(--color-danger-bg);
-    color: var(--color-danger);
-  }
-
-  .banner-sukses {
-    border-color: color-mix(in oklab, var(--color-success) 35%, transparent);
-    background: var(--color-success-bg);
-    color: var(--color-success);
-  }
-
-  .form-card {
-    padding: var(--space-5);
-    margin-bottom: var(--space-4);
-  }
-
-  h2 {
-    margin: 0 0 var(--space-4);
-    font-size: var(--text-base);
-    font-weight: 600;
-  }
-
-  .form-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-    gap: var(--space-3);
-  }
-
-  .field-lebar {
-    grid-column: 1 / -1;
-  }
-
-  .field {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-  }
-
-  label {
-    font-size: var(--text-sm);
-    font-weight: 500;
-  }
-
-  .required {
-    color: var(--color-danger);
-  }
-
-  .hint {
-    font-size: var(--text-xs);
-    color: var(--color-text-muted);
-  }
-
-  .form-actions {
-    display: flex;
-    justify-content: flex-end;
-    margin-top: var(--space-4);
-  }
-
-  .table-card {
-    padding: var(--space-2);
-  }
-
-  .empty {
-    padding: var(--space-8) 0;
-    text-align: center;
-    color: var(--color-text-muted);
-    font-size: var(--text-sm);
-    margin: 0;
-  }
-
-  .table-wrap {
-    overflow-x: auto;
-  }
-
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: var(--text-sm);
-  }
-
-  th,
-  td {
-    padding: var(--space-2) var(--space-3);
-    border-bottom: 1px solid var(--color-border);
-    text-align: left;
-    vertical-align: middle;
-  }
-
-  th {
-    font-size: var(--text-xs);
-    text-transform: uppercase;
-    letter-spacing: var(--tracking-wide);
-    color: var(--color-text-muted);
-  }
 
   tbody tr:last-child td {
     border-bottom: none;
@@ -375,42 +270,5 @@
 
   .foto-kosong {
     border: 1px dashed var(--color-border);
-  }
-
-  .aksi {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: var(--space-2);
-    flex-wrap: wrap;
-  }
-
-  .btn-sm {
-    min-height: var(--tap-min);
-    padding-inline: var(--space-3);
-    font-size: var(--text-sm);
-  }
-
-  .btn-hapus {
-    color: var(--color-danger);
-  }
-
-  .btn-hapus:hover {
-    background: var(--color-danger-bg);
-  }
-
-  .modal-edit-form {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-  }
-
-  .modal-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: var(--space-2);
-    margin-top: var(--space-4);
-    padding-top: var(--space-3);
-    border-top: 1px solid var(--color-border);
   }
 </style>

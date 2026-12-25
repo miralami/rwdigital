@@ -21,7 +21,7 @@ async function login(page: Page, akun: { email: string; password: string }) {
   await page.waitForLoadState('networkidle');
   await page.getByLabel('Alamat Email').fill(akun.email);
   await page.getByLabel('Kata Sandi').fill(akun.password);
-  await page.getByRole('button', { name: /Masuk ke Sistem/ }).click();
+  await page.getByRole('button', { name: /Masuk ke sistem/i }).click();
 
   try {
     await page.waitForURL(/\/(dashboard|portal)/, { timeout: 15_000 });
@@ -30,7 +30,7 @@ async function login(page: Page, akun: { email: string; password: string }) {
     if (/\/(dashboard|portal)/.test(page.url())) return;
     await page.getByLabel('Alamat Email').fill(akun.email);
     await page.getByLabel('Kata Sandi').fill(akun.password);
-    await page.getByRole('button', { name: /Masuk ke Sistem/ }).click();
+    await page.getByRole('button', { name: /Masuk ke sistem/i }).click();
     await page.waitForURL(/\/(dashboard|portal)/, { timeout: 15_000 });
   }
 }
@@ -103,4 +103,20 @@ test('area Pengaturan tertutup untuk pengurus RT', async ({ page }) => {
   const response = await page.goto('/pengaturan/pengguna');
 
   expect(response?.status()).toBe(403);
+});
+
+test('metadata publik lengkap dan area login tidak dirayapi', async ({ page, request }) => {
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'id');
+  await expect(page.locator('link[rel="canonical"]')).toHaveCount(1);
+  await expect(page.locator('meta[property="og:title"]')).toHaveCount(1);
+  await expect(page.locator('link[rel="icon"]')).toHaveCount(1);
+
+  const sitemap = await request.get('/sitemap.xml');
+  expect(sitemap.headers()['content-type']).toContain('xml');
+  expect(await sitemap.text()).toContain('<loc>http');
+
+  const robots = await (await request.get('/robots.txt')).text();
+  expect(robots).toContain('Disallow: /portal');
+  expect(robots).toContain('Sitemap: http');
 });

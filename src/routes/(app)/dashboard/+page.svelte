@@ -57,7 +57,7 @@
     </p>
   {:else if data.scopeKind === 'none'}
     <p class="scope-banner scope-banner-warning" role="alert">
-      Akun ini belum ditugaskan ke RT, jadi belum ada data yang bisa ditampilkan. Hubungi admin RW.
+      Akun ini belum ditugaskan ke RT, jadi belum ada data yang bisa ditampilkan. Hubungi Pengurus RW.
     </p>
   {/if}
 
@@ -78,7 +78,7 @@
       <div class="kpi-cell">
         <StatCard
           title="Penduduk"
-          value="{data.stats.totalWarga} jiwa"
+          value="{data.stats.totalWargaAktif} jiwa"
           description={diRt ? `${data.stats.totalKk} KK` : `${data.stats.totalKk} KK di ${data.stats.totalRt} RT`}
           href="/kk"
         />

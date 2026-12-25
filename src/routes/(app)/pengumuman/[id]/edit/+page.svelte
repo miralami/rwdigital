@@ -1,12 +1,19 @@
 <script lang="ts">
+  import ArrowLeft from '@lucide/svelte/icons/arrow-left';
+  import PageHeader from '$lib/components/PageHeader.svelte';
   import type { PageData, ActionData } from './$types';
   let { data, form } = $props<{ data: PageData; form?: ActionData }>();
   const p = $derived(data.data);
   const selectedKategori = $derived(form?.values?.kategori ?? p.kategori);
 </script>
 
-<div class="page-container">
-  <h1>Edit pengumuman</h1>
+<div class="page-container page-form">
+  <a href="/pengumuman" class="back-link">
+    <ArrowLeft size={16} />
+    <span>Kembali ke daftar pengumuman</span>
+  </a>
+
+  <PageHeader title="Edit pengumuman" />
 
   <form method="POST" class="card form-card">
     <div class="field">
@@ -14,6 +21,7 @@
       <input
         id="judul"
         name="judul"
+        maxlength="200"
         class="input-base"
         type="text"
         value={form?.values?.judul ?? p.judul}
@@ -49,13 +57,13 @@
     </div>
 
     <div class="section-divider">
-      <span class="section-title">Jadwal & Lokasi Event (Opsional)</span>
+      <span class="section-title">Jadwal & lokasi event (opsional)</span>
       <p class="section-desc">Isi jika pengumuman ini merupakan kegiatan/agenda berbasis waktu.</p>
     </div>
 
     <div class="field-row">
       <div class="field">
-        <label for="tanggalMulaiEvent">Tanggal Mulai Event</label>
+        <label for="tanggalMulaiEvent">Tanggal mulai event</label>
         <input
           id="tanggalMulaiEvent"
           name="tanggalMulaiEvent"
@@ -68,7 +76,7 @@
         {/if}
       </div>
       <div class="field">
-        <label for="tanggalSelesaiEvent">Tanggal Selesai Event</label>
+        <label for="tanggalSelesaiEvent">Tanggal selesai event</label>
         <input
           id="tanggalSelesaiEvent"
           name="tanggalSelesaiEvent"
@@ -83,7 +91,7 @@
     </div>
 
     <div class="field">
-      <label for="lokasi">Lokasi Event</label>
+      <label for="lokasi">Lokasi event</label>
       <input
         id="lokasi"
         name="lokasi"
@@ -98,13 +106,13 @@
     </div>
 
     <div class="section-divider">
-      <span class="section-title">Jadwal Penayangan (Opsional)</span>
+      <span class="section-title">Jadwal penayangan (opsional)</span>
       <p class="section-desc">Atur rentang tanggal pengumuman ini aktif ditampilkan ke warga.</p>
     </div>
 
     <div class="field-row">
       <div class="field">
-        <label for="tanggalMulai">Tanggal Mulai Tayang</label>
+        <label for="tanggalMulai">Tanggal mulai tayang</label>
         <input
           id="tanggalMulai"
           name="tanggalMulai"
@@ -114,7 +122,7 @@
         />
       </div>
       <div class="field">
-        <label for="tanggalSelesai">Tanggal Berakhir Tayang</label>
+        <label for="tanggalSelesai">Tanggal berakhir tayang</label>
         <input
           id="tanggalSelesai"
           name="tanggalSelesai"
@@ -122,10 +130,13 @@
           type="date"
           value={form?.values?.tanggalSelesai ?? p.tanggalSelesai ?? ''}
         />
+        {#if form?.errors?.tanggalSelesai}
+          <span class="field-error">{form.errors.tanggalSelesai[0]}</span>
+        {/if}
       </div>
     </div>
 
-    <div class="field-checkbox">
+    <div>
       <label class="checkbox-label">
         <input
           type="checkbox"
@@ -144,105 +155,20 @@
 </div>
 
 <style>
-  .page-container {
-    max-width: 40rem;
-  }
-
-  h1 {
-    font-size: var(--text-2xl);
-    font-weight: 700;
-    line-height: var(--leading-tight);
-    letter-spacing: var(--tracking-tight);
-    color: var(--color-text);
-    margin: 0 0 var(--space-6);
-  }
-
-  .form-card {
-    padding: var(--space-5);
-  }
-
-  .field {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    margin-bottom: var(--space-4);
-  }
-
-  label {
-    font-size: var(--text-sm);
-    font-weight: 500;
-  }
-
-  .required {
-    color: var(--color-danger);
-  }
-
-  textarea {
-    resize: vertical;
-    min-height: 8rem;
-  }
-
-  .field-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-4);
-  }
-
-  .field-row .field {
-    flex: 1 1 12rem;
-    min-width: 0;
-  }
-
   .section-divider {
-    margin: var(--space-4) 0 var(--space-3);
-    padding-top: var(--space-4);
-    border-top: 1px dashed var(--color-border);
-  }
-
-  .section-title {
-    display: block;
-    font-size: var(--text-sm);
-    font-weight: 600;
-    color: var(--color-text);
-  }
-
-  .section-desc {
-    font-size: var(--text-xs);
-    color: var(--color-text-muted);
-    margin: var(--space-1) 0 0;
-  }
-
-  .field-error {
-    font-size: var(--text-xs);
-    color: var(--color-danger);
-    margin-top: 0.125rem;
-  }
-
-  .field-checkbox {
-    margin-bottom: var(--space-4);
-  }
-
-  .checkbox-label {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    min-height: var(--tap-min);
-    font-size: var(--text-sm);
-    cursor: pointer;
-  }
-
-  .checkbox-label input[type="checkbox"] {
-    width: 1.125rem;
-    height: 1.125rem;
-    accent-color: var(--color-accent);
-  }
-
-  .form-actions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: var(--space-2);
     padding-top: var(--space-4);
     border-top: 1px solid var(--color-border);
+  }
+  .section-title {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--text-base);
+    font-weight: 600;
+  }
+  .section-desc {
+    margin: var(--space-1) 0 0;
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
   }
 </style>

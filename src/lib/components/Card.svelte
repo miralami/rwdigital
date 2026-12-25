@@ -114,7 +114,7 @@
 
   .card-body {
     flex: 1;
-    padding: var(--space-2);
+    padding: var(--space-5);
     min-width: 0;
   }
   .card-body-flush { padding: 0; }

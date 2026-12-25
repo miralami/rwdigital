@@ -77,7 +77,7 @@ export function requireRtAccess(scope: DataScope, rtId: number | null | undefine
  */
 export function requireScope(scope: DataScope): { kind: 'all' } | { kind: 'rt'; rtId: number } {
 	if (scope.kind === 'none') {
-		throw error(403, 'Akun ini belum ditugaskan ke RT. Hubungi admin RW.');
+		throw error(403, 'Akun ini belum ditugaskan ke RT. Hubungi Pengurus RW.');
 	}
 	return scope;
 }

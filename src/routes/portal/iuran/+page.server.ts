@@ -15,10 +15,12 @@ import { z } from 'zod';
 import { hitungSisa, ringkasTagihan } from '$lib/server/pembayaran';
 import { menunggak } from '$lib/server/iuran';
 import { getMidtransConfig } from '$lib/server/midtrans';
+import { bacaId } from '$lib/server/input';
+import { tanggalWib } from '$lib/format';
 import type { PageServerLoad, Actions } from './$types';
 
 const ajukanSchema = z.object({
-  tagihanId: z.coerce.number().int().positive('Tagihan tidak valid'),
+  tagihanId: z.coerce.number().int().positive('Tagihan tidak valid').max(2_147_483_647, 'Tagihan tidak valid'),
   jumlah: z.coerce.number().positive('Jumlah harus lebih dari 0'),
   metodeBayar: z.enum(['tunai', 'transfer']).default('tunai'),
   catatan: z.string().trim().max(300, 'Catatan terlalu panjang').optional()
@@ -48,7 +50,7 @@ async function kkDariUser(userId: string | undefined) {
 
 export const load: PageServerLoad = async ({ locals, url }) => {
   const pemilik = await kkDariUser(locals.user?.id);
-  const hariIni = new Date().toISOString().slice(0, 10);
+  const hariIni = tanggalWib();
   const midtransConfig = getMidtransConfig();
   const orderIdToSync = url.searchParams.get('order_id');
 
@@ -207,24 +209,32 @@ export const actions: Actions = {
       return fail(400, { error: `Jumlah melebihi sisa tagihan (Rp${sisa.toLocaleString('id-ID')}).` });
     }
 
-    const [menunggu] = await db
-      .select({ id: konfirmasiBayar.id })
-      .from(konfirmasiBayar)
-      .where(and(eq(konfirmasiBayar.tagihanId, tagihanId), eq(konfirmasiBayar.status, 'menunggu')))
-      .limit(1);
+    // Kunci baris tagihan supaya klik ganda tidak membuat dua konfirmasi.
+    const terkirim = await db.transaction(async (tx) => {
+      await tx.select({ id: tagihan.id }).from(tagihan).where(eq(tagihan.id, tagihanId)).for('update');
+      const [menunggu] = await tx
+        .select({ id: konfirmasiBayar.id })
+        .from(konfirmasiBayar)
+        .where(
+          and(eq(konfirmasiBayar.tagihanId, tagihanId), eq(konfirmasiBayar.status, 'menunggu'))
+        )
+        .limit(1);
+      if (menunggu) return false;
 
-    if (menunggu) {
+      await tx.insert(konfirmasiBayar).values({
+        tagihanId,
+        jumlah,
+        metodeBayar,
+        catatan: catatan || null,
+        status: 'menunggu',
+        diajukanOleh: userId
+      });
+      return true;
+    });
+
+    if (!terkirim) {
       return fail(400, { error: 'Sudah ada konfirmasi yang menunggu diproses pengurus.' });
     }
-
-    await db.insert(konfirmasiBayar).values({
-      tagihanId,
-      jumlah,
-      metodeBayar,
-      catatan: catatan || null,
-      status: 'menunggu',
-      diajukanOleh: userId
-    });
 
     return { sukses: 'Konfirmasi terkirim. Pengurus akan memverifikasi pembayaran Anda.' };
   },
@@ -234,8 +244,8 @@ export const actions: Actions = {
     if (!userId) redirect(302, '/login');
 
     const formData = await request.formData();
-    const id = Number(formData.get('id'));
-    if (!Number.isInteger(id) || id <= 0) {
+    const id = bacaId(formData.get('id'));
+    if (!id) {
       return fail(400, { error: 'Konfirmasi tidak valid.' });
     }
 

@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { permissionsOf, requirePermission } from '$lib/server/rbac';
 import { saveUploadedFile, UploadError, UPLOAD_MAX_BYTES } from '$lib/server/storage';
 import { urutkanPengurus } from '$lib/urutan';
+import { bacaId } from '$lib/server/input';
 import type { PageServerLoad, Actions } from './$types';
 
 const pengurusSchema = z.object({
@@ -17,8 +18,7 @@ const pengurusSchema = z.object({
 /** `rtId` kosong berarti pengurus tingkat RW. */
 function normalisasiRtId(value: unknown): number | null {
   if (value === null || value === undefined || value === '') return null;
-  const num = Number(value);
-  return Number.isInteger(num) && num > 0 ? num : null;
+  return bacaId(value) || null;
 }
 
 export const load: PageServerLoad = async ({ locals }) => {
@@ -99,8 +99,8 @@ export const actions: Actions = {
     requirePermission(locals, 'pengurus', 'update');
 
     const formData = await request.formData();
-    const id = Number(formData.get('id'));
-    if (!Number.isInteger(id) || id <= 0) {
+    const id = bacaId(formData.get('id'));
+    if (!id) {
       return fail(400, { error: 'ID pengurus tidak valid.' });
     }
 
@@ -154,9 +154,9 @@ export const actions: Actions = {
     requirePermission(locals, 'pengurus', 'delete');
 
     const formData = await request.formData();
-    const id = Number(formData.get('id'));
+    const id = bacaId(formData.get('id'));
 
-    if (!Number.isInteger(id) || id <= 0) {
+    if (!id) {
       return fail(400, { error: 'ID pengurus tidak valid.' });
     }
 

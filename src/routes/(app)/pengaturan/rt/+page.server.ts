@@ -4,6 +4,7 @@ import { and, eq, ne, sql } from 'drizzle-orm';
 import { fail } from '@sveltejs/kit';
 import { z } from 'zod';
 import { permissionsOf, requirePermission } from '$lib/server/rbac';
+import { bacaId, galatRelasi } from '$lib/server/input';
 import type { PageServerLoad, Actions } from './$types';
 
 const rtSchema = z.object({
@@ -30,17 +31,20 @@ async function nomorDipakai(rwId: number, nomor: number, kecualiId?: number): Pr
 }
 
 export const load: PageServerLoad = async ({ locals }) => {
-  const rows = await db
+  // Join, bukan subquery berkorelasi: pada SELECT satu tabel Drizzle menulis
+  // kolom tanpa nama tabel, sehingga `rt.id` di dalam subquery terbaca `kk.id`.
+  const daftarRt = await db
     .select({
       id: rt.id,
       nomor: rt.nomor,
-      jumlahKk: sql<number>`(SELECT COUNT(*) FROM ${kk} WHERE ${kk.rtId} = ${rt.id})`,
-      jumlahPengurus: sql<number>`(SELECT COUNT(*) FROM ${pengurus} WHERE ${pengurus.rtId} = ${rt.id})`
+      jumlahKk: sql<number>`COUNT(DISTINCT ${kk.id})`,
+      jumlahPengurus: sql<number>`COUNT(DISTINCT ${pengurus.id})`
     })
     .from(rt)
+    .leftJoin(kk, eq(kk.rtId, rt.id))
+    .leftJoin(pengurus, eq(pengurus.rtId, rt.id))
+    .groupBy(rt.id, rt.nomor)
     .orderBy(rt.nomor);
-
-  const daftarRt = rows.map((r) => ({ ...r }));
 
   return {
     daftarRt,
@@ -77,10 +81,10 @@ export const actions: Actions = {
     requirePermission(locals, 'rt', 'update');
 
     const formData = await request.formData();
-    const id = Number(formData.get('id'));
+    const id = bacaId(formData.get('id'));
     const hasil = rtSchema.safeParse({ nomor: formData.get('nomor') });
 
-    if (!Number.isInteger(id) || id <= 0) {
+    if (!id) {
       return fail(400, { error: 'ID RT tidak valid.' });
     }
     if (!hasil.success) {
@@ -105,9 +109,9 @@ export const actions: Actions = {
     requirePermission(locals, 'rt', 'update');
 
     const formData = await request.formData();
-    const id = Number(formData.get('id'));
+    const id = bacaId(formData.get('id'));
 
-    if (!Number.isInteger(id) || id <= 0) {
+    if (!id) {
       return fail(400, { error: 'ID RT tidak valid.' });
     }
 
@@ -132,7 +136,14 @@ export const actions: Actions = {
       });
     }
 
-    await db.delete(rt).where(eq(rt.id, id));
+    try {
+      await db.delete(rt).where(eq(rt.id, id));
+    } catch (err) {
+      if (!galatRelasi(err)) throw err;
+      return fail(400, {
+        error: 'RT ini masih dipakai data lain (petugas RT, kas, iuran, atau pengumuman).'
+      });
+    }
 
     return { sukses: 'RT dihapus.' };
   }

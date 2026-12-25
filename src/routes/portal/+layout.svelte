@@ -65,7 +65,7 @@
           {#if diBeranda}
             <p class="portal-title">Halo, {greetingName}</p>
             <p class="portal-sub">
-              {#if todayStr}{todayStr}{/if}
+              {#if todayStr}<span class="portal-tanggal">{todayStr}</span>{/if}
               {#if data.wilayahLabel}<span class="portal-scope">{data.wilayahLabel}</span>{/if}
             </p>
           {:else}
@@ -176,6 +176,13 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
+
+  .portal-tanggal {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .portal-scope { flex-shrink: 0; }
 
   .portal-sub {
     display: flex;

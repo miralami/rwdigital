@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PageHeader from '$lib/components/PageHeader.svelte';
   import { invalidateAll } from '$app/navigation';
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
   import Badge from '$lib/components/Badge.svelte';
@@ -7,7 +8,7 @@
   import Receipt from '@lucide/svelte/icons/receipt';
   import CreditCard from '@lucide/svelte/icons/credit-card';
   import Modal from '$lib/components/Modal.svelte';
-  import { formatRupiah, formatTanggal, maskNoKk } from '$lib/format';
+  import { formatRupiah, formatTanggal, maskNoKk, labelPeriode } from '$lib/format';
   import type { PageData } from './$types';
 
   let { data, form }: { data: PageData; form?: { sukses?: string; error?: string } } = $props();
@@ -40,15 +41,6 @@
     return 'danger';
   }
 
-  function labelPeriode(periode: string): string {
-    const [tahun, bulan] = periode.split('-');
-    const nama = [
-      'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-      'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
-    ];
-    const index = Number(bulan) - 1;
-    return nama[index] ? `${nama[index]} ${tahun}` : periode;
-  }
 
   function loadSnapScript(url: string, clientKey: string): Promise<boolean> {
     return new Promise((resolve) => {
@@ -192,16 +184,16 @@
   }
 </script>
 
-<div class="portal-page">
+<div class="page-container">
   <a href="/portal" class="back-link">
     <ArrowLeft size={16} />
     <span>Kembali ke beranda</span>
   </a>
 
-  <h1>Tagihan &amp; pembayaran</h1>
-  <p class="subtitle">
-    Rincian tagihan keluarga Anda, pembayaran online (Midtrans/QRIS/VA), konfirmasi tunai/transfer, dan riwayat pembayaran.
-  </p>
+  <PageHeader
+    title="Tagihan & pembayaran"
+    subtitle="Rincian tagihan keluarga Anda, pembayaran online, konfirmasi tunai/transfer, dan riwayat pembayaran."
+  />
 
   {#if form?.sukses}
     <p class="banner banner-sukses" role="status">{form.sukses}</p>
@@ -219,7 +211,7 @@
   {#if !data.terhubung}
     <Card>
       <p class="muted">
-        Akun ini belum terhubung ke data warga. Hubungi Admin RW agar tagihan bisa ditampilkan.
+        Akun ini belum terhubung ke data warga. Hubungi Pengurus RW agar tagihan bisa ditampilkan.
       </p>
     </Card>
   {:else}
@@ -233,8 +225,8 @@
       </p>
     </Card>
 
-    <section aria-labelledby="daftar-tagihan">
-      <h2 id="daftar-tagihan">Rincian tagihan</h2>
+    <section class="page-section" aria-labelledby="daftar-tagihan">
+      <h2 id="daftar-tagihan" class="section-heading">Rincian tagihan</h2>
 
       {#if data.tagihan.length === 0}
         <Card>
@@ -282,24 +274,24 @@
                   </span>
                   <form method="POST" action="?/batalkan">
                     <input type="hidden" name="id" value={t.konfirmasiMenunggu.id} />
-                    <button type="submit" class="btn-link">Batalkan</button>
+                    <button type="submit" class="link link-bahaya">Batalkan</button>
                   </form>
                 </div>
               {:else if t.sisa > 0}
                 <div class="opsi-bayar">
                   <button
                     type="button"
-                    class="btn btn-primary btn-online"
+                    class="btn btn-primary btn-block"
                     disabled={midtransLoadingId === t.id}
                     onclick={() => bayarOnline(t)}
                   >
                     <CreditCard size={16} />
-                    <span>{midtransLoadingId === t.id ? 'Memproses...' : 'Bayar Online (QRIS / VA)'}</span>
+                    <span>{midtransLoadingId === t.id ? 'Memproses...' : 'Bayar online (QRIS / VA)'}</span>
                   </button>
 
                   <details class="form-details">
-                    <summary class="btn btn-secondary btn-konfirmasi">Konfirmasi Manual (Tunai/Transfer)</summary>
-                    <form method="POST" action="?/ajukan" class="form-ajukan">
+                    <summary class="btn btn-secondary btn-block">Konfirmasi manual (tunai/transfer)</summary>
+                    <form method="POST" action="?/ajukan" class="form-modal form-ajukan">
                       <input type="hidden" name="tagihanId" value={t.id} />
                       <div class="field">
                         <label for="jumlah-{t.id}">Jumlah dibayar (Rp)</label>
@@ -309,7 +301,8 @@
                           class="input-base"
                           type="number"
                           min="1"
-                          step="1000"
+                          max={t.sisa}
+                          step="1"
                           value={t.sisa}
                           required
                         />
@@ -343,8 +336,8 @@
       {/if}
     </section>
 
-    <section aria-labelledby="riwayat-bayar">
-      <h2 id="riwayat-bayar">Riwayat pembayaran</h2>
+    <section class="page-section" aria-labelledby="riwayat-bayar">
+      <h2 id="riwayat-bayar" class="section-heading">Riwayat pembayaran</h2>
       {#if data.riwayat.length === 0}
         <Card>
           <EmptyState
@@ -381,7 +374,7 @@
 <!-- Modal Simulasi Sandbox Midtrans -->
 <Modal
   open={showModalSimulasi}
-  title="Simulasi Pembayaran Midtrans (Sandbox Demo)"
+  title="Simulasi pembayaran Midtrans (sandbox demo)"
   onClose={() => (showModalSimulasi = false)}
 >
   <div style="padding: 10px 0;">
@@ -398,70 +391,13 @@
         Batal
       </button>
       <button type="button" class="btn btn-primary" onclick={selesaikanSimulasi}>
-        Simulasikan Pembayaran LUNAS
+        Simulasikan pembayaran LUNAS
       </button>
     </div>
   </div>
 </Modal>
 
 <style>
-  .portal-page {
-    max-width: 48rem;
-    margin-inline: auto;
-    padding: var(--space-4);
-  }
-
-  .back-link {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
-    text-decoration: none;
-    margin-bottom: var(--space-4);
-  }
-
-  .back-link:hover {
-    color: var(--color-text);
-  }
-
-  h1 {
-    font-size: var(--text-2xl);
-    font-weight: 700;
-    margin: 0 0 var(--space-1);
-  }
-
-  .subtitle {
-    color: var(--color-text-muted);
-    font-size: var(--text-sm);
-    margin: 0 0 var(--space-6);
-  }
-
-  h2 {
-    font-size: var(--text-lg);
-    font-weight: 600;
-    margin: var(--space-6) 0 var(--space-3);
-  }
-
-  .banner {
-    padding: var(--space-3) var(--space-4);
-    border-radius: var(--radius-md);
-    font-size: var(--text-sm);
-    margin-bottom: var(--space-4);
-    border: 1px solid transparent;
-  }
-
-  .banner-sukses {
-    background: var(--color-success-bg);
-    color: var(--color-success);
-    border-color: color-mix(in oklab, var(--color-success) 40%, transparent);
-  }
-
-  .banner-error {
-    background: var(--color-danger-bg);
-    color: var(--color-danger);
-    border-color: color-mix(in oklab, var(--color-danger) 40%, transparent);
-  }
 
   .total-sisa {
     font-size: var(--text-2xl);
@@ -547,16 +483,6 @@
     gap: var(--space-2);
   }
 
-  .btn-online {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-2);
-    width: 100%;
-    padding: var(--space-2) var(--space-4);
-    font-weight: 600;
-  }
-
   .konfirmasi-menunggu {
     display: flex;
     justify-content: space-between;
@@ -570,30 +496,8 @@
     color: var(--color-text);
   }
 
-  .btn-link {
-    background: transparent;
-    border: none;
-    color: var(--color-danger);
-    font-size: var(--text-xs);
-    font-weight: 600;
-    cursor: pointer;
-    padding: 0;
-  }
-
-  .btn-link:hover {
-    text-decoration: underline;
-  }
-
   .form-details {
     margin-top: var(--space-1);
-  }
-
-  .btn-konfirmasi {
-    width: 100%;
-    text-align: center;
-    justify-content: center;
-    cursor: pointer;
-    font-size: var(--text-xs);
   }
 
   .form-ajukan {
@@ -604,22 +508,6 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
-  }
-
-  .field {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-  }
-
-  .field label {
-    font-size: var(--text-xs);
-    font-weight: 600;
-  }
-
-  .hint {
-    font-size: var(--text-xs);
-    color: var(--color-text-muted);
   }
 
   .riwayat-list {
@@ -659,4 +547,15 @@
     font-size: var(--text-sm);
     color: var(--color-success);
   }
+
+  .link-bahaya {
+    flex-shrink: 0;
+    color: var(--color-danger);
+  }
+
+  .form-details > summary { list-style: none; }
+  .form-details > summary::-webkit-details-marker { display: none; }
+  .total-sisa,
+  .kecil,
+  .label-caps { margin-block: 0; }
 </style>

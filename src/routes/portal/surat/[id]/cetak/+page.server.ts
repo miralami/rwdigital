@@ -4,6 +4,7 @@ import { eq } from 'drizzle-orm';
 import { error, redirect } from '@sveltejs/kit';
 import { isStaff } from '$lib/server/guard';
 import { requireRtAccess, requireScope, scopeFromRole } from '$lib/server/scope';
+import { bacaId } from '$lib/server/input';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ params, locals }) => {
@@ -11,7 +12,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
     redirect(302, '/login');
   }
 
-  const id = Number(params.id);
+  const id = bacaId(params.id);
 
   const [detail] = await db
     .select({

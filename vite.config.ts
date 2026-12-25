@@ -48,10 +48,7 @@ export default defineConfig(({ mode }) => {
 			include: lucideIcons.map((name) => `@lucide/svelte/icons/${name}`)
 		},
 		server: {
-			allowedHosts: [
-				'2fdf-2001-448a-2002-1493-45ac-99c0-191b-7566.ngrok-free.app',
-				...forwardedHosts
-			]
+			allowedHosts: forwardedHosts
 		}
 	};
 });

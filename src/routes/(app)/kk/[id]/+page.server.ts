@@ -1,25 +1,29 @@
 import { db } from '$lib/server/db';
 import { warga, kk, rt, riwayatWarga } from '$lib/server/db/schema';
 import { eq, sql, desc } from 'drizzle-orm';
-import { fail, redirect } from '@sveltejs/kit';
-import { auth } from '$lib/server/auth';
+import { error, fail, redirect } from '@sveltejs/kit';
+import { z } from 'zod';
+import { AkunError, buatAkunWarga } from '$lib/server/akun';
+import { bacaId, tanggalValid } from '$lib/server/input';
+import { tanggalWib } from '$lib/format';
 import { requirePermission } from '$lib/server/rbac';
 import { requireRtAccess, requireScope, scopeFromRole } from '$lib/server/scope';
 import type { PageServerLoad, Actions } from './$types';
 
-/** RT pemilik satu baris warga (lewat KK). Null kalau data tidak ditemukan. */
-async function rtIdWarga(wargaId: number): Promise<number | null> {
+/** RT pemilik satu baris warga (lewat KK). 404 kalau data tidak ditemukan. */
+async function rtIdWarga(wargaId: number): Promise<number> {
   const [row] = await db
     .select({ rtId: kk.rtId })
     .from(warga)
     .innerJoin(kk, eq(warga.kkId, kk.id))
     .where(eq(warga.id, wargaId))
     .limit(1);
-  return row?.rtId ?? null;
+  if (!row) error(404, 'Data warga tidak ditemukan.');
+  return row.rtId;
 }
 
 export const load: PageServerLoad = async ({ params, locals }) => {
-  const id = Number(params.id);
+  const id = bacaId(params.id);
   const scope = requireScope(scopeFromRole(locals));
 
   const [detail] = await db
@@ -87,12 +91,13 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 export const actions: Actions = {
   nonaktifkan: async ({ params, request, locals }) => {
     requirePermission(locals, 'warga', 'update');
-    const id = Number(params.id);
+    const id = bacaId(params.id);
     const scope = scopeFromRole(locals);
     requireRtAccess(scope, await rtIdWarga(id));
     const formData = await request.formData();
     const alasan = String(formData.get('alasan') || 'Tidak disebutkan').trim();
-    const tanggal = String(formData.get('tanggal') || new Date().toISOString().slice(0, 10)).trim();
+    const tanggal = String(formData.get('tanggal') || tanggalWib()).trim();
+    if (!tanggalValid(tanggal)) return fail(400, { error: 'Tanggal nonaktif tidak valid.' });
 
     await db
       .update(warga)
@@ -108,7 +113,7 @@ export const actions: Actions = {
 
   aktifkan: async ({ params, locals }) => {
     requirePermission(locals, 'warga', 'update');
-    const id = Number(params.id);
+    const id = bacaId(params.id);
     requireRtAccess(scopeFromRole(locals), await rtIdWarga(id));
     await db
       .update(warga)
@@ -124,7 +129,7 @@ export const actions: Actions = {
 
   buatAkun: async ({ params, request, locals }) => {
     requirePermission(locals, 'user', 'create');
-    const id = Number(params.id);
+    const id = bacaId(params.id);
     requireRtAccess(scopeFromRole(locals), await rtIdWarga(id));
     const formData = await request.formData();
     const email = String(formData.get('email') || '').trim();
@@ -132,28 +137,23 @@ export const actions: Actions = {
 
     const [w] = await db.select().from(warga).where(eq(warga.id, id));
     if (!w) return fail(404, { error: 'Data warga tidak ditemukan' });
+    if (w.userId) return fail(400, { error: 'Warga ini sudah memiliki akun.' });
 
     const userEmail = email || `${w.nik}@warga.rw`;
 
+    if (!z.email().safeParse(userEmail).success) {
+      return fail(400, { error: 'Format email tidak valid.' });
+    }
+    if (password.length < 8) {
+      return fail(400, { error: 'Kata sandi minimal 8 karakter.' });
+    }
+
     try {
-      const res = await auth.api.signUpEmail({
-        body: {
-          name: w.nama,
-          email: userEmail,
-          password
-        }
-      });
-
-      if (res?.user?.id) {
-        // `signUpEmail` tidak menerima role. Set eksplisit supaya akun ini
-        // benar-benar jadi portal warga, bukan role default.
-        await db.execute(sql`UPDATE "user" SET role = ${'warga'} WHERE id = ${res.user.id}`);
-        await db.update(warga).set({ userId: res.user.id }).where(eq(warga.id, id));
-      }
-
+      await buatAkunWarga({ wargaId: id, nama: w.nama, email: userEmail, password });
       return { success: true, userEmail };
-    } catch (err: any) {
-      return fail(400, { error: err.message || 'Gagal membuat akun warga' });
+    } catch (err) {
+      if (err instanceof AkunError) return fail(400, { error: err.message });
+      throw err;
     }
   }
 };

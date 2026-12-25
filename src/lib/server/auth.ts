@@ -7,10 +7,12 @@ import { env } from '$env/dynamic/private';
 import { pool } from '$lib/server/db';
 import { ac, roles } from '$lib/permissions';
 
-const trustedOrigins = [
-  'https://2fdf-2001-448a-2002-1493-45ac-99c0-191b-7566.ngrok-free.app',
-  ...(env.BETTER_AUTH_TRUSTED_ORIGINS ?? '').split(',').map((origin) => origin.trim())
-].filter((origin, index, origins) => origin && origins.indexOf(origin) === index);
+// Origin tambahan (mis. tunnel ngrok) diatur lewat env, tidak ditanam di kode:
+// alamat tunnel lama bisa dipakai orang lain setelah kita lepas.
+const trustedOrigins = (env.BETTER_AUTH_TRUSTED_ORIGINS ?? '')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter((origin, index, origins) => origin && origins.indexOf(origin) === index);
 const forwardedHosts = trustedOrigins.map((origin) => new URL(origin).host);
 
 // Host publik di Vercel: domain produksi, URL deployment, dan URL branch
@@ -42,10 +44,16 @@ export const auth = betterAuth({
   ],
   advanced: { trustedProxyHeaders: true },
   database: pool,
+  // Akun dibuat Pengurus RW/RT atau lewat klaim terverifikasi (`buatAkunWarga`),
+  // bukan pendaftaran publik. Tanpa ini siapa pun bisa POST ke endpoint bawaan.
+  disabledPaths: ['/sign-up/email'],
   emailAndPassword: {
     enabled: true,
     sendResetPassword: async ({ user, url }) => {
-      console.log(`[Email Service] Password reset email sent to ${user.email}: ${url}`);
+      // Belum ada layanan email. Tautan reset adalah kredensial, jadi hanya
+      // dicetak di lokal dan tidak pernah masuk log produksi.
+      if (dev) console.log(`[Email Service] Tautan reset untuk ${user.email}: ${url}`);
+      else console.warn('[Email Service] Layanan email belum dikonfigurasi; tautan reset tidak terkirim.');
     }
   },
   session: {

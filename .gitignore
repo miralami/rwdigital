@@ -31,7 +31,10 @@ local.db*
 /blob-report
 /playwright/.cache
 
+# Dokumen warga, bukti kas, dan tanda tangan: jangan pernah masuk repo
 /static/uploads/surat
+/static/uploads/kas
+/static/uploads/ttd
 # Lembar copas laporan (sementara, dibuat npm run laporan:usulan)
 docs/laporan/usulan.md
 

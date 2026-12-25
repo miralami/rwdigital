@@ -33,6 +33,10 @@
 
   let { data } = $props<{ data: PageData }>();
 
+  const JUDUL_SITUS = 'RW 06 Kota Baru — Portal Informasi Warga';
+  const DESKRIPSI_SITUS =
+    'Profil, struktur pengurus, galeri, pengumuman, dan statistik kependudukan RW 06 Kelurahan Kota Baru, Kecamatan Bekasi Barat, Kota Bekasi.';
+
   // ─── Konten profil RW dari pengaturan ───────────────────────────────────
   // Nilai default tetap ada di server ($lib/server), jadi halaman tidak pernah
   // kosong walau pengurus belum mengisi apa pun.
@@ -199,11 +203,18 @@
 <svelte:window onclick={klikLuar} onkeydown={tombolKeyboard} />
 
 <svelte:head>
-  <title>RW 06 Kota Baru — Portal Informasi Warga</title>
-  <meta
-    name="description"
-    content="Profil, struktur pengurus, galeri, pengumuman, dan statistik kependudukan RW 06 Kelurahan Kota Baru, Kecamatan Bekasi Barat, Kota Bekasi."
-  />
+  <title>{JUDUL_SITUS}</title>
+  <meta name="description" content={DESKRIPSI_SITUS} />
+  <link rel="canonical" href="{data.situs}/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="id_ID" />
+  <meta property="og:site_name" content="RW Digital" />
+  <meta property="og:title" content={JUDUL_SITUS} />
+  <meta property="og:description" content={DESKRIPSI_SITUS} />
+  <meta property="og:url" content="{data.situs}/" />
+  <meta property="og:image" content="{data.situs}/icon-512.png" />
+  <meta property="og:image:alt" content="Logo RW Digital" />
+  <meta name="twitter:card" content="summary" />
 </svelte:head>
 
 {#snippet kartuPengurus(jabatan: string, nama: string, fotoUrl: string | null, utama = false)}
@@ -1583,7 +1594,7 @@
     border-radius: 999px;
     background: var(--color-surface);
     color: var(--color-brand-900);
-    box-shadow: var(--shadow-md);
+    box-shadow: var(--shadow-lg);
     cursor: pointer;
   }
 
@@ -1633,7 +1644,7 @@
   .galeri-item:hover,
   .galeri-item:focus-visible {
     border-color: var(--color-brand-300);
-    box-shadow: var(--shadow-md);
+    box-shadow: var(--shadow-lg);
   }
 
   /* Tinggi teks tetap: judul 1 baris, keterangan 2 baris, sisanya "…".
