@@ -5,19 +5,19 @@
 > satu baris per item. Riwayat detail = `git log`.
 
 <!-- auto:start -->
-**updated** 2026-12-26 03:57 · **branch** `fix/finalisasi` · **device** `DESKTOP-D0MPL84`
+**updated** 2026-12-26 03:58 · **branch** `fix/finalisasi` · **device** `DESKTOP-D0MPL84`
 
 ### DONE (5 commit sebelum commit ini)
+- `091090a` fix: perbaikan menyeluruh keamanan, uang, surat, dan tampilan
 - `6f954ca` fix: guard portal fail-closed, halaman galat, agenda landing (dari PR #100)
 - `68eaf7b` docs(laporan): hasil UAT, Bab VI-VII, abstrak, dan aset Bab IV
 - `c35d088` fix(surat): tanggal terbit dan nomor surat memakai zona WIB (D-08)
 - `4e3252d` feat(deploy): migrasi MySQL ke PostgreSQL (Supabase) + Supabase Storage, deploy Vercel (K-15)
-- `58775c1` test(e2e): tunggu hydraasi SvelteKit sebelum isi form login
 <!-- auto:end -->
 
 ## ON PROGRESS
 
-- 26 Des: perapian menyeluruh (bug keamanan, uang, tampilan, design system `DESIGN.md`, metadata publik) di branch `fix/finalisasi`; menunggu keputusan merge ke `main` (= deploy produksi)
+- 26 Des: perapian menyeluruh (bug keamanan, uang, tampilan, design system `DESIGN.md`, metadata publik) sudah digabung ke `main`; sisa langkah produksi ada di TODO
 - Deploy live di Vercel + Supabase (K-15): https://rwdigital-navy.vercel.app — sisa langkah ada di TODO
 - Penyelesaian laporan akhir: rencana `docs/laporan/rencana-penyelesaian.md`, draf Bab VI-VII `draf-bab6-7-abstrak.md`, poster `docs/poster/`; Word aktif = salinan OneDrive `Capstone_Kelompok_30.docx` (SharePoint basi sejak 9 Nov)
 
