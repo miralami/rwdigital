@@ -71,7 +71,7 @@
     // Layanan email belum dikonfigurasi, jadi tautan reset tidak pernah sampai.
     // Beri tahu apa adanya daripada menyatakan email sudah terkirim.
     error =
-      'Pemulihan lewat email belum tersedia. Hubungi Pengurus RT atau RW Anda untuk mendapatkan kata sandi baru.';
+      'Pemulihan lewat email belum tersedia. Hubungi Pengurus RW untuk mendapatkan kata sandi baru.';
     loading = false;
   }
 

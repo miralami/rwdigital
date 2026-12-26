@@ -5,19 +5,19 @@
 > satu baris per item. Riwayat detail = `git log`.
 
 <!-- auto:start -->
-**updated** 2026-12-26 03:58 · **branch** `fix/finalisasi` · **device** `DESKTOP-D0MPL84`
+**updated** 2026-12-26 10:52 · **branch** `feat/reset-sandi` · **device** `DESKTOP-D0MPL84`
 
 ### DONE (5 commit sebelum commit ini)
+- `d0510cd` docs(state): finalisasi 26 Des digabung ke main
 - `091090a` fix: perbaikan menyeluruh keamanan, uang, surat, dan tampilan
 - `6f954ca` fix: guard portal fail-closed, halaman galat, agenda landing (dari PR #100)
 - `68eaf7b` docs(laporan): hasil UAT, Bab VI-VII, abstrak, dan aset Bab IV
 - `c35d088` fix(surat): tanggal terbit dan nomor surat memakai zona WIB (D-08)
-- `4e3252d` feat(deploy): migrasi MySQL ke PostgreSQL (Supabase) + Supabase Storage, deploy Vercel (K-15)
 <!-- auto:end -->
 
 ## ON PROGRESS
 
-- 26 Des: perapian menyeluruh (bug keamanan, uang, tampilan, design system `DESIGN.md`, metadata publik) sudah digabung ke `main`; sisa langkah produksi ada di TODO
+- 26 Des: perapian menyeluruh sudah tayang di produksi (deploy manual `vercel deploy --prod`, Vercel belum tersambung ke GitHub); tombol reset sandi di Akun Pengguna digabung ke `main`
 - Deploy live di Vercel + Supabase (K-15): https://rwdigital-navy.vercel.app — sisa langkah ada di TODO
 - Penyelesaian laporan akhir: rencana `docs/laporan/rencana-penyelesaian.md`, draf Bab VI-VII `draf-bab6-7-abstrak.md`, poster `docs/poster/`; Word aktif = salinan OneDrive `Capstone_Kelompok_30.docx` (SharePoint basi sejak 9 Nov)
 
@@ -27,8 +27,8 @@
 - [ ] Pindahkan draf Bab VI/VII/abstrak ke Word setelah data UAT ada
 - [ ] Gambar ulang BPMN to-be surat (Gambar 4.6) dan use case 4.9–4.13 bila memuat Bendahara/Admin RW (activity dan sequence surat sudah diganti)
 - [ ] Render ulang ArchiMate `412b-archimate-aplikasi.puml` (butuh PlantUML ≥ 2020 dengan stdlib archimate) lalu ganti Gambar 4.15 dan 4.46 di Word
-- [ ] Produksi: ganti password akun demo, arahkan webhook Midtrans, uji unggah + PDF surat, daftarkan Search Console
-- [ ] Putuskan: hapus gambar TTD di `static/uploads/ttd` (publik tanpa login), pemulihan kata sandi (belum ada layanan email) dan tab Kas RT yang disembunyikan (K-04)
+- [ ] Produksi: ganti password akun demo (lewat tombol Reset sandi), arahkan webhook Midtrans, uji unggah + PDF surat, daftarkan Search Console
+- [ ] Putuskan: hapus gambar TTD di `static/uploads/ttd` (publik tanpa login) dan tab Kas RT yang disembunyikan (K-04)
 - [ ] Ambil ulang screenshot 4.2 bila perlu: tampilan tombol, form, dan tabel sudah diseragamkan
 
 ## NOTES

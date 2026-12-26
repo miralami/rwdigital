@@ -69,3 +69,36 @@ export async function buatAkunWarga(input: {
 
   return userId;
 }
+
+/**
+ * Ganti kata sandi sebuah akun dan keluarkan akun itu dari semua perangkat.
+ *
+ * Tidak lewat `auth.api.setUserPassword`: endpoint itu hanya mengenal peran
+ * bawaan, sedangkan izin aplikasi berasal dari tabel `peran`. Pemanggil wajib
+ * sudah memeriksa izin. `tokenDipertahankan` adalah sesi pemanggil, supaya
+ * pengurus yang mengganti sandinya sendiri tidak ikut keluar.
+ */
+export async function aturUlangSandi(
+  userId: string,
+  sandiBaru: string,
+  tokenDipertahankan: string | null
+): Promise<void> {
+  const { internalAdapter, password } = await auth.$context;
+  const hash = await password.hash(sandiBaru);
+
+  const akun = await internalAdapter.findAccounts(userId);
+  if (akun.some((a) => a.providerId === 'credential')) {
+    await internalAdapter.updatePassword(userId, hash);
+  } else {
+    await internalAdapter.linkAccount({
+      userId,
+      providerId: 'credential',
+      accountId: userId,
+      password: hash
+    });
+  }
+
+  await db.execute(
+    sql`DELETE FROM "session" WHERE "userId" = ${userId} AND token <> ${tokenDipertahankan ?? ''}`
+  );
+}

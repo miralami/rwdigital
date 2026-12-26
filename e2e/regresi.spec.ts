@@ -158,3 +158,55 @@ test('pengurus RT tidak bisa mencatat kas RT lain', async ({ browser }) => {
   expect(res.status()).toBe(403);
   await rt.close();
 });
+
+test('pengurus RW mereset sandi: sandi dan sesi lama tidak berlaku lagi', async ({ browser }) => {
+  const rw = await sesi(browser, AKUN.rw);
+  const email = `contoh-reset${unik()}@test.id`;
+  const lama = 'sandi-lama-123';
+  const baru = 'sandi-baru-456';
+  const buat = await aksi(rw.request, '/pengaturan/pengguna?/tambah', {
+    email,
+    password: lama,
+    name: 'Contoh Reset',
+    role: 'warga',
+    wargaId: ''
+  });
+  expect(buat.type).toBe('success');
+  const pemilik = await sesi(browser, { email, password: lama });
+
+  const page = await rw.newPage();
+  await siap(page, '/pengaturan/pengguna');
+  await page.getByRole('row', { name: new RegExp(email) }).getByRole('button', { name: 'Reset sandi' }).click();
+  await page.getByLabel(/Kata sandi baru/).fill(baru);
+  await page.getByRole('button', { name: 'Simpan sandi baru' }).click();
+  await expect(page.getByRole('status')).toContainText(`Kata sandi ${email} diganti`);
+
+  // Sesi lama pemilik terputus, sesi pengurus tetap.
+  expect(await (await pemilik.request.get('/api/auth/get-session')).json()).toBeNull();
+  const pengurus = await (await rw.request.get('/api/auth/get-session')).json();
+  expect(pengurus.user.email).toBe(AKUN.rw.email);
+
+  const masuk = (password: string) =>
+    pemilik.request.post('/api/auth/sign-in/email', { data: { email, password } });
+  expect((await masuk(lama)).status()).toBe(401);
+  expect((await masuk(baru)).status()).toBe(200);
+  await Promise.all([rw.close(), pemilik.close()]);
+});
+
+test('pengurus RT dan warga tidak bisa mereset sandi', async ({ browser }) => {
+  for (const akun of [AKUN.rt, AKUN.warga]) {
+    const konteks = await sesi(browser, akun);
+    const saya = await (await konteks.request.get('/api/auth/get-session')).json();
+    const res = await konteks.request.post('/pengaturan/pengguna?/resetSandi', {
+      form: { userId: saya.user.id, password: 'sandi-curian-123' },
+      headers: { accept: 'application/json', 'x-sveltekit-action': 'true' }
+    });
+    // RT ditolak 403; warga dialihkan ke portal (SvelteKit mengirimnya sebagai JSON).
+    if (res.status() !== 403) {
+      expect(await res.json()).toMatchObject({ type: 'redirect', location: '/portal' });
+    }
+    await konteks.close();
+    // Sandi lama tetap berlaku.
+    await (await sesi(browser, akun)).close();
+  }
+});

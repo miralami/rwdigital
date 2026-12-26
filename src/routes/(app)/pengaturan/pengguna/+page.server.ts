@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { permissionsOf, requirePermission } from '$lib/server/rbac';
 import { normalizeRole } from '$lib/server/guard';
 import { LABEL_AKSI, MODUL, normalisasiIzin, PERAN_DEFAULT, type Izin } from '$lib/akses';
-import { AkunError, buatAkunWarga, pesanAuth } from '$lib/server/akun';
+import { AkunError, aturUlangSandi, buatAkunWarga, pesanAuth } from '$lib/server/akun';
 import { bacaId, galatRelasi } from '$lib/server/input';
 import type { PageServerLoad, Actions } from './$types';
 
@@ -19,6 +19,14 @@ const buatAkunSchema = z.object({
   name: z.string().trim().min(1, 'Nama wajib diisi').max(100, 'Nama terlalu panjang'),
   role: z.string().regex(POLA_SLUG, 'Format role tidak valid'),
   wargaId: z.union([z.coerce.number().int().positive(), z.literal('')]).optional()
+});
+
+const resetSandiSchema = z.object({
+  userId: z.string().min(1, 'Pengguna tidak valid.'),
+  password: z
+    .string()
+    .min(8, 'Kata sandi minimal 8 karakter.')
+    .max(128, 'Kata sandi maksimal 128 karakter.')
 });
 
 const TIPE_VALID = ['staff', 'warga'] as const;
@@ -187,6 +195,9 @@ export const load: PageServerLoad = async ({ locals }) => {
     bisaTambah: izin.can('user', 'create'),
     bisaAturRole: izin.can('user', 'set-role'),
     bisaHapus: izin.can('user', 'delete'),
+    bisaResetSandi: izin.can('user', 'update'),
+    // Sandi akun Pengurus RW hanya boleh diganti sesama Pengurus RW.
+    bisaResetSandiRw: izin.can('user', 'update') && locals.peranAktif.includes('pengurus_rw'),
     daftarRole,
     labelRole,
     // Peran data
@@ -403,6 +414,39 @@ export const actions: Actions = {
       await tx.execute(sql`DELETE FROM "user" WHERE id = ${userId}`);
     });
     return { sukses: 'Pengguna dihapus.' };
+  },
+
+  resetSandi: async ({ request, locals }) => {
+    requirePermission(locals, 'user', 'update');
+    const formData = await request.formData();
+    const hasil = resetSandiSchema.safeParse({
+      userId: formData.get('userId'),
+      password: formData.get('password')
+    });
+    if (!hasil.success) {
+      return fail(400, { error: hasil.error.issues[0]?.message ?? 'Kata sandi tidak valid.' });
+    }
+
+    const { userId, password } = hasil.data;
+    const { rows } = await db.execute<{ email: string; role: string | null }>(
+      sql`SELECT email, role FROM "user" WHERE id = ${userId}`
+    );
+    const akun = rows[0];
+    if (!akun) return fail(404, { error: 'Pengguna tidak ditemukan.' });
+
+    // Tanpa ini, peran buatan sendiri yang memegang `user:update` bisa
+    // mengambil alih akun Pengurus RW.
+    if (
+      normalizeRole(akun.role).includes('pengurus_rw') &&
+      !locals.peranAktif.includes('pengurus_rw')
+    ) {
+      return fail(403, { error: 'Hanya Pengurus RW yang bisa mengganti sandi akun Pengurus RW.' });
+    }
+
+    await aturUlangSandi(userId, password, locals.session?.token ?? null);
+    return {
+      sukses: `Kata sandi ${akun.email} diganti. Akun itu sudah dikeluarkan dari perangkat lain.`
+    };
   },
 
   // ─── PERAN ACTIONS ───

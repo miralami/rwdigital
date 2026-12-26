@@ -23,6 +23,14 @@
   const activeTab = $derived<'pengguna' | 'peran'>(
     page.url.pathname.startsWith('/pengaturan/peran') ? 'peran' : 'pengguna'
   );
+  let targetReset = $state<{ id: string; name: string; email: string } | null>(null);
+  let sandiBaru = $state('');
+
+  function bukaReset(user: { id: string; name: string; email: string }) {
+    sandiBaru = '';
+    targetReset = user;
+  }
+
   let openPeran = $state<Record<number, boolean>>({});
 
   function togglePeran(id: number) {
@@ -230,7 +238,7 @@
                   <th>Role</th>
                   <th>RT tugas</th>
                   <th>Warga tertaut</th>
-                  {#if data.bisaAturRole || data.bisaHapus}<th><span class="sr-only">Aksi</span></th>{/if}
+                  {#if data.bisaAturRole || data.bisaHapus || data.bisaResetSandi}<th><span class="sr-only">Aksi</span></th>{/if}
                 </tr>
               </thead>
               <tbody>
@@ -289,7 +297,7 @@
                         <span class="muted">—</span>
                       {/if}
                     </td>
-                    {#if data.bisaAturRole || data.bisaHapus}
+                    {#if data.bisaAturRole || data.bisaHapus || data.bisaResetSandi}
                       <td><div class="row-actions aksi">
                         {#if data.bisaAturRole && !isAdminUtama(user.role)}
                           <form method="POST" action="?/ubahRole" class="inline">
@@ -322,6 +330,16 @@
                               <button type="submit" class="btn btn-primary btn-sm">Simpan</button>
                             </form>
                           </details>
+                        {/if}
+
+                        {#if isAdminUtama(user.role) ? data.bisaResetSandiRw : data.bisaResetSandi}
+                          <button
+                            type="button"
+                            class="btn btn-secondary btn-sm"
+                            onclick={() => bukaReset(user)}
+                          >
+                            Reset sandi
+                          </button>
                         {/if}
 
                         {#if data.bisaHapus && !isAdminUtama(user.role)}
@@ -584,6 +602,47 @@
   {/if}
 </div>
 
+<Modal
+  open={targetReset !== null}
+  title="Reset kata sandi"
+  onClose={() => (targetReset = null)}
+>
+  {#if targetReset}
+    <form method="POST" action="?/resetSandi" class="form-modal">
+      <input type="hidden" name="userId" value={targetReset.id} />
+      <p class="modal-desc">
+        Kata sandi <strong>{targetReset.name}</strong> ({targetReset.email}) akan diganti, dan akun
+        itu dikeluarkan dari semua perangkat lain.
+      </p>
+
+      <div class="field">
+        <label for="sandi-baru">Kata sandi baru <span class="required">*</span></label>
+        <input
+          id="sandi-baru"
+          name="password"
+          class="input-base"
+          type="text"
+          minlength="8"
+          maxlength="128"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          bind:value={sandiBaru}
+          required
+        />
+        <span class="hint">Minimal 8 karakter. Sampaikan langsung ke pemilik akun.</span>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" onclick={() => (targetReset = null)}>
+          Batal
+        </button>
+        <button type="submit" class="btn btn-primary">Simpan sandi baru</button>
+      </div>
+    </form>
+  {/if}
+</Modal>
+
 <style>
 
   tbody tr:last-child td {
@@ -613,6 +672,8 @@
     justify-content: flex-end;
     gap: var(--space-2);
     flex-wrap: wrap;
+    /* Cukup untuk Tautkan, Reset sandi, dan Hapus dalam satu baris. */
+    min-width: 17.5rem;
   }
 
   .inline {
