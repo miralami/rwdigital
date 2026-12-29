@@ -4,7 +4,9 @@ import { eq } from 'drizzle-orm';
 import { fail, redirect } from '@sveltejs/kit';
 import { requirePermission } from '$lib/server/rbac';
 import { requireScope, scopeFromRole } from '$lib/server/scope';
+import { saveUploadedFile, UploadError } from '$lib/server/storage';
 import { ubahPengumumanSchema } from '$lib/server/pengumuman-schema';
+import { parseLampiranUrls } from '$lib/pengumuman';
 import { bacaId } from '$lib/server/input';
 import type { PageServerLoad, Actions } from './$types';
 
@@ -54,6 +56,28 @@ export const actions: Actions = {
       });
     }
 
+    const hapusSet = new Set(
+      formData
+        .getAll('hapusLampiran')
+        .map((v) => v.toString())
+        .filter(Boolean)
+    );
+    const lampiranSekarang = parseLampiranUrls(lama.lampiranUrls).filter((u) => !hapusSet.has(u));
+    const lampiranBaru = formData.getAll('lampiran') as File[];
+    for (const f of lampiranBaru) {
+      if (f && f.size > 0) {
+        try {
+          const url = await saveUploadedFile(f, 'pengumuman');
+          if (url) lampiranSekarang.push(url);
+        } catch (err) {
+          if (err instanceof UploadError) {
+            return fail(400, { errors: { lampiran: [err.message] }, values: rawValues });
+          }
+          throw err;
+        }
+      }
+    }
+
     await db
       .update(pengumuman)
       .set({
@@ -65,6 +89,7 @@ export const actions: Actions = {
         tanggalMulaiEvent: result.data.tanggalMulaiEvent ?? null,
         tanggalSelesaiEvent: result.data.tanggalSelesaiEvent ?? null,
         lokasi: result.data.lokasi ?? null,
+        lampiranUrls: lampiranSekarang.length > 0 ? JSON.stringify(lampiranSekarang) : null,
         ditampilkan: result.data.ditampilkan,
         updatedAt: new Date().toISOString()
       })

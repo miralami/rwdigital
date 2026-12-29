@@ -87,8 +87,8 @@ const ALLOWED: Record<UploadFolder, { mimes: readonly string[]; exts: readonly s
     exts: ['jpg', 'jpeg', 'png', 'webp']
   },
   pengumuman: {
-    mimes: ['image/jpeg', 'image/png', 'image/webp'],
-    exts: ['jpg', 'jpeg', 'png', 'webp']
+    mimes: ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'],
+    exts: ['jpg', 'jpeg', 'png', 'webp', 'pdf']
   }
 };
 

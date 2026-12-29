@@ -9,6 +9,10 @@
   import Pencil from '@lucide/svelte/icons/pencil';
   import CalendarDays from '@lucide/svelte/icons/calendar-days';
   import MapPin from '@lucide/svelte/icons/map-pin';
+  import Search from '@lucide/svelte/icons/search';
+  import FileText from '@lucide/svelte/icons/file-text';
+  import Download from '@lucide/svelte/icons/download';
+  import Image from '@lucide/svelte/icons/image';
   import {
     statusEvent,
     labelStatusEvent,
@@ -16,17 +20,42 @@
     formatRentangTanggal,
     ZONA_WAKTU
   } from '$lib/format';
+  import {
+    namaBerkasLampiran,
+    parseLampiranUrls,
+    pisahkanLampiran,
+    saringPengumuman
+  } from '$lib/pengumuman';
 
-  let { data } = $props<{ data: PageData }>();
+  let { data }: { data: PageData } = $props();
 
   let filterKategori = $state<string>('semua');
+  let kataKunci = $state<string>('');
+  let tanggalDari = $state<string>('');
+  let tanggalSampai = $state<string>('');
+
+  const adaFilter = $derived(
+    filterKategori !== 'semua' ||
+      kataKunci.trim() !== '' ||
+      tanggalDari !== '' ||
+      tanggalSampai !== ''
+  );
 
   const filteredPengumuman = $derived(
-    data.semuaPengumuman.filter((p: any) => {
-      if (filterKategori !== 'semua' && p.kategori !== filterKategori) return false;
-      return true;
+    saringPengumuman(data.semuaPengumuman, {
+      kategori: filterKategori,
+      kataKunci,
+      tanggalDari,
+      tanggalSampai
     })
   );
+
+  function resetFilter() {
+    filterKategori = 'semua';
+    kataKunci = '';
+    tanggalDari = '';
+    tanggalSampai = '';
+  }
 
   function getKategoriVariant(kategori: string): 'default' | 'success' | 'warning' | 'danger' | 'info' | 'brand' {
     const map: Record<string, any> = {
@@ -57,6 +86,17 @@
 </PageHeader>
 
 <div class="filters-card">
+  <div class="search-box">
+    <Search size={16} aria-hidden="true" />
+    <input
+      type="search"
+      bind:value={kataKunci}
+      placeholder="Cari judul, isi, atau lokasi..."
+      aria-label="Cari pengumuman"
+      class="search-input"
+    />
+  </div>
+
   <div class="filter-group">
     <label for="filter-kategori">Kategori</label>
     <select id="filter-kategori" bind:value={filterKategori} class="filter-select">
@@ -67,6 +107,23 @@
       <option value="darurat">Darurat</option>
     </select>
   </div>
+
+  <div class="filter-group">
+    <label for="filter-dari">Dari</label>
+    <input id="filter-dari" type="date" bind:value={tanggalDari} class="filter-select" />
+  </div>
+
+  <div class="filter-group">
+    <label for="filter-sampai">Sampai</label>
+    <input id="filter-sampai" type="date" bind:value={tanggalSampai} class="filter-select" />
+  </div>
+
+  {#if adaFilter}
+    <button type="button" class="btn btn-ghost btn-sm" onclick={resetFilter}>Reset</button>
+    <span class="filter-count">
+      Menampilkan {filteredPengumuman.length} dari {data.semuaPengumuman.length}
+    </span>
+  {/if}
 </div>
 
 {#if filteredPengumuman.length === 0}
@@ -79,6 +136,7 @@
 {:else}
   <div class="pengumuman-list">
     {#each filteredPengumuman as p}
+      {@const lampiran = pisahkanLampiran(parseLampiranUrls(p.lampiranUrls))}
       <article class="card pengumuman-card" class:is-hidden={!p.ditampilkan}>
         <div class="card-header">
           <div class="card-meta">
@@ -147,6 +205,29 @@
             {/if}
           </div>
         {/if}
+        {#if lampiran.dokumen.length > 0 || lampiran.foto.length > 0}
+          <div class="lampiran-bar">
+            {#each lampiran.dokumen as docUrl}
+              <a
+                href={docUrl}
+                target="_blank"
+                rel="noreferrer"
+                download
+                class="doc-chip"
+              >
+                <FileText size={14} aria-hidden="true" />
+                <span>{namaBerkasLampiran(docUrl)}</span>
+                <Download size={13} aria-hidden="true" />
+              </a>
+            {/each}
+            {#if lampiran.foto.length > 0}
+              <span class="foto-chip">
+                <Image size={14} aria-hidden="true" />
+                <span>{lampiran.foto.length} foto terlampir</span>
+              </span>
+            {/if}
+          </div>
+        {/if}
       </article>
     {/each}
   </div>
@@ -173,10 +254,9 @@
   .card-header {
     display: flex;
     justify-content: space-between;
-    align-items: center;
+    align-items: flex-start;
     margin-bottom: var(--space-3);
     gap: var(--space-3);
-    flex-wrap: wrap;
   }
 
   .card-meta {
@@ -193,6 +273,7 @@
 
   .card-actions {
     display: flex;
+    flex-shrink: 0;
     gap: var(--space-2);
     align-items: center;
   }
@@ -237,5 +318,41 @@
 
   .kapital {
     text-transform: capitalize;
+  }
+
+  .lampiran-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-top: var(--space-3);
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--color-border);
+  }
+
+  .doc-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: 0.35rem var(--space-3);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-muted);
+    color: var(--color-brand-600);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .doc-chip:hover {
+    border-color: var(--color-brand-600);
+    text-decoration: underline;
+  }
+
+  .foto-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: 0.35rem var(--space-2);
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
   }
 </style>

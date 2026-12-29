@@ -18,7 +18,7 @@
 
   <PageHeader
     title="Buat pengumuman"
-    subtitle="Siaran informasi atau agenda kegiatan, dengan lampiran foto dan perulangan berkala."
+    subtitle="Siaran informasi atau agenda kegiatan, dengan lampiran foto/dokumen PDF dan perulangan berkala."
   />
 
   <form method="POST" enctype="multipart/form-data" class="card form-card">
@@ -64,13 +64,13 @@
       {/if}
     </div>
 
-    <!-- 1. Media & Galeri -->
+    <!-- 1. Media, Galeri & Lampiran Dokumen -->
     <div class="section-divider">
       <span class="section-title">
         <Image size={16} />
-        Thumbnail &amp; galeri foto
+        Thumbnail, galeri foto &amp; lampiran dokumen
       </span>
-      <p class="section-desc">Unggah foto sampul dan foto lampiran dokumentasi kegiatan.</p>
+      <p class="section-desc">Unggah foto sampul, dokumentasi kegiatan, atau berkas notulen/edaran PDF.</p>
     </div>
 
     <div class="field-row">
@@ -84,19 +84,25 @@
           class="input-base"
         />
         <span class="hint">JPG, PNG, atau WEBP. Maks 4MB.</span>
+        {#if form?.errors && 'thumbnail' in form.errors && form.errors.thumbnail}
+          <span class="field-error">{form.errors.thumbnail[0]}</span>
+        {/if}
       </div>
 
       <div class="field">
-        <label for="lampiran">Foto dokumentasi / galeri (bisa banyak)</label>
+        <label for="lampiran">Lampiran foto &amp; dokumen PDF (bisa banyak)</label>
         <input
           id="lampiran"
           name="lampiran"
           type="file"
-          accept="image/jpeg,image/png,image/webp"
+          accept="image/jpeg,image/png,image/webp,application/pdf"
           multiple
           class="input-base"
         />
-        <span class="hint">Pilih beberapa foto sekaligus untuk melampirkan galeri.</span>
+        <span class="hint">JPG, PNG, WEBP, atau PDF (notulen/surat edaran). Maks 4MB per berkas.</span>
+        {#if form?.errors && 'lampiran' in form.errors && form.errors.lampiran}
+          <span class="field-error">{form.errors.lampiran[0]}</span>
+        {/if}
       </div>
     </div>
 
@@ -113,7 +119,7 @@
       <div class="field">
         <label for="periodeUlang">Interval perulangan</label>
         <select id="periodeUlang" name="periodeUlang" bind:value={periodeUlang} class="input-base">
-          <option value="sekali">Sekali Tayang (Tidak Berulang)</option>
+          <option value="sekali">Sekali tayang (tidak berulang)</option>
           <option value="mingguan">Mingguan (Setiap 7 Hari)</option>
           <option value="bulanan">Bulanan (Setiap Bulan)</option>
           <option value="kustom">Kustom Interval Hari</option>
@@ -221,7 +227,7 @@
     </div>
 
     <div>
-      <label>
+      <label class="checkbox-label">
         <input
           type="checkbox"
           name="ditampilkan"

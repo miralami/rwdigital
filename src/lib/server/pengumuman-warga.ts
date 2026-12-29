@@ -8,6 +8,9 @@ export interface PengumumanWarga {
   judul: string;
   isi: string;
   kategori: string;
+  lokasi: string | null;
+  tanggalMulaiEvent: string | null;
+  tanggalSelesaiEvent: string | null;
   thumbnailUrl: string | null;
   lampiranUrls: string[];
   periodeUlang: string | null;
@@ -28,6 +31,9 @@ export async function ambilPengumumanWarga(
       judul: pengumuman.judul,
       isi: pengumuman.isi,
       kategori: pengumuman.kategori,
+      lokasi: pengumuman.lokasi,
+      tanggalMulaiEvent: pengumuman.tanggalMulaiEvent,
+      tanggalSelesaiEvent: pengumuman.tanggalSelesaiEvent,
       thumbnailUrl: pengumuman.thumbnailUrl,
       lampiranUrls: pengumuman.lampiranUrls,
       periodeUlang: pengumuman.periodeUlang,
@@ -57,6 +63,9 @@ export async function ambilPengumumanWarga(
       judul: p.judul,
       isi: p.isi,
       kategori: p.kategori,
+      lokasi: p.lokasi ?? null,
+      tanggalMulaiEvent: p.tanggalMulaiEvent ?? null,
+      tanggalSelesaiEvent: p.tanggalSelesaiEvent ?? null,
       thumbnailUrl: p.thumbnailUrl,
       lampiranUrls: lampiran,
       periodeUlang: p.periodeUlang,

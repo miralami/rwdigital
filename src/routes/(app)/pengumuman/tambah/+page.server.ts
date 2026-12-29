@@ -49,6 +49,15 @@ export const actions: Actions = {
     let thumbnailUrl: string | null = null;
     const thumbnailFile = formData.get('thumbnail') as File | null;
     if (thumbnailFile && thumbnailFile.size > 0) {
+      if (
+        thumbnailFile.type === 'application/pdf' ||
+        /\.pdf$/i.test(thumbnailFile.name)
+      ) {
+        return fail(400, {
+          errors: { thumbnail: ['Foto sampul harus berupa gambar (JPG, PNG, atau WEBP).'] },
+          values: rawValues
+        });
+      }
       try {
         thumbnailUrl = await saveUploadedFile(thumbnailFile, 'pengumuman');
       } catch (err) {
