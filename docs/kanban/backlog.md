@@ -21,12 +21,12 @@ Bukti = path kode/route/skema yang bisa diverifikasi (atau `—` bila belum ada)
 | `EPIC-5` | Surat-Menyurat | Zidan | 9 | 0 | 0 | 0 |
 | Iterasi 2 | Iuran, surat, landing, CI, scoping | — | 9 | 0 | 0 | 0 |
 | Iterasi 3 | RBAC, notifikasi, KK-first, iuran 2 tingkat | — | 4 | 0 | 0 | 0 |
-| Rekonsiliasi Nov–Des | Migrasi DB, black-box 167 kasus, PR #101, deploy Vercel, hardening & UI | — | 11 | 0 | 0 | 0 |
+| Rekonsiliasi Nov–Des | Migrasi DB, black-box 167 kasus, PR #101, deploy Vercel, hardening, KPI & UI | — | 12 | 0 | 0 | 0 |
 | — | Grey-out lintas epic | — | 3 | 0 | 0 | 3 |
-| **Total (fungsional)** | | | **70** | **0** | **0** | **3** |
+| **Total (fungsional)** | | | **71** | **0** | **0** | **3** |
 
-> Total item papan GitHub Projects: **79** (6 Epic `Done` + 70 kartu fungsional `Done` + 3 grey-out `Won't`).
-> Status per **29 Des 2026** setelah rekonsiliasi penuh papan ↔ commit dan penuntasan `EV-02` (#23) serta `EV-03` (#24). Seluruh item dalam scope selesai (**Done 76 · Todo 0 · Won't 3**). Lihat `board.md` §5.1 untuk rincian distribusi pelaku commit aktual.
+> Total item papan GitHub Projects: **80** (6 Epic `Done` + 71 kartu fungsional `Done` + 3 grey-out `Won't`).
+> Status per **29 Des 2026** setelah rekonsiliasi penuh papan ↔ commit, penuntasan `EV-02` (#23) serta `EV-03` (#24), dan finalisasi KPI dashboard (`FND-19` #113). Seluruh item dalam scope selesai (**Done 77 · Todo 0 · Won't 3**). Lihat `board.md` §5.1 untuk rincian distribusi pelaku commit aktual.
 >
 > **Aturan revisi:** kartu `Done` tidak dibuka ulang. Perubahan kebutuhan dari mitra dicatat
 > sebagai **kartu baru** yang merujuk kartu asalnya (mis. `R-xx`), supaya riwayat papan tetap
@@ -265,6 +265,7 @@ Kartu tambahan hasil rekonsiliasi riwayat commit & PR terhadap papan GitHub Proj
 | FND-16 | Perbaikan menyeluruh keamanan, transaksi keuangan, surat & standarisasi UI (`DESIGN.md`) | #110 | `miralami` | **Done** | `091090a4` (131 file; 167/167 BB, 134/134 unit, 15/15 E2E) |
 | FND-17 | Reset kata sandi akun pengguna oleh Pengurus RW & pemutusan sesi | #111 | `miralami` | **Done** | `cc88d968` (`feat/reset-sandi`, 17/17 E2E) |
 | FND-18 | Dokumentasi dev-state, register keputusan & aset laporan Bab IV–VII | #112 | `miralami` | **Done** | `6bb2a49c`..`68eaf7b4`, `d0510cdd` |
+| FND-19 | Indikator KPI dashboard berbasis regulasi, GrafikKolom, perapian UI & pembersihan `static/uploads` | #113 | `miralami` | **Done** | `4d8e043` |
 
 ---
 

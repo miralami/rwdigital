@@ -111,9 +111,9 @@ Papan **sudah dibuat dan terisi** (bukan lagi panduan manual).
 | Project ID | `PVT_kwHOBS9-Ls4Bk7EG` |
 | Field Status | `PVTSSF_lAHOBS9-Ls4Bk7EGzhjp0hg` |
 | Opsi Status | `Todo`=`b3059e5f` · `In Progress`=`df686dea` · `Done`=`cd8eab33` · `Won't`=`31d91e7d` |
-| Total item | **79** (6 Epic + 43 kartu awal + 6 grey-out + 9 iterasi 2 + 4 iterasi 3 + 11 kartu rekonsiliasi Nov–Des) |
+| Total item | **80** (6 Epic + 43 kartu awal + 6 grey-out + 9 iterasi 2 + 4 iterasi 3 + 12 kartu rekonsiliasi Nov–Des) |
 
-Distribusi aktual: **Done 76 · In Progress 0 · Todo 0 · Won't 3** (per 29 Des 2026; seluruh kartu fungsional dalam scope selesai 100%, seluruh issue #95–#99 dan #102–#112 telah masuk papan).
+Distribusi aktual: **Done 77 · In Progress 0 · Todo 0 · Won't 3** (per 29 Des 2026; seluruh 71 kartu fungsional dalam scope selesai 100%, seluruh issue #95–#99 dan #102–#113 telah masuk papan).
 
 > Verifikasi 28 Okt 2026 menemukan papan sudah bergerak sejak catatan 19 Okt: **SR-03b #48** dan
 > **SR-BUG-01 #50** pindah `Todo` → `In Progress` (Track Surat). Karena itu angka awal sebelum
@@ -134,7 +134,7 @@ Catatan teknis:
   (back-fill) langsung ditutup dengan catatan bukti.
 - Issue *type* (Task/Bug/Feature) belum aktif; metadata `[T<n>][moscow]` ditulis di judul kartu.
 - Issue duplikat `#47` (efek 502 saat pembuatan SR-D) sudah **dihapus** agar repo bersih.
-- **Assignee (hasil rekonsiliasi 29 Des 2026):** tidak lagi mengikuti pembagian awal per Epic, melainkan diselaraskan dengan **pelaku commit & PR aktual** di riwayat Git (disertai tautan commit pada tiap issue). Rekap kartu fungsional `Done` (70 kartu, di luar 6 Epic): **`miralami`** 60 kartu (52 tunggal, 8 kolaborasi), **`elfarizidan`** 9 kartu (2 tunggal, 7 kolaborasi), **`shaffiraindanazulfa`** 4 kartu (3 tunggal, 1 kolaborasi), **`josuasahat`** 4 kartu (4 tunggal), **`alizha13`** 1 kartu (1 tunggal); grey-out `Won't` tanpa assignee.
+- **Assignee (hasil rekonsiliasi 29 Des 2026):** tidak lagi mengikuti pembagian awal per Epic, melainkan diselaraskan dengan **pelaku commit & PR aktual** di riwayat Git (disertai tautan commit pada tiap issue). Rekap kartu fungsional `Done` (71 kartu, di luar 6 Epic): **`miralami`** 61 kartu (53 tunggal, 8 kolaborasi), **`elfarizidan`** 9 kartu (2 tunggal, 7 kolaborasi), **`shaffiraindanazulfa`** 4 kartu (3 tunggal, 1 kolaborasi), **`josuasahat`** 4 kartu (4 tunggal), **`alizha13`** 1 kartu (1 tunggal); grey-out `Won't` tanpa assignee.
 
 ### Peta Kartu ↔ Nomor Issue (back-fill & rekonsiliasi)
 
@@ -150,7 +150,7 @@ Catatan teknis:
 | Iterasi 2 | KU-01b #65 · KU-02b #66 · FND-07 #67 · LP-03 #68 · KP-06 #69 · SR-02b #70 · KP-07 #73 · T0-01 #71 · T0-02 #72 |
 | Iterasi 3 | FND-08 #91 · FND-09 #92 · KP-08 #93 · KU-05 #94 |
 | Jejak lama | FND-10 #95 · FND-11 #96 · KU-06 #97 · SR-06 #98 · EV-04 #99 |
-| Rekonsiliasi Nov–Des | SR-07 #102 · FND-12 #103 · FND-13 #104 · SR-08 #105 · KP-09 #106 · FND-14 #107 · SR-BUG-02 #108 · FND-15 #109 · FND-16 #110 · FND-17 #111 · FND-18 #112 |
+| Rekonsiliasi Nov–Des | SR-07 #102 · FND-12 #103 · FND-13 #104 · SR-08 #105 · KP-09 #106 · FND-14 #107 · SR-BUG-02 #108 · FND-15 #109 · FND-16 #110 · FND-17 #111 · FND-18 #112 · FND-19 #113 |
 
 Epic issue: EPIC-0 **#8** · EPIC-1 **#13** · EPIC-2 **#9** · EPIC-3 **#11** · EPIC-4 **#12** · EPIC-5 **#10**
 
@@ -278,12 +278,12 @@ Distribusi akhir (3 Nov): **Done 56 · In Progress 0 · Todo 4 · Won't 3** (tot
 |---|---|---|
 | Assignee aktual | Diselaraskan dari pembagian Epic ke pelaku commit sebenarnya (`miralami` sebagai pelaku utama) + tautan commit di tiap issue | `#28`, `#48`, `#49`, `#50`, `#53`, `#56`, `#65`–`#73`, `#91`, `#93`, `#94`, `#95`, `#97`, `#99`, serta co-assignee `miralami` pada `#9`–`#12` |
 | Jejak lama masuk papan | Issue lama yang tertinggal dimasukkan ke papan (`Done`) | FND-10 #95, FND-11 #96, KU-06 #97, SR-06 #98, EV-04 #99 |
-| 11 kartu pekerjaan aktual Nov–Des | Dibuat sebagai issue `Done` sesuai pelaku commit/PR | SR-07 #102, FND-12 #103, FND-13 #104, SR-08 #105, KP-09 #106, FND-14 #107, SR-BUG-02 #108, FND-15 #109, FND-16 #110, FND-17 #111, FND-18 #112 |
+| 12 kartu pekerjaan aktual Nov–Des | Dibuat sebagai issue `Done` sesuai pelaku commit/PR | SR-07 #102, FND-12 #103, FND-13 #104, SR-08 #105, KP-09 #106, FND-14 #107, SR-BUG-02 #108, FND-15 #109, FND-16 #110, FND-17 #111, FND-18 #112, FND-19 #113 |
 | Penuntasan EPIC-2 | `EV-BUG-01` (#28) ditutup berdasar fix `4e3252df`; `EV-02` (#23) & `EV-03` (#24) diimplementasikan di `7e75844` oleh `miralami`; `EPIC-2` (#9) ditutup `Done` | EV-BUG-01 #28, EV-02 #23, EV-03 #24, EPIC-2 #9 |
 
 Sisa `Todo` (0 item) · Sisa `Won't` (3 item): W-01 #54, W-04 #58, W-05 #57.
 
-Distribusi terkini (29 Des 2026): **Done 76 · In Progress 0 · Todo 0 · Won't 3** (total **79 item** di papan).
+Distribusi terkini (29 Des 2026): **Done 77 · In Progress 0 · Todo 0 · Won't 3** (total **80 item** di papan).
 
 ---
 

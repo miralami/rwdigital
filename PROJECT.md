@@ -34,25 +34,18 @@ Wawancara mitra sudah dilakukan tiga kali (pengenalan ide & perizinan, penentuan
 | 2 | Surat-Menyurat (Persetujuan RT + RW) | Pengajuan surat portal, wajib diverifikasi & ditandatangani Pengurus RT **dan** Pengurus RW, TTD digital keduanya tersemat otomatis di cetak PDF | ✅ Selesai (Full) |
 | 3 | Kas RW & Kas RT | Pembukuan kas 2 level, alokasi porsi kas, integrasi Midtrans online, audit trail void | ✅ Selesai (Full) |
 | 4 | Iuran Warga & Setoran RT | Dashboard KPI atas, hirarki 2 level (RW rekap agregat vs RT per-KK), alur setoran RT ke RW, konfirmasi bayar terpadu, auto-billing tagihan bulanan | ✅ Selesai (Full) |
-| 5 | Pengumuman & Informasi | Pemicu berkala (mingguan, bulanan, interval hari), foto sampul (thumbnail), galeri multi-foto kegiatan, notifikasi broadcast | ✅ Selesai (Full) |
-| 6 | Notifikasi & Otentikasi | Model notifikasi multi-channel (in-app, email, push), drawer notifikasi di portal, klaim akun mandiri warga via verifikasi NIK/KK/Tgl Lahir, pendaftaran email & reset password | ✅ Selesai (Full) |
-| 7 | Pengaturan & RBAC Dinamis | Tabbed UI pengguna & role di `/pengaturan/pengguna`, perizinan dinamis DB, delegasi penugasan RT, kelola TTD digital RT di modal RT | ✅ Selesai (Full) |
-| 8 | Beranda & Konsolidasi KPI | Dasbor ringkasan KPI 5 modul terpadu tanpa tombol aksi redundan, grafik demografi donat | ✅ Selesai (Full) |
+| 5 | Pengumuman & Informasi | Pemicu berkala (mingguan, bulanan, interval hari), foto sampul (thumbnail), galeri multi-foto & lampiran dokumen PDF (EV-02), pencarian + filter kategori/rentang tanggal (EV-03), pengarsipan tanpa hapus permanen (EV-BUG-01), notifikasi broadcast | ✅ Selesai (Full) |
+| 6 | Notifikasi & Otentikasi | Model notifikasi in-app & drawer notifikasi di portal, klaim akun mandiri warga via verifikasi NIK/KK/Tgl Lahir, reset kata sandi oleh Pengurus RW dengan pemutusan sesi | ✅ Selesai (Full) |
+| 7 | Pengaturan & RBAC Dinamis | Tabbed UI pengguna & role di `/pengaturan/pengguna`, perizinan dinamis DB, delegasi penugasan RT, kelola TTD digital RT/RW, pengaturan landing & galeri | ✅ Selesai (Full) |
+| 8 | Beranda & Konsolidasi KPI | Dasbor ringkasan KPI 5 modul terpadu dengan indikator kinerja berbasis regulasi (`indikator.ts`, `kpi.ts`), `GrafikKolom`, dan grafik demografi | ✅ Selesai (Full) |
 
-### Medium (Phase 3)
-
-| # | Fitur | Dasar Hukum | Status |
-|---|---|---|---|
-| 12 | Agenda & Kegiatan | Musyawarah = fungsi resmi | Belum ada |
-| 13 | Dashboard Statistik Lanjutan (Trend, Prediksi) | Analisis data internal | Belum ada |
-
-### Out of Scope
+### Out of Scope (`Won't Have` — Tetap Tercatat di Papan Kanban)
 
 | Fitur | Alasan |
 |---|---|
-| CCTV | Bukan fungsi RW |
-| Inventaris | Bukan fungsi inti |
-| Manajemen Pengurus Kompleks | Cukup disederhanakan via role-based access |
+| Absensi / Check-in Event (`W-01`) | Belum ada urgensi |
+| Modul CCTV / Keamanan Lingkungan (`W-04`) | Bukan fungsi inti administrasi RW |
+| Inventaris Fisik Barang (`W-05`) | Bukan fungsi inti MVP |
 
 ### Referensi Hukum
 - UU No. 6 Tahun 2014 tentang Desa
@@ -61,15 +54,13 @@ Wawancara mitra sudah dilakukan tiga kali (pengenalan ide & perizinan, penentuan
 
 ## Fitur Dikesampingkan dari MVP
 
-Modul-modul berikut **sengaja tidak masuk scope** dan tidak ada rencana pengerjaannya:
+Modul-modul berikut **sengaja tidak masuk scope** (berstatus `Won't` di papan Kanban):
 
-- Manajemen CCTV / Keamanan Lingkungan
-- Manajemen Pengurus (struktur organisasi, hak akses granular)
-- Fasilitas & Inventaris RW
-- Absensi / Check-in Event (belum ada urgensi)
-- CMS untuk Landing Page (konten statis cukup)
+- Absensi / Check-in Event (`W-01`)
+- Modul CCTV / Keamanan Lingkungan (`W-04`)
+- Fasilitas & Inventaris Fisik Barang (`W-05`)
 
-Jangan build fitur-fitur ini tanpa konfirmasi eksplisit dari pengguna — lihat `CLAUDE.md` § Aturan Utama.
+> Catatan: `W-02` (pengaturan landing page + galeri), `W-03` (Midtrans QRIS sandbox), dan `W-06` (manajemen pengurus, RT & peran) telah dinaikkan ke dalam scope atas umpan balik mitra dan selesai diimplementasikan.
 
 ## Entitas Domain Utama
 
@@ -100,7 +91,7 @@ Sistem hanya memiliki **tiga peran** (keputusan 30 Nov 2026):
 
 ## Penyimpanan Berkas
 
-Berkas bukti transaksi kas dan dokumen persyaratan surat disimpan di direktori lokal server (`static/uploads/` atau folder upload lokal yang aman).
+Di produksi (Vercel), berkas unggahan disimpan di **Supabase Storage** (bucket privat `rw-privat` untuk `kas`, `surat`, `ttd` dengan verifikasi sesi & kepemilikan; bucket publik `rw-publik` untuk `landing`, `pengumuman`, `pengurus`, `logo`). Di pengembangan lokal, berkas disimpan di `static/uploads/`.
 
 ## Data Sensitif
 
@@ -132,8 +123,9 @@ Data eksternal (mis. statistik penetrasi internet nasional, adopsi QRIS nasional
 - [x] Finalisasi scope MVP berdasarkan regulasi
 - [x] Penentuan tech stack & arsitektur
 - [x] Desain database
-- [ ] Implementasi — sedang berjalan (status per modul: `docs/kanban/backlog.md`)
-- [ ] Pengujian dengan mitra
+- [x] Implementasi — seluruh 71 kartu fungsional dalam scope selesai (`docs/kanban/backlog.md`)
+- [x] Pengujian otomatis (147 unit test, 17+ E2E, 167/167 black-box) & UAT bersama Ketua RW 06 (30 Nov 2026)
+- [x] Deploy produksi live di Vercel + Supabase (`https://rwdigital-navy.vercel.app/`)
 
 ## Referensi
 
@@ -150,5 +142,5 @@ Data eksternal (mis. statistik penetrasi internet nasional, adopsi QRIS nasional
 - **ORM / Query Layer**: Drizzle ORM (`drizzle-orm/node-postgres`) + drizzle-kit migrations
 - **Penyimpanan berkas**: Supabase Storage (bucket `rw-publik`, `rw-privat`); lokal memakai `static/uploads`
 - **Autentikasi**: Better Auth dengan `admin` plugin - roles: `pengurus_rw` (tertinggi, akses penuh), `pengurus_rt`, `warga` - tidak ada superadmin
-- **Payment Gateway / QRIS Provider**: `[TODO — konfirmasi mitra dulu]`
+- **Payment Gateway / QRIS Provider**: Midtrans Snap (mode uji / sandbox, siap produksi dengan kredensial merchant mitra)
 - **Hosting/Deployment**: Vercel (app) + Supabase (database & storage) — lihat K-15 dan `docs/deploy.md`

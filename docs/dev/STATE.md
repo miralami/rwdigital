@@ -5,14 +5,14 @@
 > satu baris per item. Riwayat detail = `git log`.
 
 <!-- auto:start -->
-**updated** 2026-12-26 10:52 · **branch** `feat/reset-sandi` · **device** `DESKTOP-D0MPL84`
+**updated** 2026-12-29 16:34 · **branch** `main` · **device** `DESKTOP-D0MPL84`
 
 ### DONE (5 commit sebelum commit ini)
-- `d0510cd` docs(state): finalisasi 26 Des digabung ke main
-- `091090a` fix: perbaikan menyeluruh keamanan, uang, surat, dan tampilan
-- `6f954ca` fix: guard portal fail-closed, halaman galat, agenda landing (dari PR #100)
-- `68eaf7b` docs(laporan): hasil UAT, Bab VI-VII, abstrak, dan aset Bab IV
-- `c35d088` fix(surat): tanggal terbit dan nomor surat memakai zona WIB (D-08)
+- `4d8e043` feat(dashboard): indikator KPI berbasis regulasi, GrafikKolom, perapian UI, dan bersihkan TTD dummy
+- `e4752ed` docs(kanban): sinkronkan board & backlog dengan rekonsiliasi 79 item dan penuntasan EPIC-2
+- `7e75844` feat(pengumuman): lampiran dokumen PDF (EV-02) dan filter pencarian/tanggal (EV-03)
+- `3b5bbbc` sync(docx): tarik Capstone_Kelompok_30.docx 2026-12-26 11:03
+- `cc88d96` feat(pengguna): Pengurus RW bisa mereset kata sandi akun
 <!-- auto:end -->
 
 ## ON PROGRESS
