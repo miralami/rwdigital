@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 960" width="1800" height="960" font-family="Arial, Helvetica, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1F3A5F"/>
+    </marker>
+    <style>
+      .bg { fill:#FFFFFF }
+      .spine { stroke:#1F3A5F; stroke-width:5 }
+      .bone { stroke:#2B4C7E; stroke-width:3 }
+      .sub { stroke:#64748B; stroke-width:1.8 }
+      .catbox { fill:#1F3A5F; rx:8; ry:8 }
+      .cattext { fill:#FFFFFF; font-size:21px; font-weight:700 }
+      .headbox { fill:#FBF1EE; stroke:#B4462B; stroke-width:3; rx:12; ry:12 }
+      .headtitle { fill:#B4462B; font-size:21px; font-weight:700 }
+      .headtext { fill:#26323F; font-size:18px; font-weight:700 }
+      .leaf { fill:#1E293B; font-size:15.5px }
+      .title { fill:#0F172A; font-size:24px; font-weight:700 }
+      .subtitle { fill:#475569; font-size:15px }
+    </style>
+  </defs>
+
+  <rect class="bg" x="0" y="0" width="1800" height="960"/>
+
+  <!-- Header -->
+  <text x="900" y="42" class="title" text-anchor="middle">Diagram Fishbone (Root Cause Analysis — 6M, 19 Faktor Penyebab)</text>
+  <text x="900" y="66" class="subtitle" text-anchor="middle">RW 06 Kelurahan Kota Baru, Kota Bekasi</text>
+
+  <!-- Main horizontal spine -->
+  <line class="spine" x1="70" y1="490" x2="1445" y2="490" marker-end="url(#arrow)"/>
+
+  <!-- Fish head (Effect) -->
+  <rect class="headbox" x="1455" y="385" width="315" height="210"/>
+  <text x="1612" y="428" class="headtitle" text-anchor="middle">MASALAH UTAMA (EFFECT)</text>
+  <text x="1612" y="468" class="headtext" text-anchor="middle">Pengelolaan Administrasi</text>
+  <text x="1612" y="496" class="headtext" text-anchor="middle">RW 06 Tidak Efisien</text>
+  <text x="1612" y="524" class="headtext" text-anchor="middle">dan Tidak Andal</text>
+  <text x="1612" y="562" class="subtitle" text-anchor="middle">(Kependudukan, Surat, Kas,</text>
+  <text x="1612" y="581" class="subtitle" text-anchor="middle">Iuran, dan Pengumuman)</text>
+
+  <!-- ==================== TOP 3 CATEGORIES ==================== -->
+
+  <!-- 1. MAN / SDM (4 leaves) -->
+  <rect class="catbox" x="145" y="95" width="210" height="44"/>
+  <text x="250" y="124" class="cattext" text-anchor="middle">1. Man / SDM</text>
+  <line class="bone" x1="250" y1="139" x2="430" y2="490"/>
+  <!-- 4 sub-bones -->
+  <line class="sub" x1="286" y1="210" x2="225" y2="210"/>
+  <text x="218" y="205" class="leaf" text-anchor="end">Literasi digital pengurus</text>
+  <text x="218" y="224" class="leaf" text-anchor="end">RT/RW belum merata</text>
+
+  <line class="sub" x1="322" y1="280" x2="260" y2="280"/>
+  <text x="253" y="275" class="leaf" text-anchor="end">Ketergantungan pada</text>
+  <text x="253" y="294" class="leaf" text-anchor="end">segelintir individu</text>
+
+  <line class="sub" x1="358" y1="350" x2="295" y2="350"/>
+  <text x="288" y="345" class="leaf" text-anchor="end">Belum ada pelatihan &amp;</text>
+  <text x="288" y="364" class="leaf" text-anchor="end">standardisasi sistem digital</text>
+
+  <line class="sub" x1="394" y1="420" x2="330" y2="420"/>
+  <text x="323" y="415" class="leaf" text-anchor="end">Transfer data terhambat</text>
+  <text x="323" y="434" class="leaf" text-anchor="end">saat pergantian pengurus</text>
+
+  <!-- 2. METODE (4 leaves) -->
+  <rect class="catbox" x="635" y="95" width="210" height="44"/>
+  <text x="740" y="124" class="cattext" text-anchor="middle">2. Metode</text>
+  <line class="bone" x1="740" y1="139" x2="920" y2="490"/>
+  <!-- 4 sub-bones -->
+  <line class="sub" x1="776" y1="210" x2="715" y2="210"/>
+  <text x="708" y="205" class="leaf" text-anchor="end">Pencatatan warga &amp; layanan</text>
+  <text x="708" y="224" class="leaf" text-anchor="end">masih manual/konvensional</text>
+
+  <line class="sub" x1="812" y1="280" x2="750" y2="280"/>
+  <text x="743" y="275" class="leaf" text-anchor="end">Belum ada SOP baku</text>
+  <text x="743" y="294" class="leaf" text-anchor="end">pembaruan data warga</text>
+
+  <line class="sub" x1="848" y1="350" x2="785" y2="350"/>
+  <text x="778" y="345" class="leaf" text-anchor="end">Rekonsiliasi iuran ad-hoc</text>
+  <text x="778" y="364" class="leaf" text-anchor="end">tanpa buku kas &amp; void tercatat</text>
+
+  <line class="sub" x1="884" y1="420" x2="820" y2="420"/>
+  <text x="813" y="415" class="leaf" text-anchor="end">Pengumuman lewat jalur</text>
+  <text x="813" y="434" class="leaf" text-anchor="end">informal tak terdokumentasi</text>
+
+  <!-- 3. MESIN (3 leaves) -->
+  <rect class="catbox" x="1125" y="95" width="210" height="44"/>
+  <text x="1230" y="124" class="cattext" text-anchor="middle">3. Mesin</text>
+  <line class="bone" x1="1230" y1="139" x2="1400" y2="490"/>
+  <!-- 3 sub-bones -->
+  <line class="sub" x1="1272" y1="226" x2="1210" y2="226"/>
+  <text x="1203" y="221" class="leaf" text-anchor="end">Ketiadaan aplikasi terpadu</text>
+  <text x="1203" y="240" class="leaf" text-anchor="end">yang menghubungkan RT–RW</text>
+
+  <line class="sub" x1="1315" y1="315" x2="1250" y2="315"/>
+  <text x="1243" y="310" class="leaf" text-anchor="end">Ketergantungan WhatsApp</text>
+  <text x="1243" y="329" class="leaf" text-anchor="end">tanpa pengarsipan jangka panjang</text>
+
+  <line class="sub" x1="1358" y1="404" x2="1290" y2="404"/>
+  <text x="1283" y="399" class="leaf" text-anchor="end">Spreadsheet Excel terisolasi</text>
+  <text x="1283" y="418" class="leaf" text-anchor="end">tanpa sinkronisasi otomatis</text>
+
+  <!-- ==================== BOTTOM 3 CATEGORIES ==================== -->
+
+  <!-- 4. MATERIAL (3 leaves) -->
+  <rect class="catbox" x="145" y="855" width="210" height="44"/>
+  <text x="250" y="884" class="cattext" text-anchor="middle">4. Material</text>
+  <line class="bone" x1="250" y1="855" x2="430" y2="490"/>
+  <!-- 3 sub-bones -->
+  <line class="sub" x1="382" y1="588" x2="315" y2="588"/>
+  <text x="308" y="583" class="leaf" text-anchor="end">Buku register &amp; kuitansi fisik</text>
+  <text x="308" y="602" class="leaf" text-anchor="end">rentan rusak, tercecer, hilang</text>
+
+  <line class="sub" x1="336" y1="680" x2="270" y2="680"/>
+  <text x="263" y="675" class="leaf" text-anchor="end">Duplikasi &amp; inkonsistensi NIK/KK</text>
+  <text x="263" y="694" class="leaf" text-anchor="end">tanpa single source of truth</text>
+
+  <line class="sub" x1="291" y1="772" x2="225" y2="772"/>
+  <text x="218" y="767" class="leaf" text-anchor="end">Riwayat transaksi &amp; bukti fisik</text>
+  <text x="218" y="786" class="leaf" text-anchor="end">sulit ditelusuri (audit trail lemah)</text>
+
+  <!-- 5. MANAJEMEN (3 leaves) -->
+  <rect class="catbox" x="635" y="855" width="210" height="44"/>
+  <text x="740" y="884" class="cattext" text-anchor="middle">5. Manajemen</text>
+  <line class="bone" x1="740" y1="855" x2="920" y2="490"/>
+  <!-- 3 sub-bones -->
+  <line class="sub" x1="872" y1="588" x2="805" y2="588"/>
+  <text x="798" y="583" class="leaf" text-anchor="end">Belum ada pembagian hak akses</text>
+  <text x="798" y="602" class="leaf" text-anchor="end">(RBAC) data warga &amp; kas</text>
+
+  <line class="sub" x1="826" y1="680" x2="760" y2="680"/>
+  <text x="753" y="675" class="leaf" text-anchor="end">Pengawasan tunggakan iuran</text>
+  <text x="753" y="694" class="leaf" text-anchor="end">antar-RT belum terpantau</text>
+
+  <line class="sub" x1="781" y1="772" x2="715" y2="772"/>
+  <text x="708" y="767" class="leaf" text-anchor="end">Belum ada kebijakan baku</text>
+  <text x="708" y="786" class="leaf" text-anchor="end">pelindungan data pribadi (PII)</text>
+
+  <!-- 6. LINGKUNGAN (2 leaves) -->
+  <rect class="catbox" x="1125" y="855" width="210" height="44"/>
+  <text x="1230" y="884" class="cattext" text-anchor="middle">6. Lingkungan</text>
+  <line class="bone" x1="1230" y1="855" x2="1400" y2="490"/>
+  <!-- 2 sub-bones -->
+  <line class="sub" x1="1342" y1="615" x2="1275" y2="615"/>
+  <text x="1268" y="610" class="leaf" text-anchor="end">Keterbatasan anggaran RW</text>
+  <text x="1268" y="629" class="leaf" text-anchor="end">untuk server/SaaS berbayar</text>
+
+  <line class="sub" x1="1285" y1="735" x2="1215" y2="735"/>
+  <text x="1208" y="725" class="leaf" text-anchor="end">Demografi perkotaan heterogen</text>
+  <text x="1208" y="744" class="leaf" text-anchor="end">&amp; mobilitas penghuni tinggi</text>
+</svg>

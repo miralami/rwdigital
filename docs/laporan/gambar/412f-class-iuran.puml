@@ -28,6 +28,11 @@ class Rw {
   + kota : String
 }
 
+class Rt {
+  + id : int
+  + nomor : int
+}
+
 class JenisIuran {
   + id : int
   + nama : String
@@ -85,6 +90,7 @@ class KonfirmasiBayar {
 }
 
 Rw "1" -- "0..*" JenisIuran
+Rt "0..1" -- "0..*" JenisIuran
 JenisIuran "1" -- "0..*" Tagihan
 Kk "1" -- "0..*" Tagihan
 Tagihan "1" -- "0..*" Pembayaran

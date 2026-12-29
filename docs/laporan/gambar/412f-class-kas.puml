@@ -74,11 +74,12 @@ class SetoranRt {
 }
 
 Rw "1" -- "1..*" Rt
+Rw "1" -- "0..*" KategoriKas
 Rw "1" -- "0..*" TransaksiKas
 Rt "1" -- "0..*" TransaksiKasRt
 KategoriKas "0..1" -- "0..*" TransaksiKas
 KategoriKas "0..1" -- "0..*" TransaksiKasRt
 Rt "1" -- "0..*" SetoranRt
-SetoranRt "0..1" --> "1" TransaksiKas : masuk kas RW
-SetoranRt "0..1" --> "1" TransaksiKasRt : keluar kas RT
+SetoranRt "0..1" --> "0..1" TransaksiKas : masuk kas RW
+SetoranRt "0..1" --> "0..1" TransaksiKasRt : keluar kas RT
 @enduml

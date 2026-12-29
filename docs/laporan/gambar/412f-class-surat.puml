@@ -64,8 +64,8 @@ class Pengumuman {
   + judul : String
   + isi : String
   + kategori : KategoriPengumuman
-  + tanggalMulai : Date
-  + tanggalSelesai : Date
+  + periodeUlang : PeriodeUlang
+  + lampiranUrls : JSON
   + ditampilkan : boolean
 }
 

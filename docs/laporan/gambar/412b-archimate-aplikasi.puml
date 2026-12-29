@@ -24,7 +24,7 @@ Application_Service(sAuth, "Autentikasi dan Kontrol Akses")
 Application_Component(cApp, "Aplikasi RW Digital\n(SvelteKit 2, Svelte 5)")
 Application_Component(cMidtrans, "Midtrans\n(payment gateway QRIS)")
 
-Technology_Device(dPeramban, "Peramban ponsel dan laptop (PWA)")
+Technology_Device(dPeramban, "Peramban ponsel dan laptop\n(Web App Manifest)")
 Technology_Node(nServer, "Server aplikasi\n(fungsi Node.js, Vercel)")
 Technology_SystemSoftware(ssAuth, "Better Auth")
 Technology_SystemSoftware(ssOrm, "Drizzle ORM")

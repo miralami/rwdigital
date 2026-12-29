@@ -33,7 +33,7 @@
   <!-- Papan -->
   <rect class="board" x="20" y="20" width="1560" height="590" rx="14"/>
   <text x="40" y="52" class="step" font-size="18">Papan Kanban RW Digital — GitHub Projects</text>
-  <text x="1560" y="52" class="note" text-anchor="end">1 GitHub Issue = 1 kartu · 6 Epic per modul · kartu bergerak kiri → kanan</text>
+  <text x="1560" y="52" class="note" text-anchor="end">1 GitHub Issue = 1 kartu · 6 Epic lintas modul · kartu bergerak kiri → kanan</text>
 
   <!-- Kolom 1 Backlog -->
   <g>
@@ -82,7 +82,7 @@
     <text x="692" y="291" class="mono">[4][KU-05] Iuran 2 tingkat</text>
     <rect class="card" x="676" y="314" width="244" height="40" rx="6"/>
     <rect x="676" y="314" width="6" height="40" fill="#1F3A5F"/>
-    <text x="692" y="339" class="mono">[5][SR-06] TTD RT</text>
+    <text x="692" y="339" class="mono">[5][SR-03b] TTD RT</text>
     <rect x="676" y="440" width="244" height="58" rx="8" fill="#1F3A5F"/>
     <text fill="#FFFFFF" font-size="15px" font-weight="700"><tspan x="688" y="463">Batas WIP: ≤ 2 kartu/orang</tspan><tspan x="688" y="484">dan ≤ 10 kartu/papan</tspan></text>
     <rect class="out" x="676" y="516" width="244" height="56" rx="8"/>
@@ -132,7 +132,7 @@
   <!-- Tahap 6 umpan balik -->
   <rect class="fb" x="660" y="660" width="900" height="132" rx="12"/>
   <text x="684" y="694" class="fbt">Tahap 6 · Validasi dan Umpan Balik</text>
-  <text class="fbx"><tspan x="684" y="726">• Kartu yang selesai diperagakan ke pengurus RW 06 pada titik rilis (Rilis 1–3)</tspan><tspan x="684" y="752">• Evaluasi internal tim atas fungsi yang sudah berjalan</tspan><tspan x="684" y="778">• Validasi akhir: UAT bersama pengurus RW 06 + kuesioner SUS</tspan></text>
+  <text class="fbx"><tspan x="684" y="726">• Kartu yang selesai diperagakan ke pengurus RW 06 pada titik rilis (Rilis 1–4)</tspan><tspan x="684" y="752">• Evaluasi internal tim atas fungsi yang sudah berjalan</tspan><tspan x="684" y="778">• Validasi akhir: UAT bersama pengurus RW 06 (tanpa kuesioner SUS)</tspan></text>
 
   <!-- Done → Tahap 6 -->
   <path d="M1420,590 L1420,656" stroke="#B4462B" stroke-width="2.5" fill="none" marker-end="url(#ahr)"/>

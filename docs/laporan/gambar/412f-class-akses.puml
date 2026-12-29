@@ -67,9 +67,18 @@ class Notifikasi {
   + dibaca : boolean
 }
 
+class TtdPejabat {
+  + id : int
+  + userId : String
+  + jabatan : String
+  + nama : String
+  + ttdUrl : String
+}
+
 Rt "1" -- "0..*" PetugasRt
 User "0..1" -- "0..1" Warga : akun portal
 User "1" -- "0..1" PetugasRt
+User "1" -- "0..1" TtdPejabat
 User "*" -- "1" Peran : role
 User "1" -- "0..*" Notifikasi
 @enduml
