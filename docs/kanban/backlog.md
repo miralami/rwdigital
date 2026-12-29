@@ -11,25 +11,22 @@ Bukti = path kode/route/skema yang bisa diverifikasi (atau `—` bila belum ada)
 
 ## Ringkasan
 
-| Epic | Nama | PIC | Done | In Progress | Todo | Won't |
+| Epic | Nama | PIC Awal | Done | In Progress | Todo | Won't |
 |---|---|---|---|---|---|---|
 | `EPIC-0` | Fondasi & Infrastruktur | Afif | 8 | 0 | 0 | 0 |
 | `EPIC-1` | Publik, Landing Page & Profil RW | Afif | 2 | 0 | 0 | 0 |
-| `EPIC-2` | Informasi, Event & Humas | Alizha | 3 | 0 | 3 | 0 |
+| `EPIC-2` | Informasi, Event & Humas | Alizha | 6 | 0 | 0 | 0 |
 | `EPIC-3` | Keluarga (KK) & Dashboard Internal | Josua | 9 | 0 | 0 | 0 |
 | `EPIC-4` | Keuangan, Kas RT & Iuran | Safira | 9 | 0 | 0 | 0 |
 | `EPIC-5` | Surat-Menyurat | Zidan | 9 | 0 | 0 | 0 |
 | Iterasi 2 | Iuran, surat, landing, CI, scoping | — | 9 | 0 | 0 | 0 |
 | Iterasi 3 | RBAC, notifikasi, KK-first, iuran 2 tingkat | — | 4 | 0 | 0 | 0 |
+| Rekonsiliasi Nov–Des | Migrasi DB, black-box 167 kasus, PR #101, deploy Vercel, hardening & UI | — | 11 | 0 | 0 | 0 |
 | — | Grey-out lintas epic | — | 3 | 0 | 0 | 3 |
-| **Total** | | | **61** | **0** | **4** | **3** |
+| **Total (fungsional)** | | | **70** | **0** | **0** | **3** |
 
-> Total item papan: **68** (6 Epic + 43 kartu fungsional + 6 grey-out + 9 kartu iterasi 2 + 4 kartu iterasi 3).
-> Lima kartu fungsional berasal dari audit commit lama (lihat §Jejak Lama di bawah).
-
-> Status per **3 Nov 2026** setelah rekonsiliasi pasca-refactor KK-first. Tidak ada kartu `In Progress`;
-> sisa pekerjaan berupa 4 `Todo` (EPIC-2, EV-02, EV-03, EV-BUG-01) dan 3 `Won't`
-> (W-01, W-04, W-05). Lihat `board.md` §5.2.
+> Total item papan GitHub Projects: **79** (6 Epic `Done` + 70 kartu fungsional `Done` + 3 grey-out `Won't`).
+> Status per **29 Des 2026** setelah rekonsiliasi penuh papan ↔ commit dan penuntasan `EV-02` (#23) serta `EV-03` (#24). Seluruh item dalam scope selesai (**Done 76 · Todo 0 · Won't 3**). Lihat `board.md` §5.1 untuk rincian distribusi pelaku commit aktual.
 >
 > **Aturan revisi:** kartu `Done` tidak dibuka ulang. Perubahan kebutuhan dari mitra dicatat
 > sebagai **kartu baru** yang merujuk kartu asalnya (mis. `R-xx`), supaya riwayat papan tetap
@@ -87,9 +84,9 @@ PIC: Alizha (`alizha13`)
 |---|---|---|---|---|---|
 | EV-A | *(back-fill)* CRUD pengumuman: tambah, edit, arsipkan, daftar terurut | `SF-PG-02`, `SF-PG-03` | must | **Done** | `(app)/pengumuman/+page.server.ts`, `tambah/`, `[id]/edit/` |
 | EV-01 | Refactor pengumuman → model **time-based**: field tanggal mulai, tanggal selesai, **lokasi**; status otomatis (Akan Datang / Berlangsung / Selesai) | `SF-PG-01` | must | **Done** | `tanggalMulai`/`tanggalSelesai`/`lokasi` di skema; status otomatis di UI — PR #60 (merge `c1487b5`), issue #22 |
-| EV-02 | Attachment berkas notulen/dokumen (PDF/gambar) pada postingan event + akses unduh | *belum ada kode SF* | should | **Backlog** | — |
-| EV-03 | Saring & cari pengumuman (kategori + rentang tanggal) | `SF-PG-04` | should | **Backlog** | `load()` masih `select all` tanpa filter |
-| EV-BUG-01 | **Defect:** aksi `hapus` melakukan `DELETE` permanen, melanggar `SF-PG-02` (harus arsip, bukan hapus) | `SF-PG-02` | must | **Backlog** | `(app)/pengumuman/+page.server.ts` baris 16–23 |
+| EV-02 | Attachment berkas notulen/dokumen (PDF/gambar) pada postingan event + akses unduh | *belum ada kode SF* | should | **Done** | `storage.ts` (PDF), `src/lib/pengumuman.ts`, `(app)/pengumuman/{tambah,[id]/edit}/`, `PengumumanList.svelte` — commit `7e75844`, issue #23 (`miralami`) |
+| EV-03 | Saring & cari pengumuman (kategori + rentang tanggal + kata kunci) | `SF-PG-04` | should | **Done** | `saringPengumuman()` di `src/lib/pengumuman.ts`, `(app)/pengumuman/+page.svelte`, `portal/pengumuman/+page.svelte` — commit `7e75844`, issue #24 (`miralami`) |
+| EV-BUG-01 | **Defect:** aksi `hapus` melakukan `DELETE` permanen, melanggar `SF-PG-02` (harus arsip, bukan hapus) | `SF-PG-02` | must | **Done** | `(app)/pengumuman/+page.server.ts` diubah jadi soft-archive `ditampilkan: false` — commit `4e3252df`, issue #28 (`miralami`) |
 
 > Grey-out terkait: **absensi/kehadiran event** (`W-01`) — dinonaktifkan, tidak dikerjakan.
 
@@ -247,7 +244,27 @@ Sebagian sudah digantikan refactor; tetap dicatat sebagai `Done` supaya jejaknya
 | FND-11 | Optimasi loading: import ikon per-file + ikon PWA | — | should | #96 | **Done** | commit `3028591` — `src/lib/nav.ts`, `src/lib/components/*`, `src/app.html` |
 | KU-06 | Halaman paket iuran config-driven | — | should | #97 | **Done**, UI dihapus | commit `4ee3b69` (tambah) → `d18065c` (hapus `iuran/paket/*`); skema config-driven tetap dipakai KU-05 |
 | SR-06 | Generator PDF surat resmi (unduh/cetak) | `SF-SR-05` | must | #98 | **Done** | `src/lib/pdf-surat.ts`, `src/routes/(app)/surat/[id]/cetak/` — commit `c3fb151` |
-| EV-04 | Pengumuman berkala + galeri foto | `SF-PG-01` | should | #99 | **Done** | `schema.ts` (`periodeUlang`, `intervalHari`, `thumbnailUrl`, `lampiranUrls`), `pengumuman/tambah/` — commit `d5731c8` |
+| EV-04 | Pengumuman berkala + galeri foto | `SF-PG-01` | should | #99 | **Done** | `schema.ts` (`periodeUlang`, `intervalHari`, `thumbnailUrl`, `lampiranUrls`), `pengumuman/tambah/` — commit `d5731c8` (`miralami`) |
+
+---
+
+## Rekonsiliasi Nov–Des 2026 — Kartu Pekerjaan Aktual
+
+Kartu tambahan hasil rekonsiliasi riwayat commit & PR terhadap papan GitHub Projects (29 Des 2026):
+
+| Kode | Kartu | Issue | Pelaku Aktual | Status | Bukti |
+|---|---|---|---|---|---|
+| SR-07 | Validasi ukuran berkas pengajuan surat & perbaikan format nomor surat | #102 | `elfarizidan`, `miralami` | **Done** | PR #63 (`b3b22685`, `890b87aa`, `3c61f7c7`) |
+| FND-12 | Migrasi basis data SQLite/libsql ke MySQL/MariaDB & penyesuaian CI | #103 | `miralami` | **Done** | `a269dfdc`, `40d78773`, `a1b2644a` |
+| FND-13 | Harness pengujian black-box (167 kasus) & generator tabel hasil uji | #104 | `elfarizidan`, `miralami` | **Done** | `6a02505f`, `c35d0881`, `091090a4` |
+| SR-08 | Surat wajib TTD RT+RW, penyederhanaan 3 peran, kop surat RW & cetak surat | #105 | `elfarizidan`, `miralami` | **Done** | PR #101 (`b367b894`, `2d218904`, `4f749b9a`, `9657f51d`) + `40d78773` |
+| KP-09 | Peningkatan portal warga (profil, pengumuman, UserMenu/NotifMenu), galeri & visualisasi demografi | #106 | `elfarizidan` | **Done** | PR #101 (`4f749b9a`, `9657f51d`) |
+| FND-14 | Migrasi PostgreSQL (Supabase), Supabase Storage & deploy produksi Vercel | #107 | `miralami` | **Done** | `4e3252df` |
+| SR-BUG-02 | Perbaikan zona waktu WIB pada tanggal terbit dan penomoran surat (D-08) | #108 | `miralami` | **Done** | `c35d0881` |
+| FND-15 | Penguatan guard Pengaturan & portal fail-closed, halaman galat, agenda landing & E2E CI | #109 | `miralami` | **Done** | `a8a6db79`, `58775c1c`, `6f954caa` (dari PR #100) |
+| FND-16 | Perbaikan menyeluruh keamanan, transaksi keuangan, surat & standarisasi UI (`DESIGN.md`) | #110 | `miralami` | **Done** | `091090a4` (131 file; 167/167 BB, 134/134 unit, 15/15 E2E) |
+| FND-17 | Reset kata sandi akun pengguna oleh Pengurus RW & pemutusan sesi | #111 | `miralami` | **Done** | `cc88d968` (`feat/reset-sandi`, 17/17 E2E) |
+| FND-18 | Dokumentasi dev-state, register keputusan & aset laporan Bab IV–VII | #112 | `miralami` | **Done** | `6bb2a49c`..`68eaf7b4`, `d0510cdd` |
 
 ---
 
