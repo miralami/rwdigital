@@ -1,5 +1,6 @@
 <script lang="ts">
   import { page } from '$app/state';
+  import Logo from './Logo.svelte';
   import { hrefAktif, type NavGrup } from '$lib/nav';
 
   interface Props {
@@ -31,7 +32,7 @@
 
 <aside class="sidebar">
   <a href={homeHref} class="sidebar-brand">
-    <span class="brand-mark" aria-hidden="true">RW</span>
+    <Logo />
     <span class="brand-text">
       <span class="brand-name">{brand}</span>
       <span class="brand-sub">{peranLabel}{wilayahLabel ? ` · ${wilayahLabel}` : ''}</span>
@@ -87,21 +88,6 @@
     flex-shrink: 0;
     border-bottom: 1px solid var(--color-border);
     text-decoration: none;
-  }
-
-  .brand-mark {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 2.25rem;
-    height: 2.25rem;
-    flex-shrink: 0;
-    border-radius: var(--radius-md);
-    background-color: var(--color-accent);
-    color: var(--color-accent-contrast);
-    font-size: var(--text-xs);
-    font-weight: 700;
-    letter-spacing: 0.02em;
   }
 
   .brand-text {

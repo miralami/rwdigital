@@ -2,7 +2,7 @@
   import { signIn } from '$lib/auth-client';
   import { goto } from '$app/navigation';
   import { tanggalWib } from '$lib/format';
-  import Building2 from '@lucide/svelte/icons/building-2';
+  import Logo from '$lib/components/Logo.svelte';
   import Mail from '@lucide/svelte/icons/mail';
   import Lock from '@lucide/svelte/icons/lock';
   import AlertCircle from '@lucide/svelte/icons/alert-circle';
@@ -118,7 +118,7 @@
   <section class="login-panel">
     <header class="login-top">
       <a class="brand-crest" href="/" aria-label="RW Digital — beranda">
-        <span class="crest-icon-box"><Building2 size={20} /></span>
+        <Logo />
         <span class="brand-name">RW Digital</span>
       </a>
     </header>
@@ -449,17 +449,6 @@
     gap: 0.5rem;
     color: var(--color-text-primary);
     text-decoration: none;
-  }
-
-  .crest-icon-box {
-    width: 2.25rem;
-    height: 2.25rem;
-    border-radius: var(--radius-md);
-    background: var(--color-brand-700);
-    color: #fff;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
   }
 
   .brand-name {

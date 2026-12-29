@@ -4,6 +4,7 @@
   import { browser } from '$app/environment';
   import { goto } from '$app/navigation';
   import { signOut } from '$lib/auth-client';
+  import Logo from '$lib/components/Logo.svelte';
   import Sidebar from '$lib/components/Sidebar.svelte';
   import BottomNav from '$lib/components/BottomNav.svelte';
   import Sheet from '$lib/components/Sheet.svelte';
@@ -70,7 +71,7 @@
   <div class="app-main">
     <header class="app-header">
       <div class="app-header-inner">
-        <a href="/dashboard" class="header-brand" aria-label="RW Digital, ke Beranda">RW</a>
+        <a href="/dashboard" class="header-brand" aria-label="RW Digital, ke Beranda"><Logo /></a>
 
         <div class="header-text">
           {#if diBeranda}
@@ -181,17 +182,7 @@
 
   .header-brand {
     display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 2.25rem;
-    height: 2.25rem;
     flex-shrink: 0;
-    border-radius: var(--radius-md);
-    background-color: var(--color-accent);
-    color: var(--color-accent-contrast);
-    font-size: var(--text-xs);
-    font-weight: 700;
-    text-decoration: none;
   }
 
   .header-text {

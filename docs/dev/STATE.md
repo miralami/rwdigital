@@ -5,20 +5,20 @@
 > satu baris per item. Riwayat detail = `git log`.
 
 <!-- auto:start -->
-**updated** 2026-12-29 16:34 · **branch** `main` · **device** `DESKTOP-D0MPL84`
+**updated** 2026-12-30 00:32 · **branch** `main` · **device** `DESKTOP-D0MPL84`
 
 ### DONE (5 commit sebelum commit ini)
+- `dc58862` docs(laporan): perbarui diagram audit Bab I, III, IV dan tangkapan layar CI PR #85
+- `a8b1104` docs: sinkronkan PROJECT.md, STATE.md, dan kanban dengan finalisasi teknis (80 item, FND-19)
 - `4d8e043` feat(dashboard): indikator KPI berbasis regulasi, GrafikKolom, perapian UI, dan bersihkan TTD dummy
 - `e4752ed` docs(kanban): sinkronkan board & backlog dengan rekonsiliasi 79 item dan penuntasan EPIC-2
 - `7e75844` feat(pengumuman): lampiran dokumen PDF (EV-02) dan filter pencarian/tanggal (EV-03)
-- `3b5bbbc` sync(docx): tarik Capstone_Kelompok_30.docx 2026-12-26 11:03
-- `cc88d96` feat(pengguna): Pengurus RW bisa mereset kata sandi akun
 <!-- auto:end -->
 
 ## ON PROGRESS
 
 - 26 Des: perapian menyeluruh sudah tayang di produksi (deploy manual `vercel deploy --prod`, Vercel belum tersambung ke GitHub); tombol reset sandi di Akun Pengguna digabung ke `main`
-- Deploy live di Vercel + Supabase (K-15): https://rwdigital-navy.vercel.app — sisa langkah ada di TODO
+- Deploy live di Vercel + Supabase (K-15): https://rwdigital-navy.vercel.app — sisa langkah ada di TODO; logo RW baru (30 Des) ada di `main`, belum dideploy
 - Penyelesaian laporan akhir: rencana `docs/laporan/rencana-penyelesaian.md`, draf Bab VI-VII `draf-bab6-7-abstrak.md`, poster `docs/poster/`; Word aktif = salinan OneDrive `Capstone_Kelompok_30.docx` (SharePoint basi sejak 9 Nov)
 
 ## TODO
@@ -29,7 +29,7 @@
 - [ ] Render ulang ArchiMate `412b-archimate-aplikasi.puml` (butuh PlantUML ≥ 2020 dengan stdlib archimate) lalu ganti Gambar 4.15 dan 4.46 di Word
 - [ ] Produksi: ganti password akun demo (lewat tombol Reset sandi), arahkan webhook Midtrans, uji unggah + PDF surat, daftarkan Search Console
 - [ ] Putuskan: hapus gambar TTD di `static/uploads/ttd` (publik tanpa login) dan tab Kas RT yang disembunyikan (K-04)
-- [ ] Ambil ulang screenshot 4.2 bila perlu: tampilan tombol, form, dan tabel sudah diseragamkan
+- [ ] Ambil ulang screenshot 4.2 bila perlu: tampilan tombol, form, dan tabel sudah diseragamkan; landing dan login kini memakai logo RW baru (`Logo.svelte`)
 
 ## NOTES
 

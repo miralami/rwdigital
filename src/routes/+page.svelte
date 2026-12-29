@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Building2 from '@lucide/svelte/icons/building-2';
+  import Logo from '$lib/components/Logo.svelte';
   import MapPin from '@lucide/svelte/icons/map-pin';
   import LogIn from '@lucide/svelte/icons/log-in';
   import ArrowDown from '@lucide/svelte/icons/arrow-down';
@@ -238,7 +238,7 @@
   <header class="site-header">
     <div class="container header-inner">
       <a class="brand" href="#top" aria-label="RW 06 Kota Baru — beranda">
-        <span class="brand-mark"><Building2 size={20} /></span>
+        <Logo />
         <span class="brand-text">
           <strong>RW 06</strong>
           <small>Kota Baru</small>
@@ -668,7 +668,7 @@
   <footer class="site-footer" id="kontak">
     <div class="container footer-grid">
       <div class="footer-brand">
-        <span class="brand-mark brand-mark-lg"><Building2 size={22} /></span>
+        <Logo size="2.75rem" />
         <div>
           <strong>RW 06 Kota Baru</strong>
           <p>{kontak.alamat}</p>
@@ -767,24 +767,6 @@
     text-decoration: none;
     color: var(--color-text);
     margin-right: auto;
-  }
-
-  .brand-mark {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 2.25rem;
-    height: 2.25rem;
-    border-radius: var(--radius-md);
-    background: var(--color-brand-700);
-    color: #fff;
-    flex-shrink: 0;
-  }
-
-  .brand-mark-lg {
-    width: 2.75rem;
-    height: 2.75rem;
-    border-radius: var(--radius-lg);
   }
 
   .brand-text {

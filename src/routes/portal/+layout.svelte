@@ -4,6 +4,7 @@
   import { page } from '$app/state';
   import { signOut } from '$lib/auth-client';
   import BottomNav from '$lib/components/BottomNav.svelte';
+  import Logo from '$lib/components/Logo.svelte';
   import Sidebar from '$lib/components/Sidebar.svelte';
   import NotifMenu from '$lib/components/NotifMenu.svelte';
   import UserMenu from '$lib/components/UserMenu.svelte';
@@ -59,7 +60,7 @@
   <div class="portal-body">
     <header class="portal-header">
       <div class="portal-header-inner">
-        <a href={PORTAL_PATH} class="portal-brand" aria-label="Portal Warga, ke Beranda">RW</a>
+        <a href={PORTAL_PATH} class="portal-brand" aria-label="Portal Warga, ke Beranda"><Logo /></a>
 
         <div class="portal-header-text">
           {#if diBeranda}
@@ -145,17 +146,7 @@
 
   .portal-brand {
     display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 2.25rem;
-    height: 2.25rem;
     flex-shrink: 0;
-    border-radius: var(--radius-md);
-    background-color: var(--color-accent);
-    color: var(--color-accent-contrast);
-    font-size: var(--text-xs);
-    font-weight: 700;
-    text-decoration: none;
   }
 
   .portal-header-text {
