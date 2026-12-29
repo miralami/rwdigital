@@ -49,7 +49,7 @@
     >
       <h2>Tambah pengurus</h2>
 
-      <div class="form-grid">
+      <div class="form-grid-2">
         <div class="field">
           <label for="wilayah-baru">Wilayah</label>
           <select id="wilayah-baru" name="rtId" class="input-base">
@@ -87,7 +87,7 @@
           />
         </div>
 
-        <div class="field field-lebar">
+        <div class="field">
           <label for="foto-baru">Foto (opsional)</label>
           <input
             id="foto-baru"
@@ -114,7 +114,7 @@
       <p class="empty">Belum ada data pengurus.</p>
     {:else}
       <div class="table-wrap">
-        <table>
+        <table class="tabel-tumpuk">
           <thead>
             <tr>
               <th>Foto</th>
@@ -127,16 +127,16 @@
           <tbody>
             {#each data.daftarPengurus as item (item.id)}
               <tr>
-                <td>
+                <td data-label="Foto">
                   {#if item.fotoUrl}
                     <img class="foto" src={item.fotoUrl} alt={item.nama} loading="lazy" />
                   {:else}
                     <span class="foto foto-kosong" aria-hidden="true">{inisial(item.nama)}</span>
                   {/if}
                 </td>
-                <td class="font-bold">{item.jabatan}</td>
-                <td>{item.nama}</td>
-                <td>
+                <td class="font-bold" data-label="Jabatan">{item.jabatan}</td>
+                <td data-label="Nama">{item.nama}</td>
+                <td data-label="Wilayah">
                   <Badge variant={item.nomorRt === null ? 'brand' : 'default'}>
                     {wilayah(item.nomorRt)}
                   </Badge>
@@ -178,7 +178,7 @@
 </div>
 
 {#if editingItem}
-  <Modal open={true} title={`Ubah Pengurus: ${editingItem.nama}`} onClose={() => (editingItem = null)}>
+  <Modal open={true} title={`Ubah pengurus: ${editingItem.nama}`} onClose={() => (editingItem = null)}>
     <form
       method="POST"
       action="?/ubah"

@@ -28,7 +28,7 @@ const DEFAULT_LANDING: PengaturanLandingPublik = {
   heroBackground: '',
   sambutan:
     'Selamat datang di portal RW 06. Portal ini kami hadirkan agar informasi lingkungan mudah diakses warga — dari pengumuman, layanan surat, sampai data kependudukan.',
-  namaKetua: 'Nama Ketua RW',
+  namaKetua: null,
   fotoKetua: null,
   visi:
     'Mewujudkan RW 06 sebagai lingkungan yang aman, bersih, rukun, dan mandiri melalui pelayanan administrasi yang transparan serta partisipasi aktif seluruh warga.',
@@ -221,7 +221,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
     heroSubjudul: landingRow?.heroSubjudul?.trim() || DEFAULT_LANDING.heroSubjudul,
     heroBackground: landingRow?.heroBackground?.trim() || DEFAULT_LANDING.heroBackground,
     sambutan: landingRow?.sambutan?.trim() || DEFAULT_LANDING.sambutan,
-    namaKetua: landingRow?.namaKetua?.trim() || DEFAULT_LANDING.namaKetua,
+    namaKetua: landingRow?.namaKetua?.trim() || null,
     fotoKetua: landingRow?.fotoKetua || null,
     visi: landingRow?.visi?.trim() || DEFAULT_LANDING.visi,
     misi: landingRow?.misi?.trim()

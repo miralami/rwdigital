@@ -63,7 +63,8 @@ export interface PengaturanLandingPublik {
   /** Warna hex (#0f172a) atau path gambar (/uploads/landing/...). */
   heroBackground: string;
   sambutan: string;
-  namaKetua: string;
+  /** null = belum diisi; halaman publik memakai nama dari bagan pengurus. */
+  namaKetua: string | null;
   fotoKetua: string | null;
   visi: string;
   misi: string[];

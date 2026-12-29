@@ -65,7 +65,7 @@
     <StatCard title="Total Tagihan" value={data.totalTagihan} icon={Receipt} />
     <StatCard title="Lunas" value={data.totalLunas} icon={CheckCircle2} variant="success" />
     <StatCard title="Belum bayar" value={data.totalBelumBayar} icon={Clock} variant="warning" />
-    <StatCard title="Sebagian" value={data.totalSebagian} icon={AlertCircle} variant="danger" />
+    <StatCard title="Sebagian" value={data.totalSebagian} icon={AlertCircle} variant={data.totalSebagian > 0 ? 'warning' : 'default'} />
   </div>
 
   <div class="filters-card">
@@ -107,12 +107,12 @@
         <tbody>
           {#each filteredTagihan as t}
             <tr>
-              <td class="font-medium">{labelPeriode(t.periode)}</td>
+              <td class="font-medium nowrap">{labelPeriode(t.periode)}</td>
               <td>{t.namaJenis}</td>
               <td class="font-mono">{maskNoKk(t.noKk)}</td>
               <td>{t.namaWarga ?? '—'}</td>
               <td class="angka">RT {String(t.nomorRt).padStart(2, '0')}</td>
-              <td class="text-right">{formatRupiah(t.nominal)}</td>
+              <td class="text-right angka">{formatRupiah(t.nominal)}</td>
               <td>
                 {#if t.status === 'lunas'}
                   <span class="badge variant-success">Lunas</span>

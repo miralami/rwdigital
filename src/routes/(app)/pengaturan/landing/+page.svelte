@@ -35,10 +35,9 @@
 
   {#if data.bisaUbah}
     <form method="POST" action="?/simpan" enctype="multipart/form-data" class="card form-card">
-      <h2>Identitas & tampilan</h2>
-
-      <div class="form-grid">
-        <div class="field">
+      <h2>Tampilan utama</h2>
+      <div class="form-grid-2">
+        <div class="field field-lebar">
           <label for="heroJudul">Judul hero</label>
           <input
             id="heroJudul"
@@ -48,18 +47,6 @@
             maxlength="120"
             value={p?.heroJudul ?? ''}
             placeholder="RW 06 Kota Baru"
-          />
-        </div>
-
-        <div class="field">
-          <label for="namaKetua">Nama ketua RW</label>
-          <input
-            id="namaKetua"
-            name="namaKetua"
-            class="input-base"
-            type="text"
-            maxlength="100"
-            value={p?.namaKetua ?? ''}
           />
         </div>
 
@@ -100,6 +87,21 @@
           />
           <span class="hint">JPG, PNG, atau WEBP. Maksimal {data.batasFotoMb}MB.</span>
         </div>
+      </div>
+
+      <h2>Sambutan ketua RW</h2>
+      <div class="form-grid-2">
+        <div class="field">
+          <label for="namaKetua">Nama ketua RW</label>
+          <input
+            id="namaKetua"
+            name="namaKetua"
+            class="input-base"
+            type="text"
+            maxlength="100"
+            value={p?.namaKetua ?? ''}
+          />
+        </div>
 
         <div class="field">
           <label for="fotoKetua">Foto ketua RW</label>
@@ -113,18 +115,16 @@
           <span class="hint">Dipakai di blok sambutan dan bagan pengurus.</span>
         </div>
 
-        <div class="field">
+        <div class="field field-lebar">
           <label for="sambutan">Teks sambutan</label>
-          <input
-            id="sambutan"
-            name="sambutan"
-            class="input-base"
-            type="text"
-            maxlength="1200"
-            value={p?.sambutan ?? ''}
-          />
+          <textarea id="sambutan" name="sambutan" class="input-base" rows="3" maxlength="1200"
+            >{p?.sambutan ?? ''}</textarea
+          >
         </div>
+      </div>
 
+      <h2>Profil RW</h2>
+      <div class="form-grid-2">
         <div class="field field-lebar">
           <label for="visi">Visi</label>
           <textarea id="visi" name="visi" class="input-base" rows="3" maxlength="1200"
@@ -145,7 +145,10 @@
             >{p?.sejarah ?? ''}</textarea
           >
         </div>
+      </div>
 
+      <h2>Kontak</h2>
+      <div class="form-grid-2">
         <div class="field field-lebar">
           <label for="alamat">Alamat</label>
           <input
@@ -210,6 +213,11 @@
 </div>
 
 <style>
+  .form-card > h2:not(:first-child) {
+    margin-top: var(--space-3);
+    padding-top: var(--space-5);
+    border-top: 1px solid var(--color-border);
+  }
 
   .hapus-latar {
     display: flex;

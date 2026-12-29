@@ -1,6 +1,8 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import DataTable from '$lib/components/DataTable.svelte';
+  import Badge from '$lib/components/Badge.svelte';
+  import ChevronDown from '@lucide/svelte/icons/chevron-down';
   import PageHeader from '$lib/components/PageHeader.svelte';
   import { maskNik, formatTanggal, escapeHtml, periodeWib } from '$lib/format';
   import type { PageData } from './$types';
@@ -13,10 +15,15 @@
   let gantiTtd = $state(false);
   let gantiKop = $state(false);
 
+  const asetKurang = $derived([
+    ...(data.bisaUploadTtd && !data.ttdUrl ? ['tanda tangan'] : []),
+    ...(data.bisaKelolaKop && !(data.kop?.logoUrl && data.kop?.provinsi) ? ['kop surat'] : [])
+  ]);
+
   const columns = [
     {
       key: 'nomorSurat',
-      label: 'No. Surat',
+      label: 'No. surat',
       render: (row: any) => row.nomorSurat ? escapeHtml(row.nomorSurat) : '<span class="text-muted">—</span>'
     },
     {
@@ -26,7 +33,7 @@
     },
     {
       key: 'jenis',
-      label: 'Jenis Surat',
+      label: 'Jenis surat',
       render: (row: any) => `<span class="badge variant-brand">Surat ${escapeHtml(row.jenis.toUpperCase())}</span>`
     },
     {
@@ -36,7 +43,7 @@
     },
     {
       key: 'createdAt',
-      label: 'Tgl Pengajuan',
+      label: 'Diajukan',
       render: (row: any) => formatTanggal(row.createdAt)
     },
     {
@@ -120,11 +127,21 @@
 
 {#if data.bisaUploadTtd || data.bisaKelolaKop}
   <!-- TTD (per akun) dan kop surat (per RW) disimpan sekali lalu dipakai
-       otomatis di setiap surat. Kalau sudah ada, kartunya tampil ringkas
-       dan form ganti baru dibuka lewat tombol "Ganti". -->
+       otomatis di setiap surat, jadi dilipat supaya daftar surat tetap di atas.
+       Yang belum lengkap disebut di judul lipatan. -->
+  <details class="card aset" open={Boolean(form?.error || form?.sukses || form?.kopError || form?.kopSukses)}>
+    <summary>
+      <span class="aset-judul">Tanda tangan dan kop surat</span>
+      {#if asetKurang.length > 0}
+        <Badge variant="warning">Belum diisi: {asetKurang.join(', ')}</Badge>
+      {:else}
+        <Badge variant="success">Lengkap</Badge>
+      {/if}
+      <ChevronDown size={16} aria-hidden="true" />
+    </summary>
   <div class="aset-grid">
     {#if data.bisaUploadTtd}
-      <div class="card aset-card">
+      <div class="aset-card">
         <div class="aset-head">
           <div>
             <h2 class="ttd-title">Tanda tangan elektronik</h2>
@@ -172,7 +189,7 @@
     {/if}
 
     {#if data.bisaKelolaKop}
-      <div class="card aset-card">
+      <div class="aset-card">
         <div class="aset-head">
           <div>
             <h2 class="ttd-title">Kop surat</h2>
@@ -230,6 +247,7 @@
       </div>
     {/if}
   </div>
+  </details>
 {/if}
 
 <div class="filters-card" role="group" aria-label="Filter daftar surat">
@@ -281,10 +299,30 @@
 
 <style>
 
+  .aset > summary {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-3);
+    padding: var(--space-3) var(--space-5);
+    list-style: none;
+    cursor: pointer;
+  }
+  .aset > summary::-webkit-details-marker { display: none; }
+  .aset > summary > :global(svg) {
+    margin-left: auto;
+    color: var(--color-text-muted);
+    transition: transform 0.15s ease;
+  }
+  .aset[open] > summary > :global(svg) { transform: rotate(180deg); }
+  .aset-judul { font-size: var(--text-sm); font-weight: 600; }
+
   .aset-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
-    gap: var(--space-4);
+    grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+    gap: var(--space-6);
+    padding: var(--space-5);
+    border-top: 1px solid var(--color-border);
   }
 
   .aset-card {
@@ -292,7 +330,6 @@
     flex-direction: column;
     align-items: flex-start;
     gap: var(--space-3);
-    padding: var(--space-4) var(--space-5);
   }
 
   .aset-head {

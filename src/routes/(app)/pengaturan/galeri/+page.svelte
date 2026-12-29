@@ -37,7 +37,7 @@
     <form method="POST" action="?/tambahGaleri" enctype="multipart/form-data" class="card form-card">
       <h2>Tambah foto</h2>
 
-      <div class="form-grid">
+      <div class="form-grid-2">
         <div class="field">
           <label for="judul">Judul <span class="required">*</span></label>
           <input id="judul" name="judul" class="input-base" type="text" maxlength="120" required />

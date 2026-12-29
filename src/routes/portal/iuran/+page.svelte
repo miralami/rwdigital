@@ -182,6 +182,11 @@
       alert(err.message || 'Gagal menyelesaikan simulasi.');
     }
   }
+  // Yang masih harus dibayar tampil lebih dulu; urutan periode tidak berubah.
+  const tagihanUrut = $derived([
+    ...data.tagihan.filter((t: any) => t.sisa > 0),
+    ...data.tagihan.filter((t: any) => t.sisa <= 0)
+  ]);
 </script>
 
 <div class="page-container">
@@ -234,13 +239,13 @@
         </Card>
       {:else}
         <ul class="tagihan-list">
-          {#each data.tagihan as t (t.id)}
+          {#each tagihanUrut as t (t.id)}
             <li class="tagihan-item">
               <div class="tagihan-head">
                 <div>
                   <p class="tagihan-nama">{t.namaJenis}</p>
-                  <p class="muted kecil">{labelPeriode(t.periode)} · {t.scopeJenis === 'rw' ? 'Iuran RW' : 'Iuran RT'}</p>
-                  {#if t.jatuhTempo}
+                  <p class="muted kecil">{labelPeriode(t.periode)} · {t.scopeJenis === 'rw' ? 'Iuran RW' : 'Iuran RT'}{t.sisa === 0 ? ` · ${formatRupiah(t.nominal)}` : ''}</p>
+                  {#if t.jatuhTempo && t.sisa > 0}
                     <p class="kecil" class:lewat={t.menunggak}>
                       Jatuh tempo {formatTanggal(t.jatuhTempo)}
                       {#if t.menunggak}<span class="badge variant-danger">Menunggak</span>{/if}
@@ -250,6 +255,7 @@
                 <Badge variant={toneStatus(t.status)}>{LABEL_STATUS[t.status] ?? t.status}</Badge>
               </div>
 
+              {#if t.sisa > 0}
               <dl class="nominal-grid">
                 <div>
                   <dt>Tagihan</dt>
@@ -264,6 +270,7 @@
                   <dd class:habis={t.sisa === 0}>{formatRupiah(t.sisa)}</dd>
                 </div>
               </dl>
+              {/if}
 
               {#if t.konfirmasiMenunggu}
                 <div class="konfirmasi-menunggu">

@@ -285,22 +285,31 @@
   .meta-row {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
+    flex-wrap: wrap;
+    gap: 0 var(--space-2);
     font-size: var(--text-xs);
     color: var(--color-text-muted);
   }
 
+  .meta-item { white-space: nowrap; }
+
   .header-right {
     display: flex;
     align-items: center;
+    flex-shrink: 0;
     gap: var(--space-3);
   }
 
+  @media (max-width: 40rem) {
+    .card-header { flex-direction: column; align-items: stretch; }
+    .header-right .expand-btn { margin-left: auto; }
+  }
+
   .nominal-badge {
-    font-family: var(--font-mono, monospace);
     font-weight: 700;
     font-size: var(--text-sm);
-    color: var(--color-brand-700);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
 
   .card-body {

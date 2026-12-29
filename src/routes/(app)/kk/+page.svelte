@@ -93,7 +93,7 @@
     <StatCard
       title="Total Kartu Keluarga"
       value={data.demografi.huni.totalKk}
-      description="{data.demografi.huni.tetap} Tetap, {data.demografi.huni.sementara} Sementara"
+      description="{data.demografi.huni.tetap} tetap, {data.demografi.huni.sementara} sementara"
       icon={Home}
     />
     <StatCard
@@ -178,7 +178,7 @@
             </div>
 
             <div class="kk-meta">
-              <span class="badge variant-info">{k.jumlahAnggota} Anggota</span>
+              <span class="badge variant-info">{k.jumlahAnggota} anggota</span>
             </div>
           </div>
 

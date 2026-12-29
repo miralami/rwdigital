@@ -10,9 +10,20 @@ import {
   pengumuman,
   surat
 } from '$lib/server/db/schema';
-import { and, desc, eq, isNull, ne, or, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 import { ambilDistribusiHunian } from '$lib/server/distribusi';
 import { hitungSaldo } from '$lib/server/kas';
+import {
+  hitungKinerjaSurat,
+  kelengkapanData,
+  ketahananKas,
+  periodeTerakhir,
+  persen,
+  susunKasBulanan,
+  type BarisKasBulanan
+} from '$lib/server/kpi';
+import { hitungBucketUsia } from '$lib/server/usia';
+import { BATAS_HARI_SURAT } from '$lib/indikator';
 import { permissionsOf } from '$lib/server/rbac';
 import { scopeFromRole } from '$lib/server/scope';
 import { samarkanNomor } from '$lib/format';
@@ -50,22 +61,32 @@ export const load: PageServerLoad = async ({ locals }) => {
     pengumuman: izin.can('pengumuman', 'read')
   };
 
+  // Enam bulan terakhir (WIB) untuk semua grafik tren.
+  const enamBulan = periodeTerakhir(6);
+
   // 1. Total warga & KK — mengikuti wilayah kerja pengurus RT.
   const batasWarga = filterRt(scope);
 
-  let wargaCount: { total: number; totalAktif: number } | undefined;
+  let wargaAktif: {
+    nik: string;
+    pendidikan: string | null;
+    pekerjaan: string | null;
+    tanggalLahir: string;
+  }[] = [];
   let kkCount: { total: number } | undefined;
   let rtCount: { total: number } | undefined;
 
   if (akses.warga) {
-    [wargaCount] = await db
+    wargaAktif = await db
       .select({
-        total: sql<number>`count(*)`,
-        totalAktif: sql<number>`COALESCE(SUM(CASE WHEN ${warga.aktif} = true THEN 1 ELSE 0 END), 0)`
+        nik: warga.nik,
+        pendidikan: warga.pendidikan,
+        pekerjaan: warga.pekerjaan,
+        tanggalLahir: warga.tanggalLahir
       })
       .from(warga)
       .innerJoin(kk, eq(warga.kkId, kk.id))
-      .where(batasWarga);
+      .where(and(eq(warga.aktif, true), batasWarga));
 
     [kkCount] = await db
       .select({ total: sql<number>`count(*)` })
@@ -92,6 +113,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 
   // 2. Kas — RW penuh melihat kas RW, pengurus RT melihat kas RT-nya.
   let ringkasanKas = { pemasukan: 0, pengeluaran: 0, saldo: 0 };
+  let kasPerBulan: BarisKasBulanan[] = [];
 
   if (akses.kas && scope.kind === 'all') {
     const [kasSummary] = await db
@@ -104,6 +126,17 @@ export const load: PageServerLoad = async ({ locals }) => {
     const pemasukan = kasSummary?.totalPemasukan ?? 0;
     const pengeluaran = kasSummary?.totalPengeluaran ?? 0;
     ringkasanKas = { pemasukan, pengeluaran, saldo: pemasukan - pengeluaran };
+
+    const bulan = sql<string>`substring(${transaksiKas.tanggal} from 1 for 7)`;
+    kasPerBulan = await db
+      .select({
+        periode: bulan,
+        jenis: transaksiKas.jenis,
+        total: sql<number>`COALESCE(SUM(${transaksiKas.nominal}), 0)`
+      })
+      .from(transaksiKas)
+      .where(and(eq(transaksiKas.dibatalkan, false), gte(transaksiKas.tanggal, enamBulan[0])))
+      .groupBy(bulan, transaksiKas.jenis);
   } else if (akses.kas && scope.kind === 'rt') {
     // Aturan Midtrans sama dengan halaman /kas: pemasukan online baru dihitung
     // setelah settlement/capture.
@@ -112,6 +145,7 @@ export const load: PageServerLoad = async ({ locals }) => {
         jenis: transaksiKasRt.jenis,
         nominal: transaksiKasRt.nominal,
         dibatalkan: transaksiKasRt.dibatalkan,
+        tanggal: transaksiKasRt.tanggal,
         metodePembayaran: transaksiKasRt.metodePembayaran,
         midtransStatus: transaksiKasRt.midtransStatus
       })
@@ -128,6 +162,9 @@ export const load: PageServerLoad = async ({ locals }) => {
 
     const { pemasukan, pengeluaran, saldo } = hitungSaldo(terhitung);
     ringkasanKas = { pemasukan, pengeluaran, saldo };
+    kasPerBulan = terhitung
+      .filter((t) => !t.dibatalkan)
+      .map((t) => ({ periode: t.tanggal.slice(0, 7), jenis: t.jenis, total: t.nominal }));
   }
 
   // 3. Iuran / tagihan — hanya tagihan milik KK di wilayah yang boleh dilihat.
@@ -148,6 +185,29 @@ export const load: PageServerLoad = async ({ locals }) => {
       .innerJoin(kk, eq(tagihan.kkId, kk.id))
       .where(batasWarga);
   }
+
+  // 3a. Iuran terkumpul per periode. Tagihan lunas dihitung penuh; sisanya
+  //     sebesar pembayaran yang sudah tercatat (sama dengan `sisaTagihan`).
+  const iuranRows = akses.iuran
+    ? await db
+        .select({
+          periode: tagihan.periode,
+          target: sql<number>`COALESCE(SUM(${tagihan.nominal}), 0)`,
+          sisa: sql<number>`COALESCE(SUM(CASE WHEN ${tagihan.status} <> 'lunas' THEN ${sisaTagihan} ELSE 0 END), 0)`
+        })
+        .from(tagihan)
+        .innerJoin(kk, eq(tagihan.kkId, kk.id))
+        .where(and(inArray(tagihan.periode, enamBulan), batasWarga))
+        .groupBy(tagihan.periode)
+    : [];
+  const iuranBulanan = enamBulan.map((periode) => {
+    const row = iuranRows.find((r) => r.periode === periode);
+    const target = Number(row?.target ?? 0);
+    const terkumpul = target - Number(row?.sisa ?? 0);
+    return { periode, target, terkumpul, persentase: persen(terkumpul, target) };
+  });
+  // Bulan berjalan bisa belum ditagih; pakai periode terakhir yang ada tagihannya.
+  const iuranTerkini = iuranBulanan.findLast((b) => b.persentase !== null) ?? null;
 
   // 3b. KK dengan tunggakan terbanyak — supaya pengurus tahu siapa yang perlu
   //     diingatkan, bukan cuma jumlah tagihannya.
@@ -170,17 +230,21 @@ export const load: PageServerLoad = async ({ locals }) => {
         .limit(5)
     : [];
 
-  // 4. Pengajuan Surat Pengantar menunggu proses
-  let suratPendingCount = 0;
-  if (akses.surat) {
-    const [sc] = await db
-      .select({ count: sql<number>`count(*)` })
-      .from(surat)
-      .innerJoin(warga, eq(surat.wargaId, warga.id))
-      .innerJoin(kk, eq(warga.kkId, kk.id))
-      .where(and(eq(surat.status, 'diajukan'), batasWarga));
-    suratPendingCount = Number(sc?.count ?? 0);
-  }
+  // 4. Surat 6 bulan terakhir: posisi tiap surat dan ketepatan waktunya.
+  const suratRows = akses.surat
+    ? await db
+        .select({
+          status: surat.status,
+          createdAt: surat.createdAt,
+          disetujuiPada: surat.disetujuiPada,
+          ditolakPada: surat.ditolakPada
+        })
+        .from(surat)
+        .innerJoin(warga, eq(surat.wargaId, warga.id))
+        .innerJoin(kk, eq(warga.kkId, kk.id))
+        .where(and(gte(surat.createdAt, enamBulan[0]), batasWarga))
+    : [];
+  const jumlahSurat = (status: string) => suratRows.filter((s) => s.status === status).length;
 
   // 5. Pengumuman: RW global + pengumuman RT sendiri untuk pengurus RT.
   const pengumumanTerbaru = akses.pengumuman
@@ -241,6 +305,9 @@ export const load: PageServerLoad = async ({ locals }) => {
       ? await ambilDistribusiHunian(scope.kind === 'rt' ? scope.rtId : null)
       : null;
 
+  const kasBulanan = susunKasBulanan(kasPerBulan, enamBulan);
+  const usia = hitungBucketUsia(wargaAktif);
+
   // Label wilayah untuk judul kartu & banner.
   let nomorRt: number | null = null;
   if (scope.kind === 'rt') {
@@ -277,8 +344,7 @@ export const load: PageServerLoad = async ({ locals }) => {
     bisaTambahWarga: izin.can('warga', 'create'),
     bisaBuatTagihan: izin.can('iuran', 'create'),
     stats: {
-      totalWarga: wargaCount?.total ?? 0,
-      totalWargaAktif: wargaCount?.totalAktif ?? 0,
+      totalWargaAktif: wargaAktif.length,
       totalKk: kkCount?.total ?? 0,
       totalRt: rtCount?.total ?? 0,
       saldoKas: ringkasanKas.saldo,
@@ -286,8 +352,27 @@ export const load: PageServerLoad = async ({ locals }) => {
       totalPengeluaran: ringkasanKas.pengeluaran,
       belumBayarCount: tagihanSummary?.belumBayarCount ?? 0,
       lunasCount: tagihanSummary?.lunasCount ?? 0,
-      totalTagihanPending: tagihanSummary?.totalTagihanPending ?? 0,
-      suratPendingCount
+      totalTagihanPending: tagihanSummary?.totalTagihanPending ?? 0
+    },
+    kpi: {
+      ketahananKas: ketahananKas(ringkasanKas.saldo, kasBulanan),
+      iuran: iuranTerkini,
+      surat: hitungKinerjaSurat(suratRows, BATAS_HARI_SURAT),
+      data: kelengkapanData(wargaAktif)
+    },
+    kasBulanan,
+    iuranBulanan,
+    suratStatus: {
+      diajukan: jumlahSurat('diajukan'),
+      menungguTtd: jumlahSurat('menunggu_ttd'),
+      terbit: jumlahSurat('terbit'),
+      ditolak: jumlahSurat('ditolak')
+    },
+    usia: {
+      balita: usia.balita,
+      usiaSekolah: usia.usiaSekolah,
+      produktif: usia.produktif,
+      lansia: usia.lansia
     },
     pengumumanTerbaru,
     transaksiTerbaru: transaksiTerbaru.map((t) => ({

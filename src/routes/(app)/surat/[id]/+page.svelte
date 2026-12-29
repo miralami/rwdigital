@@ -38,7 +38,7 @@
 
     if (s.butuhTtdRt) {
       langkah.push({
-        judul: `Tanda tangan ${s.ttdRtJabatan ?? `Ketua RT ${s.nomorRt}`}`,
+        judul: `Tanda tangan ${s.ttdRtJabatan ?? `Ketua RT ${String(s.nomorRt).padStart(2, '0')}`}`,
         waktu: s.ttdRtPada ? formatTanggalWaktu(s.ttdRtPada) : '—',
         selesai: Boolean(s.ttdRtPada),
         nada: 'netral'
@@ -156,7 +156,7 @@
       <div class="ttd-summary">
         {#if s.butuhTtdRt}
           <div class="ttd-item" class:done={Boolean(s.ttdRtPada)}>
-            <span class="ttd-role">{s.ttdRtJabatan ?? `Ketua RT ${s.nomorRt}`}</span>
+            <span class="ttd-role">{s.ttdRtJabatan ?? `Ketua RT ${String(s.nomorRt).padStart(2, '0')}`}</span>
             <span class="ttd-state">
               {#if s.ttdRtPada}
                 Ditandatangani {s.ttdRtNama ?? ''} • {formatTanggalWaktu(s.ttdRtPada)}

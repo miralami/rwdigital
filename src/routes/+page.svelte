@@ -9,7 +9,6 @@
   import ListChecks from '@lucide/svelte/icons/list-checks';
   import BookOpen from '@lucide/svelte/icons/book-open';
   import CalendarDays from '@lucide/svelte/icons/calendar-days';
-  import ImageIcon from '@lucide/svelte/icons/image';
   import Check from '@lucide/svelte/icons/check';
   import Phone from '@lucide/svelte/icons/phone';
   import FileText from '@lucide/svelte/icons/file-text';
@@ -92,6 +91,9 @@
   const adalahWakil = (j: string) => /wakil/i.test(j);
   const adalahKetua = (j: string) => /ketua/i.test(j) && !adalahWakil(j);
   const ketuaRw = $derived(pengurusRw.find((p) => adalahKetua(p.jabatan)) ?? null);
+  // Isian di Pengaturan Website didahulukan; bila kosong, pakai bagan pengurus.
+  const fotoKetua = $derived(data.pengaturan.fotoKetua ?? ketuaRw?.fotoUrl ?? null);
+  const namaKetua = $derived(data.pengaturan.namaKetua ?? ketuaRw?.nama ?? 'Ketua RW');
   const wakilRw = $derived(pengurusRw.filter((p) => adalahWakil(p.jabatan)));
   const pengurusRwLain = $derived(
     pengurusRw.filter((p) => p.id !== ketuaRw?.id && !adalahWakil(p.jabatan))
@@ -351,41 +353,34 @@
         </header>
 
         <!-- Sambutan besar: potret + kutipan utama (gaya "wajah lingkungan") -->
-        <div class="sambutan">
-          {#if data.pengaturan.fotoKetua}
+        <div class="sambutan" class:tanpa-foto={!fotoKetua}>
+          {#if fotoKetua}
             <img
               class="portrait portrait-foto"
-              src={data.pengaturan.fotoKetua}
-              alt={`Foto ${data.pengaturan.namaKetua}`}
+              src={fotoKetua}
+              alt={`Foto ${namaKetua}`}
               loading="lazy"
             />
-          {:else}
-            <div class="ph portrait" aria-hidden="true">
-              <span class="ph-label">
-                <ImageIcon size={14} />
-                <span>Foto Ketua RW</span>
-              </span>
-            </div>
           {/if}
           <div class="sambutan-copy">
             <p class="eyebrow">Sambutan</p>
             <blockquote>
               <p>“{data.pengaturan.sambutan}”</p>
               <footer class="who">
-                {#if data.pengaturan.fotoKetua}
+                {#if fotoKetua}
                   <img
                     class="avatar avatar-sm avatar-foto"
-                    src={data.pengaturan.fotoKetua}
+                    src={fotoKetua}
                     alt=""
                     aria-hidden="true"
                   />
                 {:else}
                   <span class="avatar avatar-sm" aria-hidden="true">
-                    {inisial(data.pengaturan.namaKetua)}
+                    {inisial(namaKetua)}
                   </span>
                 {/if}
                 <span>
-                  <b>{data.pengaturan.namaKetua}</b>
+                  <b>{namaKetua}</b>
                   <small>Ketua RW 06 · Kota Baru</small>
                 </span>
               </footer>
@@ -593,7 +588,7 @@
           <div class="org-row">
             {@render kartuPengurus(
               'Ketua RW 06',
-              ketuaRw?.nama ?? data.pengaturan.namaKetua,
+              ketuaRw?.nama ?? namaKetua,
               ketuaRw?.fotoUrl ?? data.pengaturan.fotoKetua ?? null,
               true
             )}
@@ -1434,33 +1429,10 @@
     color: var(--color-text-muted);
   }
 
+  .sambutan.tanpa-foto { grid-template-columns: minmax(0, 1fr); }
+
   .sambutan-copy {
     min-width: 0;
-  }
-
-  /* Placeholder foto yang jujur (belum ada foto asli). */
-  .ph {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: var(--color-brand-50);
-    color: var(--color-brand-600);
-    border: 1px solid var(--color-brand-100);
-    border-radius: var(--radius-xl);
-    overflow: hidden;
-  }
-
-  .ph-label {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    padding: 0.25rem 0.625rem;
-    border-radius: var(--radius-full);
-    background: color-mix(in oklab, #fff 82%, transparent);
-    color: var(--color-brand-700);
-    font-size: var(--text-xs);
-    font-weight: 600;
   }
 
   .avatar {

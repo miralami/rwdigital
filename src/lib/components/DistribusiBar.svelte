@@ -83,7 +83,7 @@
     display: block;
     height: 100%;
     border-radius: inherit;
-    background: var(--color-brand-600);
+    background: var(--color-grafik-1);
   }
 
   .angka {

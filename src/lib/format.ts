@@ -246,7 +246,7 @@ export function statusEvent(
 export function labelStatusEvent(status: StatusEvent): string {
   switch (status) {
     case 'akan_datang':
-      return 'Akan Datang';
+      return 'Akan datang';
     case 'berlangsung':
       return 'Berlangsung';
     case 'selesai':

@@ -17,7 +17,7 @@
 <div class="page-container page-fokus">
   <PageHeader
     title="Pengaturan RT"
-    subtitle="Daftar wilayah RT di bawah RW ini. Nomor RT dipakai di dropdown kependudukan dan seluruh laporan."
+    subtitle="Daftar wilayah RT di bawah RW ini. Nomor RT dipakai di data kependudukan dan semua laporan."
   />
 
   {#if form?.error}
@@ -58,25 +58,25 @@
       <p class="empty">Belum ada RT. Tambahkan RT pertama di atas.</p>
     {:else}
       <div class="table-wrap">
-        <table>
+        <table class="tabel-tumpuk">
           <thead>
             <tr>
               <th>Wilayah</th>
-              <th class="text-right">KK</th>
-              <th class="text-right">Pengurus</th>
-              {#if data.bisaUbah}<th><span class="sr-only">Aksi</span></th>{/if}
+              <th>Jumlah KK</th>
+              <th>Pengurus</th>
+              {#if data.bisaUbah}<th class="text-right">Ubah nomor</th>{/if}
             </tr>
           </thead>
           <tbody>
             {#each data.daftarRt as item (item.id)}
               <tr>
                 <td class="font-bold">{labelRt(item.nomor)}</td>
-                <td class="text-right">
+                <td data-label="Jumlah KK">
                   <Badge variant={Number(item.jumlahKk) > 0 ? 'default' : 'warning'}>
                     {item.jumlahKk} KK
                   </Badge>
                 </td>
-                <td class="text-right">
+                <td data-label="Pengurus">
                   <Badge variant={Number(item.jumlahPengurus) > 0 ? 'success' : 'default'}>
                     {item.jumlahPengurus} orang
                   </Badge>

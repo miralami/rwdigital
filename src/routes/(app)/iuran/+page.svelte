@@ -84,29 +84,29 @@
   <section class="dashboard-kpi" aria-label="Ringkasan Iuran">
     <div class="stats-grid">
       <StatCard
-        title="Target Iuran Terbit"
+        title="Total tagihan"
         value={formatRupiah(data.kpi.totalNominal)}
-        description="Total tagihan terbit"
+        description="Semua tagihan yang sudah terbit"
         icon={Wallet}
       />
       <StatCard
-        title="Iuran Terkumpul"
+        title="Terkumpul"
         value={formatRupiah(data.kpi.totalTerbayar)}
         description="{data.kpi.persenBayar}% dari total tagihan"
         variant="success"
         icon={CheckCircle2}
       />
       <StatCard
-        title="Tunggakan Belum Lunas"
+        title="Tunggakan"
         value={formatRupiah(data.kpi.totalTunggakan)}
-        description="Melewati tanggal jatuh tempo"
+        description="Lewat jatuh tempo"
         variant="warning"
         icon={AlertTriangle}
       />
       <StatCard
-        title="Porsi Kas RW (Setoran)"
+        title="Porsi kas RW"
         value={formatRupiah(data.kpi.totalPorsiRw)}
-        description="Hak kas RW dari iuran terbayar"
+        description="Dari iuran yang terbayar"
         variant="brand"
         icon={DollarSign}
       />
@@ -151,7 +151,7 @@
       </div>
 
       <div class="table-wrap">
-        <table>
+        <table class="tabel-tumpuk">
           <thead>
             <tr>
               <th>Wilayah RT</th>
@@ -167,11 +167,11 @@
             {#each data.rekapRt as r (r.rtId)}
               <tr>
                 <td class="font-bold">RT {String(r.nomorRt).padStart(2, '0')}</td>
-                <td>{r.totalKk} KK</td>
-                <td class="mono">{formatRupiah(r.totalTagihan)}</td>
-                <td class="mono text-success font-semibold">{formatRupiah(r.terbayar)}</td>
-                <td class="mono font-semibold">{formatRupiah(r.porsiRwTotal)}</td>
-                <td>
+                <td data-label="Jumlah KK">{r.totalKk} KK</td>
+                <td class="angka" data-label="Target tagihan">{formatRupiah(r.totalTagihan)}</td>
+                <td class="angka text-success font-semibold" data-label="Terkumpul di RT">{formatRupiah(r.terbayar)}</td>
+                <td class="angka font-semibold" data-label="Porsi kas RW">{formatRupiah(r.porsiRwTotal)}</td>
+                <td data-label="Status setoran">
                   {#if r.statusSetoran === 'disetor'}
                     <span class="badge variant-success">Disetor ({formatTanggal(r.disetorPada)})</span>
                   {:else if r.statusSetoran === 'dibatalkan'}
@@ -202,6 +202,7 @@
           <Search size={16} class="search-icon" />
           <input
             type="search"
+            aria-label="Cari tagihan"
             placeholder="Cari No. KK, kepala keluarga, atau jenis iuran..."
             bind:value={searchQuery}
             class="search-input"
@@ -210,7 +211,7 @@
 
         <div class="filter-group">
           {#if data.isRwView}
-            <select bind:value={filterRt} class="filter-select">
+            <select bind:value={filterRt} class="filter-select" aria-label="Wilayah RT">
               <option value="semua">Semua RT ({data.daftarRt.length} RT)</option>
               {#each data.daftarRt as rtItem}
                 <option value={String(rtItem.nomor)}>RT {String(rtItem.nomor).padStart(2, '0')}</option>
@@ -218,7 +219,7 @@
             </select>
           {/if}
 
-          <select bind:value={filterStatus} class="filter-select">
+          <select bind:value={filterStatus} class="filter-select" aria-label="Status tagihan">
             <option value="semua">Semua status</option>
             <option value="lunas">Lunas</option>
             <option value="belum_bayar">Belum bayar</option>
@@ -261,8 +262,8 @@
                       <span class="badge variant-brand">RT {String(t.nomorRt).padStart(2, '0')}</span>
                     </td>
                     <td>{t.namaJenisIuran}</td>
-                    <td>{labelPeriode(t.periode)}</td>
-                    <td class="mono font-bold">{formatRupiah(t.nominal)}</td>
+                    <td class="nowrap">{labelPeriode(t.periode)}</td>
+                    <td class="angka font-bold">{formatRupiah(t.nominal)}</td>
                     <td>
                       {#if t.status === 'lunas'}
                         <span class="badge variant-success">Lunas</span>
@@ -281,7 +282,7 @@
                           <span>Bayar</span>
                         </a>
                       {:else}
-                        <span class="text-muted text-xs">&check; Lunas</span>
+                        <span class="text-muted text-xs">—</span>
                       {/if}
                     </td>
                   </tr>

@@ -52,10 +52,10 @@
 
   // Segmen donat demografi usia
   const usiaSegments = $derived([
-    { label: 'Balita (0–4)',        value: data.usia.balita,       color: 'var(--color-brand-400)' },
+    { label: 'Balita (0–4)',        value: data.usia.balita,       color: 'var(--color-brand-300)' },
     { label: 'Sekolah (5–14)',      value: data.usia.usiaSekolah,  color: 'var(--color-brand-600)' },
-    { label: 'Produktif (15–64)',   value: data.usia.produktif,    color: 'var(--color-success)' },
-    { label: 'Lansia (≥65)',        value: data.usia.lansia,       color: 'var(--color-warning)' }
+    { label: 'Produktif (15–64)',   value: data.usia.produktif,    color: 'var(--color-grafik-1)' },
+    { label: 'Lansia (≥65)',        value: data.usia.lansia,       color: 'var(--color-grafik-2)' }
   ]);
 
   function pctUsia(n: number) {
@@ -81,12 +81,12 @@
 
   <div class="stats-grid">
     <StatCard
-      title="Total Warga Aktif"
+      title="Warga aktif"
       value={data.gender.total}
       icon={Users}
     />
     <StatCard
-      title="Total Kartu Keluarga"
+      title="Kartu Keluarga"
       value={data.huni.totalKk}
       icon={Home}
     />
@@ -101,15 +101,15 @@
       icon={UserCheck}
     />
     <StatCard
-      title="Kelahiran Baru (12 bln)"
+      title="Lahir 12 bulan"
       value={data.kelahiranBaru}
       icon={Baby}
-      description="Warga dengan tanggal lahir dalam 365 hari terakhir"
     />
   </div>
 
+  <div class="sections-grid">
   <!-- Grafik demografi usia -->
-  <Card title="Grafik komposisi kelompok usia">
+  <Card title="Komposisi kelompok usia">
     <DonutChart
       segments={usiaSegments}
       centerValue={data.usia.total}
@@ -119,38 +119,13 @@
     />
   </Card>
 
-  <div class="sections-grid">
-    <!-- Sebaran RT -->
-    <Card title="Sebaran warga & KK per wilayah RT">
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th class="label-caps">Wilayah</th>
-              <th class="label-caps text-right">Jumlah KK</th>
-              <th class="label-caps text-right">Jumlah Warga</th>
-            </tr>
-          </thead>
-          <tbody>
-            {#each data.rekapRt as r}
-              <tr>
-                <td class="font-medium">RT {r.nomorRt}</td>
-                <td class="text-right">{r.totalKk} KK</td>
-                <td class="text-right font-medium">{r.totalWarga} Jiwa</td>
-              </tr>
-            {/each}
-          </tbody>
-        </table>
-      </div>
-    </Card>
-
     <!-- Rentang Usia (bucket baru KP-01) -->
     <Card title="Distribusi kelompok usia warga">
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
-              <th class="label-caps">Kelompok Usia</th>
+              <th class="label-caps">Kelompok usia</th>
               <th class="label-caps text-right">Jumlah</th>
               <th class="label-caps text-right">Persentase</th>
             </tr>
@@ -162,7 +137,7 @@
               <td class="text-right">{pctUsia(data.usia.balita)}%</td>
             </tr>
             <tr>
-              <td>Usia Sekolah <span class="range-label">(5 – 14 tahun)</span></td>
+              <td>Usia sekolah <span class="range-label">(5 – 14 tahun)</span></td>
               <td class="text-right">{data.usia.usiaSekolah}</td>
               <td class="text-right">{pctUsia(data.usia.usiaSekolah)}%</td>
             </tr>
@@ -177,10 +152,34 @@
               <td class="text-right">{pctUsia(data.usia.lansia)}%</td>
             </tr>
             <tr class="row-total">
-              <td class="font-medium">Total Warga Aktif</td>
+              <td class="font-medium">Total warga aktif</td>
               <td class="text-right font-medium">{data.usia.total}</td>
               <td class="text-right">100%</td>
             </tr>
+          </tbody>
+        </table>
+      </div>
+    </Card>
+
+    <!-- Sebaran RT -->
+    <Card title="Sebaran warga & KK per wilayah RT">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="label-caps">Wilayah</th>
+              <th class="label-caps text-right">Jumlah KK</th>
+              <th class="label-caps text-right">Jumlah Warga</th>
+            </tr>
+          </thead>
+          <tbody>
+            {#each data.rekapRt as r}
+              <tr>
+                <td class="font-medium">RT {String(r.nomorRt).padStart(2, '0')}</td>
+                <td class="text-right">{r.totalKk} KK</td>
+                <td class="text-right font-medium">{r.totalWarga} jiwa</td>
+              </tr>
+            {/each}
           </tbody>
         </table>
       </div>

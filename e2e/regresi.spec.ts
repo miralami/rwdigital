@@ -210,3 +210,47 @@ test('pengurus RT dan warga tidak bisa mereset sandi', async ({ browser }) => {
     await (await sesi(browser, akun)).close();
   }
 });
+
+test('dashboard menampilkan indikator, grafik kas, dan pekerjaan yang menunggu', async ({ browser }) => {
+  const rw = await sesi(browser, AKUN.rw);
+  const page = await rw.newPage();
+  await siap(page, '/dashboard');
+
+  const indikator = page.getByRole('region', { name: 'Indikator kinerja' });
+  for (const nama of ['Saldo kas RW', 'Iuran terkumpul', 'Surat tepat waktu', 'Data warga lengkap']) {
+    await expect(indikator.getByText(nama, { exact: true }).first()).toBeVisible();
+  }
+  // Grafik punya tabel padanan untuk pembaca layar: judul + 6 bulan.
+  await expect(page.getByRole('table', { name: 'Arus kas per bulan' }).getByRole('row')).toHaveCount(7);
+  await expect(page.getByRole('heading', { name: 'Perlu tindakan' })).toBeVisible();
+  await rw.close();
+});
+
+test('peran akun diubah lewat dialog Atur akses', async ({ browser }) => {
+  const rw = await sesi(browser, AKUN.rw);
+  const email = `contoh-akses${unik()}@test.id`;
+  const page = await rw.newPage();
+  await siap(page, '/pengaturan/pengguna');
+
+  await page.getByRole('button', { name: 'Buat akun' }).click();
+  await page.getByLabel(/^Email/).fill(email);
+  await page.getByLabel(/Nama tampilan/).fill('Contoh Akses');
+  await page.getByLabel(/Kata sandi/).fill('rahasia-123');
+  await page.getByLabel(/^Peran/).selectOption('warga');
+  await page.getByRole('button', { name: 'Simpan akun' }).click();
+  await expect(page.getByRole('status')).toContainText(email);
+
+  const baris = page.getByRole('row', { name: new RegExp(email) });
+  await siap(page, '/pengaturan/pengguna');
+  await baris.getByRole('button', { name: 'Atur akses' }).click();
+  await page.getByLabel('Peran', { exact: true }).selectOption('pengurus_rt');
+  await page.getByRole('button', { name: 'Simpan peran' }).click();
+  await expect(baris).toContainText('Belum ditugaskan ke RT');
+
+  await siap(page, '/pengaturan/pengguna');
+  await baris.getByRole('button', { name: 'Atur akses' }).click();
+  await page.getByLabel('RT tugas').selectOption({ label: 'RT 02' });
+  await page.getByRole('button', { name: 'Simpan RT' }).click();
+  await expect(baris).toContainText('RT 02');
+  await rw.close();
+});

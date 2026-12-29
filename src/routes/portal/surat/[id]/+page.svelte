@@ -42,7 +42,7 @@
     if (s.butuhTtdRt) {
       const selesai = Boolean(s.ttdRtPada);
       daftar.push({
-        judul: `Verifikasi & TTD ${s.ttdRtJabatan ?? `Ketua RT ${s.nomorRt}`}`,
+        judul: `Verifikasi & TTD ${s.ttdRtJabatan ?? `Ketua RT ${String(s.nomorRt).padStart(2, '0')}`}`,
         waktu: selesai ? formatTanggalWaktu(s.ttdRtPada) : '—',
         keterangan: selesai
           ? `Ditandatangani oleh ${s.ttdRtNama ?? 'Ketua RT'}.`
@@ -217,7 +217,7 @@
       <div class="ttd-grid">
         {#if s.ttdRtUrl}
           <div class="ttd-box">
-            <span class="ttd-role">{s.ttdRtJabatan ?? `Ketua RT ${s.nomorRt}`}</span>
+            <span class="ttd-role">{s.ttdRtJabatan ?? `Ketua RT ${String(s.nomorRt).padStart(2, '0')}`}</span>
             <img src={s.ttdRtUrl} alt="Tanda tangan RT" class="ttd-thumb" />
             <span class="ttd-name">{s.ttdRtNama ?? ''}</span>
           </div>

@@ -29,7 +29,7 @@
     data,
     unit = '',
     emptyMessage = 'Data belum tersedia.',
-    barColor = 'var(--color-brand-600)'
+    barColor = 'var(--color-grafik-1)'
   }: Props = $props();
 
   // Geometri dalam satuan viewBox; SVG menskala sendiri ke lebar kontainer.

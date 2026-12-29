@@ -25,6 +25,13 @@
   );
   let targetReset = $state<{ id: string; name: string; email: string } | null>(null);
   let sandiBaru = $state('');
+  let buatTerbuka = $state(false);
+  let idDiatur = $state<string | null>(null);
+
+  const adaAksi = $derived(data.bisaAturRole || data.bisaHapus || data.bisaResetSandi);
+  const diatur = $derived(
+    (data.daftarUser as PageData['daftarUser']).find((u) => u.id === idDiatur) ?? null
+  );
 
   function bukaReset(user: { id: string; name: string; email: string }) {
     sandiBaru = '';
@@ -78,6 +85,15 @@
     return 'default';
   }
 
+  function labelPeran(role?: string | null) {
+    const slug = role ?? 'warga';
+    return (data.labelRole as Record<string, string>)[slug] ?? slug;
+  }
+
+  function nomorRt(nomor: number) {
+    return `RT ${String(nomor).padStart(2, '0')}`;
+  }
+
   function isAdminUtama(role?: string | null) {
     const daftar = (role ?? '')
       .split(',')
@@ -122,8 +138,15 @@
   {:else}
     <PageHeader
       title="Akun pengguna"
-      subtitle="Kelola akun pengguna, peran, penugasan wilayah RT, dan tautan ke data warga."
-    />
+      subtitle="Kelola akun, peran, penugasan wilayah RT, dan tautan ke data warga."
+    >
+      {#if data.bisaKelola && data.bisaTambah}
+        <button type="button" class="btn btn-primary" onclick={() => (buatTerbuka = true)}>
+          <UserPlus size={16} />
+          <span>Buat akun</span>
+        </button>
+      {/if}
+    </PageHeader>
   {/if}
 
   {#if form?.error}
@@ -144,85 +167,6 @@
         <p class="banner banner-error" role="alert">{data.errorUser}</p>
       {/if}
 
-      {#if data.bisaTambah}
-        <form method="POST" action="?/tambah" class="card form-card">
-          <h2>Buat akun baru</h2>
-
-          <div class="form-grid">
-            <div class="field">
-              <label for="email">Email <span class="required">*</span></label>
-              <input
-                id="email"
-                name="email"
-                class="input-base"
-                type="email"
-                autocomplete="off"
-                placeholder="nama@warga.id"
-                required
-              />
-            </div>
-
-            <div class="field">
-              <label for="name">Nama tampilan <span class="required">*</span></label>
-              <input
-                id="name"
-                name="name"
-                class="input-base"
-                type="text"
-                maxlength="100"
-                placeholder="Nama lengkap"
-                required
-              />
-            </div>
-
-            <div class="field">
-              <label for="password">Kata sandi <span class="required">*</span></label>
-              <input
-                id="password"
-                name="password"
-                class="input-base"
-                type="password"
-                minlength="8"
-                autocomplete="new-password"
-                required
-              />
-              <span class="hint">Minimal 8 karakter.</span>
-            </div>
-
-            <div class="field">
-              <label for="role">Role <span class="required">*</span></label>
-              <select id="role" name="role" class="input-base" required>
-                {#each data.daftarRole as role}
-                  <option value={role}>{data.labelRole[role]}</option>
-                {/each}
-              </select>
-            </div>
-
-            <div class="field field-lebar">
-              <label for="wargaId">Tautkan ke warga (opsional)</label>
-              <select id="wargaId" name="wargaId" class="input-base">
-                <option value="">— Tidak ditautkan —</option>
-                {#each wargaBelumTertaut as w}
-                  <option value={w.id}>
-                    {w.nama} · NIK {w.nik} · RT {String(w.nomorRt).padStart(2, '0')}
-                  </option>
-                {/each}
-              </select>
-              <span class="hint">
-                Kalau ditautkan, role otomatis jadi Warga dan portal langsung terisi data orang tersebut.
-              </span>
-            </div>
-          </div>
-
-          <div class="form-actions">
-            <button type="submit" class="btn btn-primary">
-              <UserPlus size={16} />
-              <span>Buat akun</span>
-            </button>
-          </div>
-        </form>
-      {/if}
-
       <div class="card table-card">
         <h2>Daftar akun ({data.daftarUser.length})</h2>
 
@@ -230,15 +174,13 @@
           <p class="empty">Belum ada akun.</p>
         {:else}
           <div class="table-wrap">
-            <table>
+            <table class="tabel-tumpuk">
               <thead>
                 <tr>
-                  <th>Nama</th>
-                  <th>Email</th>
-                  <th>Role</th>
-                  <th>RT tugas</th>
-                  <th>Warga tertaut</th>
-                  {#if data.bisaAturRole || data.bisaHapus || data.bisaResetSandi}<th><span class="sr-only">Aksi</span></th>{/if}
+                  <th>Akun</th>
+                  <th>Peran</th>
+                  <th>Wilayah atau warga</th>
+                  {#if adaAksi}<th><span class="sr-only">Aksi</span></th>{/if}
                 </tr>
               </thead>
               <tbody>
@@ -246,90 +188,45 @@
                   {@const tertaut = wargaDariUser(user.id)}
                   {@const tugas = tugasDariUser(user.id)}
                   <tr>
-                    <td class="font-bold">{user.name}</td>
-                    <td class="mono">{user.email}</td>
                     <td>
-                      <Badge variant={roleBadge(user.role)}>
-                        {data.labelRole[(user.role ?? 'warga') as keyof typeof data.labelRole] ??
-                          user.role ??
-                          '—'}
-                      </Badge>
+                      <div>
+                        <span class="akun-nama">{user.name}</span>
+                        <span class="akun-email">{user.email}</span>
+                      </div>
                     </td>
-                    <td>
-                      {#if isPengurusRt(user.role)}
+                    <td data-label="Peran">
+                      <Badge variant={roleBadge(user.role)}>{labelPeran(user.role)}</Badge>
+                    </td>
+                    <td data-label="Wilayah atau warga">
+                      <div>
+                      {#if isAdminUtama(user.role)}
+                        Seluruh RW
+                      {:else if isPengurusRt(user.role)}
                         {#if tugas}
-                          <span class="tertaut">RT {String(tugas.nomorRt).padStart(2, '0')}</span>
+                          {nomorRt(tugas.nomorRt)}
                         {:else}
-                          <span class="muted">Belum ditugaskan</span>
+                          <span class="perlu">Belum ditugaskan ke RT</span>
                         {/if}
-
-                        {#if data.bisaAturRole}
-                          <form method="POST" action="?/aturRt" class="inline">
-                            <input type="hidden" name="userId" value={user.id} />
-                            <select name="rtId" class="input-base input-role" aria-label="RT tugas">
-                              {#each data.daftarRt as r}
-                                <option value={r.id} selected={tugas?.rtId === r.id}>
-                                  RT {String(r.nomor).padStart(2, '0')}
-                                </option>
-                              {/each}
-                            </select>
-                            <button type="submit" class="btn btn-secondary btn-sm">Simpan</button>
-                          </form>
-                          {#if tugas}
-                            <form method="POST" action="?/lepasRt" class="inline">
-                              <input type="hidden" name="userId" value={user.id} />
-                              <button type="submit" class="btn btn-ghost btn-sm">Lepas</button>
-                            </form>
-                          {/if}
-                        {/if}
-                      {:else}
-                        <span class="muted">-</span>
-                      {/if}
-                    </td>
-                    <td>
-                      {#if tertaut}
-                        <span class="tertaut">{tertaut.nama}</span>
-                        <form method="POST" action="?/lepas" class="inline">
-                          <input type="hidden" name="wargaId" value={tertaut.id} />
-                          <button type="submit" class="btn btn-ghost btn-sm">Lepas</button>
-                        </form>
+                      {:else if tertaut}
+                        {tertaut.nama}
+                        <span class="muted">· {nomorRt(tertaut.nomorRt)}</span>
+                      {:else if (user.role ?? 'warga') === 'warga'}
+                        <span class="perlu">Belum tertaut ke data warga</span>
                       {:else}
                         <span class="muted">—</span>
                       {/if}
+                      </div>
                     </td>
-                    {#if data.bisaAturRole || data.bisaHapus || data.bisaResetSandi}
-                      <td><div class="row-actions aksi">
+                    {#if adaAksi}
+                      <td><div class="row-actions">
                         {#if data.bisaAturRole && !isAdminUtama(user.role)}
-                          <form method="POST" action="?/ubahRole" class="inline">
-                            <input type="hidden" name="userId" value={user.id} />
-                            <select name="role" class="input-base input-role" aria-label="Role">
-                              {#each data.daftarRole as role}
-                                <option value={role} selected={(user.role ?? 'warga') === role}>
-                                  {data.labelRole[role] ?? role}
-                                </option>
-                              {/each}
-                            </select>
-                            <button type="submit" class="btn btn-secondary btn-sm">Ubah</button>
-                          </form>
-                        {/if}
-
-                        {#if data.bisaAturRole}
-                          <details class="tautkan">
-                            <summary class="btn btn-secondary btn-sm">Tautkan</summary>
-                            <form method="POST" action="?/tautkan" class="tautkan-form">
-                              <input type="hidden" name="userId" value={user.id} />
-                              <select name="wargaId" class="input-base" required>
-                                <option value="">Pilih warga…</option>
-                                {#each data.daftarWarga as w}
-                                  <option value={w.id}>
-                                    {w.nama} · RT {String(w.nomorRt).padStart(2, '0')}
-                                    {w.userId ? ' (sudah tertaut)' : ''}
-                                  </option>
-                                {/each}
-                              </select>
-                              <button type="submit" class="btn btn-primary btn-sm">Simpan</button>
-                            </form>
-                          </details>
+                          <button
+                            type="button"
+                            class="btn btn-secondary btn-sm"
+                            onclick={() => (idDiatur = user.id)}
+                          >
+                            Atur akses
+                          </button>
                         {/if}
 
                         {#if isAdminUtama(user.role) ? data.bisaResetSandiRw : data.bisaResetSandi}
@@ -351,9 +248,7 @@
                             }}
                           >
                             <input type="hidden" name="userId" value={user.id} />
-                            <button type="submit" class="btn btn-danger-ghost btn-sm">
-                              Hapus
-                            </button>
+                            <button type="submit" class="btn btn-danger-ghost btn-sm">Hapus</button>
                           </form>
                         {/if}
                       </div></td>
@@ -583,7 +478,7 @@
                       </div>
                     </div>
 
-                    <h4 class="matriks-subjudul">Matriks Izin Modul</h4>
+                    <h4 class="matriks-subjudul">Izin modul</h4>
                     {@render matriks(p.permissions, data.aksesPeran.update)}
 
                     {#if data.aksesPeran.update}
@@ -601,6 +496,156 @@
     {/if}
   {/if}
 </div>
+
+<Modal open={buatTerbuka} title="Buat akun" onClose={() => (buatTerbuka = false)}>
+  <form method="POST" action="?/tambah" class="form-modal">
+    <div class="form-grid">
+      <div class="field">
+        <label for="email">Email <span class="required">*</span></label>
+        <input
+          id="email"
+          name="email"
+          class="input-base"
+          type="email"
+          autocomplete="off"
+          placeholder="nama@warga.id"
+          required
+        />
+      </div>
+
+      <div class="field">
+        <label for="name">Nama tampilan <span class="required">*</span></label>
+        <input
+          id="name"
+          name="name"
+          class="input-base"
+          type="text"
+          maxlength="100"
+          placeholder="Nama lengkap"
+          required
+        />
+      </div>
+
+      <div class="field">
+        <label for="password">Kata sandi <span class="required">*</span></label>
+        <input
+          id="password"
+          name="password"
+          class="input-base"
+          type="password"
+          minlength="8"
+          autocomplete="new-password"
+          required
+        />
+        <span class="hint">Minimal 8 karakter.</span>
+      </div>
+
+      <div class="field">
+        <label for="role">Peran <span class="required">*</span></label>
+        <select id="role" name="role" class="input-base" required>
+          {#each data.daftarRole as role}
+            <option value={role}>{data.labelRole[role]}</option>
+          {/each}
+        </select>
+      </div>
+
+      <div class="field field-lebar">
+        <label for="wargaId">Tautkan ke warga (opsional)</label>
+        <select id="wargaId" name="wargaId" class="input-base">
+          <option value="">— Tidak ditautkan —</option>
+          {#each wargaBelumTertaut as w}
+            <option value={w.id}>
+              {w.nama} · NIK {w.nik} · RT {String(w.nomorRt).padStart(2, '0')}
+            </option>
+          {/each}
+        </select>
+        <span class="hint">
+          Kalau ditautkan, peran otomatis jadi Warga dan portal langsung terisi data orang tersebut.
+        </span>
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button type="button" class="btn btn-secondary" onclick={() => (buatTerbuka = false)}>Batal</button>
+      <button type="submit" class="btn btn-primary">Simpan akun</button>
+    </div>
+  </form>
+</Modal>
+
+<Modal open={diatur !== null} title="Atur akses" onClose={() => (idDiatur = null)}>
+  {#if diatur}
+    {@const tertaut = wargaDariUser(diatur.id)}
+    {@const tugas = tugasDariUser(diatur.id)}
+    <div class="atur">
+      <p class="modal-desc"><strong>{diatur.name}</strong> ({diatur.email})</p>
+
+      <form method="POST" action="?/ubahRole" class="field">
+        <input type="hidden" name="userId" value={diatur.id} />
+        <label for="atur-peran">Peran</label>
+        <div class="atur-baris">
+          <select id="atur-peran" name="role" class="input-base">
+            {#each data.daftarRole as role}
+              <option value={role} selected={(diatur.role ?? 'warga') === role}>{labelPeran(role)}</option>
+            {/each}
+          </select>
+          <button type="submit" class="btn btn-secondary">Simpan peran</button>
+        </div>
+      </form>
+
+      {#if isPengurusRt(diatur.role)}
+        <div class="field">
+          <form method="POST" action="?/aturRt" class="field">
+            <input type="hidden" name="userId" value={diatur.id} />
+            <label for="atur-rt">RT tugas</label>
+            <div class="atur-baris">
+              <select id="atur-rt" name="rtId" class="input-base">
+                {#each data.daftarRt as r}
+                  <option value={r.id} selected={tugas?.rtId === r.id}>{nomorRt(r.nomor)}</option>
+                {/each}
+              </select>
+              <button type="submit" class="btn btn-secondary">Simpan RT</button>
+            </div>
+          </form>
+          {#if tugas}
+            <form method="POST" action="?/lepasRt" class="atur-kini">
+              <input type="hidden" name="userId" value={diatur.id} />
+              <span>Sekarang bertugas di {nomorRt(tugas.nomorRt)}.</span>
+              <button type="submit" class="btn btn-danger-ghost btn-sm">Lepas tugas</button>
+            </form>
+          {:else}
+            <span class="hint">Belum ditugaskan, jadi akun ini belum bisa melihat data warga.</span>
+          {/if}
+        </div>
+      {/if}
+
+      <div class="field">
+        <form method="POST" action="?/tautkan" class="field">
+          <input type="hidden" name="userId" value={diatur.id} />
+          <label for="atur-warga">Data warga</label>
+          <div class="atur-baris">
+            <select id="atur-warga" name="wargaId" class="input-base" required>
+              <option value="">Pilih warga…</option>
+              {#each daftarWarga as w}
+                <option value={w.id}>
+                  {w.nama} · {nomorRt(w.nomorRt)}{w.userId ? ' (sudah tertaut)' : ''}
+                </option>
+              {/each}
+            </select>
+            <button type="submit" class="btn btn-secondary">Tautkan</button>
+          </div>
+        </form>
+        {#if tertaut}
+          <form method="POST" action="?/lepas" class="atur-kini">
+            <input type="hidden" name="wargaId" value={tertaut.id} />
+            <span>Sekarang tertaut ke {tertaut.nama}.</span>
+            <button type="submit" class="btn btn-danger-ghost btn-sm">Lepas tautan</button>
+          </form>
+        {/if}
+        <span class="hint">Menautkan akun mengubah perannya menjadi Warga.</span>
+      </div>
+    </div>
+  {/if}
+</Modal>
 
 <Modal
   open={targetReset !== null}
@@ -644,66 +689,32 @@
 </Modal>
 
 <style>
-
-  tbody tr:last-child td {
-    border-bottom: none;
-  }
-
-  .font-bold {
-    font-weight: 700;
-  }
-
   .muted {
     color: var(--color-text-muted);
     font-size: var(--text-xs);
   }
 
-  .tertaut {
-    font-weight: 600;
+  .akun-nama,
+  .akun-email { display: block; }
+  .akun-nama { font-weight: 600; }
+  .akun-email { font-size: var(--text-xs); color: var(--color-text-muted); }
+  .perlu { color: var(--color-warning); }
+
+  .atur { display: flex; flex-direction: column; gap: var(--space-5); }
+  .atur-baris { display: flex; gap: var(--space-2); }
+  .atur-baris > select { flex: 1; min-width: 0; }
+  .atur-baris > .btn { flex-shrink: 0; min-width: 7.5rem; }
+  .atur-kini {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
   }
 
   .dot-sep {
     color: var(--color-text-muted);
-  }
-
-  .aksi {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: var(--space-2);
-    flex-wrap: wrap;
-    /* Cukup untuk Tautkan, Reset sandi, dan Hapus dalam satu baris. */
-    min-width: 17.5rem;
-  }
-
-  .inline {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-  }
-
-  .input-role {
-    width: 9rem;
-  }
-
-  .tautkan {
-    position: relative;
-  }
-
-  .tautkan > summary {
-    list-style: none;
-    cursor: pointer;
-  }
-
-  .tautkan > summary::-webkit-details-marker {
-    display: none;
-  }
-
-  .tautkan-form {
-    display: flex;
-    gap: var(--space-2);
-    align-items: center;
-    margin-top: var(--space-2);
   }
 
   /* ─── PERAN LIST (ACCORDION) ─── */

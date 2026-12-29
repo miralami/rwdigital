@@ -38,11 +38,11 @@
         <p class="empty">Belum ada jenis iuran.</p>
       {:else}
         <div class="table-wrap">
-          <table>
+          <table class="tabel-tumpuk">
             <thead>
               <tr>
                 <th class="label-caps">Nama</th>
-                <th class="label-caps">Scope</th>
+                <th class="label-caps">Penagih</th>
                 <th class="label-caps">Nominal</th>
                 <th class="label-caps">Porsi RW</th>
                 <th class="label-caps">Periode</th>
@@ -53,16 +53,16 @@
             <tbody>
               {#each data.semuaJenis as j (j.id)}
                 <tr>
-                  <td>{j.nama}</td>
-                  <td>
+                  <td class="nama">{j.nama}</td>
+                  <td data-label="Penagih">
                     <Badge variant={j.scope === 'rt' ? 'brand' : 'default'}>
                       {j.scope === 'rt' ? 'RT' : 'RW'}
                     </Badge>
                   </td>
-                  <td class="angka">{formatRupiah(j.nominal)}</td>
-                  <td class="angka">{formatRupiah(j.porsiRw)}</td>
-                  <td>{LABEL_PERIODE[j.periode] ?? j.periode}</td>
-                  <td>
+                  <td class="angka" data-label="Nominal">{formatRupiah(j.nominal)}</td>
+                  <td class="angka" data-label="Porsi RW">{formatRupiah(j.porsiRw)}</td>
+                  <td data-label="Periode">{LABEL_PERIODE[j.periode] ?? j.periode}</td>
+                  <td data-label="Status">
                     {#if j.aktif}
                       <Badge variant="success">Aktif</Badge>
                     {:else}
@@ -89,7 +89,7 @@
         </div>
       {/if}
       <p class="panel-hint">
-        Jenis ber-scope <strong>RW</strong> tidak ditagihkan lewat RT. Nominal &amp; porsi hanya
+        Jenis dengan penagih <strong>RW</strong> tidak ditagihkan lewat RT. Nominal &amp; porsi hanya
         memengaruhi tagihan baru; tagihan lama menyimpan nilai saat diterbitkan.
       </p>
     </div>
@@ -97,6 +97,7 @@
     <div class="card panel">
       <h2>Tambah jenis iuran</h2>
       <form method="POST" action="?/tambah">
+        <div class="form-grid">
         <div class="field">
           <label for="nama">Nama iuran <span class="required">*</span></label>
           <input
@@ -170,6 +171,7 @@
             <option value="insidental">Insidental</option>
           </select>
         </div>
+        </div>
         <div>
           <label class="checkbox-label">
             <input type="checkbox" name="aktif" checked />
@@ -183,6 +185,7 @@
 </div>
 
 <style>
+  .nama { font-weight: 600; }
 
   .content-grid {
     display: grid;

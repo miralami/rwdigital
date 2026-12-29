@@ -21,6 +21,10 @@ Warna, radius, bayangan, dan ukuran teks selalu lewat token (`var(--color-accent
 | Perlu perhatian / menunggu | `--color-warning` |
 | Gagal / hapus / tunggakan | `--color-danger` |
 | Informasi netral | `--color-info` |
+| Seri grafik, berurutan | `--color-grafik-1`, `--color-grafik-2` |
+
+Warna status tidak dipakai untuk membedakan seri grafik, dan status selalu disertai ikon atau teks.
+Kartu tidak memakai garis warna di satu sisi; status cukup di nilai atau `Badge`.
 
 ## Tombol
 
@@ -53,7 +57,7 @@ Subjudul memakai `section-heading` di dalam `page-section`.
 ## Form
 
 `card form-card` → `field` (label, `input-base`, lalu `hint` atau `field-error`) → `form-actions`.
-Kolom berdampingan memakai `form-grid`. Di dialog, form memakai `form-modal` dan `modal-actions`.
+Kolom berdampingan memakai `form-grid`, atau `form-grid-2` bila ada kolom selebar form (`field-lebar`). Di dialog, form memakai `form-modal` dan `modal-actions`.
 Galat dari server wajib tampil: per kolom dengan `field-error`, atau `banner banner-error`.
 
 ## Pesan, filter, tab, tabel
@@ -63,7 +67,21 @@ Galat dari server wajib tampil: per kolom dengan `field-error`, atau `banner ban
 - **Tab:** `tabs` → `tab-btn` (+ `active`), angka memakai `tab-badge`.
 - **Tabel:** `card table-card` → `table-wrap` → `table`. Aksi baris di `row-actions`, nominal di
   sel `angka`. Tabel yang butuh urut/cari memakai `DataTable`.
+- **Tabel pendek dengan aksi:** tambahkan `tabel-tumpuk` dan `data-label` di tiap `td`; di HP baris
+  menjadi kartu sehingga tombolnya tidak tersembunyi. Paling banyak tiga tombol per baris. Pengaturan
+  yang butuh pilihan (dropdown) dibuka di `Modal`, tidak ditanam di sel.
 - **Status:** komponen `Badge` (`success`, `warning`, `danger`, `info`, `brand`, `default`).
+
+## Angka dan grafik
+
+- **Kartu angka:** `StatCard` di dalam `stats-grid` (dua kolom di HP, satu baris di desktop).
+  Indikator bertarget memakai prop `capaian`. Judulnya pendek, maksimal tiga kata.
+- **Tren per bulan:** `GrafikKolom`. **Perbandingan kategori:** `DistribusiBar`. **Bagian dari
+  keseluruhan:** `DonutChart`, hanya di halaman rincian.
+- **Dashboard:** indikator → arus kas dan pekerjaan yang menunggu → tren → daftar terbaru. Kartu
+  sebaris sama tinggi dan semuanya punya `description`, supaya judulnya sejajar.
+- Rumus, target, dan dasar aturan indikator hanya ditulis di `src/lib/indikator.ts`.
+- Nominal memakai kelas `angka`, bukan `mono`. `mono` hanya untuk NIK, No. KK, dan kode.
 
 ## Penulisan
 

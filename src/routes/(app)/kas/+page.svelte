@@ -431,10 +431,10 @@
         if (row.dibatalkan) {
           html += `<br><span class="text-xs text-danger font-medium">Dibatalkan: ${escapeHtml(row.alasanBatal ?? 'Koreksi')} (${escapeHtml(row.dibatalkanOleh ?? '')})</span>`;
         }
-        return html;
+        return `<div class="kolom-ket">${html}</div>`;
       }
     },
-    { key: 'namaKategori', label: 'Pos Anggaran', render: (row: any) => escapeHtml(row.namaKategori ?? '—') },
+    { key: 'namaKategori', label: 'Pos', render: (row: any) => escapeHtml(row.namaKategori ?? '—') },
     {
       key: 'jenis',
       label: 'Jenis',
@@ -461,9 +461,10 @@
     {
       key: 'bukti',
       label: 'Bukti',
+      sortable: false,
       render: (row: any) => {
         if (!row.bukti) return '<span class="text-muted text-xs">—</span>';
-        return `<a href="${safeUrl(row.bukti)}" target="_blank" rel="noreferrer" class="doc-link text-xs">Lihat Bukti</a>`;
+        return `<a href="${safeUrl(row.bukti)}" target="_blank" rel="noreferrer" class="doc-link text-xs">Lihat bukti</a>`;
       }
     },
     {
@@ -1201,25 +1202,25 @@
   {#if activeTab === 'rw'}
     <div class="stats-grid">
       <StatCard
-        title="Total Pemasukan RW"
+        title="Pemasukan"
         value={formatRupiah(data.totalPemasukanRw)}
-        description="Akumulasi penerimaan kas internal RW aktif"
+        description="Semua penerimaan kas RW"
         icon={ArrowDownRight}
         variant="success"
       />
 
       <StatCard
-        title="Total Pengeluaran RW"
+        title="Pengeluaran"
         value={formatRupiah(data.totalPengeluaranRw)}
-        description="Akumulasi beban operasional RW aktif"
+        description="Semua pengeluaran kas RW"
         icon={ArrowUpRight}
         variant="danger"
       />
 
       <StatCard
-        title="Saldo Akhir Kas RW"
+        title="Saldo kas RW"
         value={formatRupiah(data.saldoRw)}
-        description={data.saldoRw >= 0 ? 'Surplus kas operasional internal RW' : 'Defisit kas operasional internal RW'}
+        description={data.saldoRw >= 0 ? 'Pemasukan dikurangi pengeluaran' : 'Pengeluaran melebihi pemasukan'}
         icon={Wallet}
         variant={data.saldoRw >= 0 ? 'brand' : 'danger'}
       />
@@ -1245,9 +1246,6 @@
         </select>
       </div>
 
-      <div class="filter-count">
-        Menampilkan <strong>{filteredTransaksiRw.length}</strong> transaksi Kas RW
-      </div>
     </div>
 
     <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
@@ -2519,6 +2517,8 @@
 </Modal>
 
 <style>
+  /* Isi sel dirender lewat {@html} di DataTable. */
+  :global(.kolom-ket) { min-width: 11rem; max-width: 16rem; white-space: normal; }
 
   .export-btn-group {
     display: inline-flex;

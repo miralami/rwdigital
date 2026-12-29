@@ -309,6 +309,8 @@
 
   /* ─── Mobile: < 1024px ─── */
   @media (max-width: 1023px) {
+    /* Terpotong di HP; wilayah tetap tertulis di sidebar menu dan banner RT. */
+    .header-scope { display: none; }
     .app-dock { display: block; }
     .app-content { padding-bottom: calc(var(--bottomnav-height) + var(--space-6)); }
   }

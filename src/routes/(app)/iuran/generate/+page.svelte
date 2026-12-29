@@ -163,8 +163,8 @@
           {/each}
         </ul>
         <p class="field-hint">
-          Jenis iuran milik RW tidak bisa digenerate lewat RT; kelola scope-nya di halaman Kelola
-          jenis.
+          Jenis iuran milik RW tidak bisa digenerate lewat RT; atur penagihnya di halaman
+          Jenis iuran.
         </p>
       {/if}
     </fieldset>

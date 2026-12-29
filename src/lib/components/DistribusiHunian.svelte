@@ -17,8 +17,8 @@
   let { huni, rekapRt }: Props = $props();
 
   const huniSegments = $derived([
-    { label: 'Warga tetap', value: Number(huni.tetap), color: 'var(--color-brand-600)' },
-    { label: 'Warga sementara', value: Number(huni.sementara), color: 'var(--color-warning)' }
+    { label: 'Warga tetap', value: Number(huni.tetap), color: 'var(--color-grafik-1)' },
+    { label: 'Warga sementara', value: Number(huni.sementara), color: 'var(--color-grafik-2)' }
   ]);
 
   const tampilkanRt = $derived(rekapRt.length > 1);

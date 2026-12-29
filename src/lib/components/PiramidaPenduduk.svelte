@@ -113,7 +113,7 @@
 
   .piramida,
   .kepala {
-    --jk-laki: var(--color-brand-600);
+    --jk-laki: var(--color-grafik-1);
     --jk-perempuan: oklch(0.6 0.17 15);
   }
 
